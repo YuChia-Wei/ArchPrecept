@@ -30,10 +30,10 @@ public sealed class ValueObjectAnalyzerTests
     public async Task Reports_mutable_instance_state_regardless_of_accessibility(string member)
     {
         var diagnostics = await Analyze("public class Money : IValue { " + member + " }");
-        var diagnostic = Assert.Single(diagnostics.Where(item => item.Id == "DBA1018"));
+        var diagnostic = Assert.Single(diagnostics.Where(item => item.Id == "APDDD1018"));
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Equal("configured-contract", diagnostic.Properties["roleEvidence"]);
-        Assert.DoesNotContain(diagnostics, item => item.Id == "DBA1019");
+        Assert.DoesNotContain(diagnostics, item => item.Id == "APDDD1019");
     }
 
     [Theory]
@@ -65,7 +65,7 @@ public sealed class ValueObjectAnalyzerTests
     public async Task Finds_entity_reference_paths_in_known_containers(string memberType)
     {
         var diagnostics = await Analyze($"public class Money : IValue {{ public {memberType} Value {{ get; init; }} }}");
-        var diagnostic = Assert.Single(diagnostics.Where(item => item.Id == "DBA1019"));
+        var diagnostic = Assert.Single(diagnostics.Where(item => item.Id == "APDDD1019"));
         Assert.Contains("Money.Value", diagnostic.GetMessage());
         Assert.Contains(memberType == "IEntity" ? "IEntity" : "Account", diagnostic.GetMessage());
     }
@@ -74,7 +74,7 @@ public sealed class ValueObjectAnalyzerTests
     public async Task Checks_readonly_entity_field_and_generic_constraint()
     {
         var diagnostics = await Analyze("public class Money<T> : IValue where T : IEntity { public readonly T Entity; }");
-        Assert.Single(diagnostics.Where(item => item.Id == "DBA1019"));
+        Assert.Single(diagnostics.Where(item => item.Id == "APDDD1019"));
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public sealed class ValueObjectAnalyzerTests
     public async Task Checks_inherited_state_once(string source)
     {
         var diagnostics = await Analyze(source);
-        Assert.Single(diagnostics.Where(item => item.Id == "DBA1018"));
+        Assert.Single(diagnostics.Where(item => item.Id == "APDDD1018"));
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class ValueObjectAnalyzerTests
         var reference = AnalyzerTestHelper.ReferenceAssembly("public class ForeignBase { public int State { get; set; } }", "Foreign");
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ValueObjectAnalyzer(),
             Prefix + "public class Money : ForeignBase, IValue {}", Configuration, references: new[] { reference });
-        var diagnostic = Assert.Single(diagnostics.Where(item => item.Id == "DBA1018"));
+        var diagnostic = Assert.Single(diagnostics.Where(item => item.Id == "APDDD1018"));
         Assert.Equal("Test.cs", diagnostic.Location.SourceTree!.FilePath);
         Assert.Contains("ForeignBase.State", diagnostic.GetMessage());
     }
@@ -106,8 +106,8 @@ public sealed class ValueObjectAnalyzerTests
     public async Task Unknown_or_recursive_state_is_not_presented_as_deep_immutability(string source)
     {
         var diagnostics = await Analyze(source);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "DBA0002" && diagnostic.Properties["status"] == "not-evaluated");
-        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Id == "DBA1019");
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "APDDD0002" && diagnostic.Properties["status"] == "not-evaluated");
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Id == "APDDD1019");
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class ValueObjectAnalyzerTests
             public record Holder<T>(T Value);
             public record Money(Phantom<Account> Phantom, Holder<Account> Real) : IValue;
             """);
-        var diagnostic = Assert.Single(diagnostics.Where(item => item.Id == "DBA1019"));
+        var diagnostic = Assert.Single(diagnostics.Where(item => item.Id == "APDDD1019"));
         Assert.Contains("Real.Value", diagnostic.GetMessage());
         Assert.DoesNotContain("Phantom", diagnostic.GetMessage());
     }

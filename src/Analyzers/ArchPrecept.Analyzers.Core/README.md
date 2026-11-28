@@ -8,7 +8,7 @@
 - [唯一 Rule Catalog](../../../rules/catalog.xml)
 - [Products Web API 套件 sample](../../../samples/Products/README.md)
 
-DBA1001–DBA1017 採 legacy 預設。啟用 ddd Profile 後，DBA1018／DBA1019 預設回報 Warning。DBA0001 表示無效設定，DBA0002 提供明確宣告範圍與部分未評估狀態。每項規則的實際 Profile／角色／severity 由 Catalog 提供，Descriptor 直接讀取同一份資料。
+APDDD1001–APDDD1017 採 legacy 預設。啟用 ddd Profile 後，APDDD1018／APDDD1019 預設回報 Warning。APDDD0001 表示無效設定，APDDD0002 提供明確宣告範圍與部分未評估狀態。每項規則的實際 Profile／角色／severity 由 Catalog 提供，Descriptor 直接讀取同一份資料。
 
 ```xml
 <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />

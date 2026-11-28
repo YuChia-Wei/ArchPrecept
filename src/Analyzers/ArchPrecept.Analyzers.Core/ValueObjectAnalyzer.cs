@@ -35,8 +35,8 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         var classifier = RoleClassifier.For(context.Compilation, context.Options);
         var match = classifier.Match(type, "value-object");
         if (!match.Matched || match.Confidence != "high") return;
-        var checkMutable = classifier.Configuration.IsEnabled("DBA1018") && classifier.Configuration.Severity("DBA1018") != "none";
-        var checkEntities = classifier.Configuration.IsEnabled("DBA1019") && classifier.Configuration.Severity("DBA1019") != "none";
+        var checkMutable = classifier.Configuration.IsEnabled("APDDD1018") && classifier.Configuration.Severity("APDDD1018") != "none";
+        var checkEntities = classifier.Configuration.IsEnabled("APDDD1019") && classifier.Configuration.Severity("APDDD1019") != "none";
         if (!checkMutable && !checkEntities) return;
         foreach (var member in StateMembers(type))
         {
@@ -53,12 +53,12 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
             {
                 var result = IsWritable(member) ? Inspection.Failed(path, "ordinary setter or non-readonly field")
                     : Inspect(memberType, path, classifier, false, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default), 0);
-                Report(context, type, location, match, "DBA1018", result);
+                Report(context, type, location, match, "APDDD1018", result);
             }
             if (checkEntities)
             {
                 var result = Inspect(memberType, path, classifier, true, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default), 0);
-                Report(context, type, location, match, "DBA1019", result);
+                Report(context, type, location, match, "APDDD1019", result);
             }
         }
     }
@@ -68,7 +68,7 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
     {
         if (result.Kind == "failed")
         {
-            if (id == "DBA1018")
+            if (id == "APDDD1018")
                 DiagnosticReporting.Report(context, RuleDescriptors.ValueObjectMutableState, location, owner.Name, result.Path, result.Reason);
             else
                 DiagnosticReporting.Report(context, RuleDescriptors.ValueObjectEntityReference, location, owner.Name, result.Path);

@@ -11,11 +11,11 @@ Analyzer 可獨立安裝，ES 套件也可不搭配 Analyzer 使用。
 - Domain 保留一般 Entity、Aggregate、Domain Event、Value Object。
 - EventSourcing 定義 Domain 聚合的擴充介面 `IESAggregateRoot<TId>`，並提供記憶體內參考實作 `EsAggregateRoot<TId>`。
 - 一般及 ES 聚合均實作 `IAggregateRoot<TId>`，可作為 `IAggregateRepository<TAggregate, TId>` 的型別引數。
-- DBA1009 由 `ArchPrecept.Analyzers.Core` 提供；實際判定與限制見[規則說明](../diagnostics/DBA1009.md)。
+- APDDD1009 由 `ArchPrecept.Analyzers.Core` 提供；實際判定與限制見[規則說明](../diagnostics/APDDD1009.md)。
 - Event Store、snapshot、upcasting、projection runner、checkpoint、外部事件發布均不在此契約範圍。
   完整 runtime 的獨立產品／repository 決策留待實際需求確立。
 
-現行 DBA1013 的 `IProjection` 是查詢端 Port；不可將更新 read model 的 ES projection handler
+現行 APDDD1013 的 `IProjection` 是查詢端 Port；不可將更新 read model 的 ES projection handler
 直接視為同一角色。
 
 ## 共同語言與不變條件
@@ -57,7 +57,7 @@ snapshot schema version 或 integration contract version。本版不實作這些
 
 這套能力分配是 ArchPrecept 對 consumer 使用方式的選擇。一般事件緩衝提供可編輯集合；ES pending 必須與已套用的狀態一致。只有一般緩衝的擁有者取得清除操作。
 
-DBA1009 辨識提供 When 的 ES 參考基底或精確映射的自有根。單獨實作讀取或儲存端介面並未宣告 canonical When。Analyzer-only 的自有模型仍可直接設定角色。詳見 [DBA1009](../diagnostics/DBA1009.md)。
+APDDD1009 辨識提供 When 的 ES 參考基底或精確映射的自有根。單獨實作讀取或儲存端介面並未宣告 canonical When。Analyzer-only 的自有模型仍可直接設定角色。詳見 [APDDD1009](../diagnostics/APDDD1009.md)。
 
 ## 可驗證行為
 
@@ -75,7 +75,7 @@ DBA1009 辨識提供 When 的 ES 參考基底或精確映射的自有根。單�
 | 一般 Aggregate | 使用原有事件 mutator | 行為維持不變 |
 | 未知事件、讀取歷史失敗或 When 重入 | 重播或 Apply 失敗 | 不記錄失敗事件，實例不能繼續使用 |
 
-儲存端決定交易、並行衝突與失敗處理。採用端需用自己的儲存機制驗證這些行為。Analyzer 對 ES 基底及自有角色的判定見 [DBA1009](../diagnostics/DBA1009.md)。
+儲存端決定交易、並行衝突與失敗處理。採用端需用自己的儲存機制驗證這些行為。Analyzer 對 ES 基底及自有角色的判定見 [APDDD1009](../diagnostics/APDDD1009.md)。
 
 ## 採用方式
 
@@ -114,7 +114,7 @@ dotnet run --no-restore
 
 ### 既有訂單如何保留歷史事件與 dispatcher
 
-單獨採用 Analyzer 的專案可以保留自有 ES 基底，依 [DBA1009 說明](../diagnostics/DBA1009.md) 啟用規則及設定角色。以下範例適用於已決定改繼承 `EsAggregateRoot<Guid>`、仍須讀取舊訂單並沿用既有 dispatcher 的專案。
+單獨採用 Analyzer 的專案可以保留自有 ES 基底，依 [APDDD1009 說明](../diagnostics/APDDD1009.md) 啟用規則及設定角色。以下範例適用於已決定改繼承 `EsAggregateRoot<Guid>`、仍須讀取舊訂單並沿用既有 dispatcher 的專案。
 
 **沿用已儲存的事件型別。** 即使兩個 `IDomainEvent` 都宣告 `EventId` 和 `OccurredOn`，CLR 仍視為兩個介面。讓每一種會進入這條事件流的既有事件也實作套件介面，並保留具體事件原來的 namespace、組件與成員。下例示範如何調整出貨事件。
 

@@ -13,16 +13,16 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
     /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
     public ConfigurationCoverageAnalyzer() { }
 
-    internal static readonly DiagnosticDescriptor InvalidConfiguration = new("DBA0001", "Invalid ArchPrecept configuration",
+    internal static readonly DiagnosticDescriptor InvalidConfiguration = new("APDDD0001", "Invalid ArchPrecept configuration",
         "ArchPrecept configuration: {0}", "Configuration", DiagnosticSeverity.Error, true,
-        helpLinkUri: DocumentationLinks.For("docs/diagnostics/DBA0001.md"),
+        helpLinkUri: DocumentationLinks.For("docs/diagnostics/APDDD0001.md"),
         customTags: new[] { WellKnownDiagnosticTags.NotConfigurable, WellKnownDiagnosticTags.CompilationEnd });
-    internal static readonly DiagnosticDescriptor Coverage = new("DBA0002", "ArchPrecept evaluation scope",
+    internal static readonly DiagnosticDescriptor Coverage = new("APDDD0002", "ArchPrecept evaluation scope",
         "{0}: {1} ({2})", "Coverage", DiagnosticSeverity.Info, true,
-        helpLinkUri: DocumentationLinks.For("docs/diagnostics/DBA0002.md"));
+        helpLinkUri: DocumentationLinks.For("docs/diagnostics/APDDD0002.md"));
 
     /// <summary>取得設定與覆蓋狀態診斷。</summary>
-    /// <value>DBA0001 為不可設定的錯誤。DBA0002 預設為資訊，嚴重性可透過 Roslyn 設定。</value>
+    /// <value>APDDD0001 為不可設定的錯誤。APDDD0002 預設為資訊，嚴重性可透過 Roslyn 設定。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(InvalidConfiguration, Coverage);
 
     /// <summary>註冊編譯結束回報，不因沒有來源符號而遺漏無效設定。</summary>
@@ -64,7 +64,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
                 { state = "disabled"; reason = "profile, rule override or compiler severity disables this rule"; }
                 else if (!type.Locations.Any(candidate => candidate.IsInSource) || IsGenerated(type))
                 { state = "not-evaluated"; reason = "metadata-only or generated declaration is excluded"; }
-                else if (id is "DBA1018" or "DBA1019" && match.Confidence != "high")
+                else if (id is "APDDD1018" or "APDDD1019" && match.Confidence != "high")
                 { state = "not-evaluated"; reason = "ValueObject rules require an explicit or built-in contract, not a naming convention"; }
                 else if (!Supports(type, id))
                 { state = "not-applicable"; reason = "this rule does not analyze this declaration kind or abstract shape"; }
@@ -88,10 +88,10 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
     /// <summary>明確列出各檢查支援的宣告形狀，避免 interface 或 abstract 被當成完整執行。</summary>
     private static bool Supports(INamedTypeSymbol type, string id)
     {
-        if (id == "DBA1015") return type.TypeKind == TypeKind.Interface || !type.IsAbstract;
-        if (id == "DBA1016") return type.TypeKind is TypeKind.Class or TypeKind.Struct;
-        if (id is "DBA1001" or "DBA1018" or "DBA1019") return true;
-        if (id is "DBA1004" or "DBA1005" or "DBA1006" or "DBA1014")
+        if (id == "APDDD1015") return type.TypeKind == TypeKind.Interface || !type.IsAbstract;
+        if (id == "APDDD1016") return type.TypeKind is TypeKind.Class or TypeKind.Struct;
+        if (id is "APDDD1001" or "APDDD1018" or "APDDD1019") return true;
+        if (id is "APDDD1004" or "APDDD1005" or "APDDD1006" or "APDDD1014")
             return type.TypeKind == TypeKind.Class && !type.IsAbstract;
         return type.TypeKind is TypeKind.Class or TypeKind.Struct;
     }

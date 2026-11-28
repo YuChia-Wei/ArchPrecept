@@ -145,7 +145,7 @@ public sealed class RepositoryQueryMethodAnalyzerTests
                               """, verifyCompilation: false);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1001", diagnostic.Id);
+        Assert.Equal("APDDD1001", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
     }
 
@@ -162,7 +162,7 @@ public sealed class RepositoryQueryMethodAnalyzerTests
                               }
                               """);
 
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "DBA1001");
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "APDDD1001");
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class RepositoryQueryMethodAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1001", diagnostic.Id);
+        Assert.Equal("APDDD1001", diagnostic.Id);
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public sealed class RepositoryQueryMethodAnalyzerTests
                               """);
 
         Assert.Equal(2, diagnostics.Length);
-        Assert.All(diagnostics, diagnostic => Assert.Equal("DBA1001", diagnostic.Id));
+        Assert.All(diagnostics, diagnostic => Assert.Equal("APDDD1001", diagnostic.Id));
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public sealed class RepositoryQueryMethodAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1001", diagnostic.Id);
+        Assert.Equal("APDDD1001", diagnostic.Id);
     }
 
     private static Task<ImmutableArray<Diagnostic>>

@@ -1,17 +1,17 @@
 ---
-title: "DBA1012：Use Case 不應直接建立 Repository"
-diagnostic_id: "DBA1012"
+title: "APDDD1012：Use Case 不應直接建立 Repository"
+diagnostic_id: "APDDD1012"
 document_version: 0.5
 status: "draft"
 lang: "zh-TW"
-canonical_path: "docs/diagnostics/DBA1012.md"
+canonical_path: "docs/diagnostics/APDDD1012.md"
 ---
 
-# DBA1012：Use Case 不應直接建立 Repository
+# APDDD1012：Use Case 不應直接建立 Repository
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>DBA1012</code>
+- **Diagnostic ID**：<code>APDDD1012</code>
 - **標題**：Use case should not construct repositories
 - **預設 severity**：<code>Error</code>（預設啟用）
 
@@ -38,7 +38,7 @@ public sealed class SqlOrderRepository
 
 public sealed class PlaceOrderHandler
 {
-    public object Handle() => new SqlOrderRepository(); // DBA1012
+    public object Handle() => new SqlOrderRepository(); // APDDD1012
 }
 ~~~
 
@@ -77,13 +77,13 @@ public static class CompositionRoot
 1. 為 Use Case 或 Handler 所需的持久化行為定義或使用 Repository Port。
 2. 以建構子注入該 Port，讓型別可明確宣告所需的相依。
 3. 把具體 Repository 的 <code>new</code>、DI 註冊與連線設定移至 composition root。
-4. 若 Handler 是 Command 或 Query dispatch Handler，也一併確認其相依符合 <code>DBA1017</code> 的邊界。
+4. 若 Handler 是 Command 或 Query dispatch Handler，也一併確認其相依符合 <code>APDDD1017</code> 的邊界。
 
 ## 已知限制與例外
 
 不分析 factory、反射或隱藏在其他方法中的建立流程；一般 class 若未被辨識為相關角色，不會無聲宣稱已完成此檢查。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -91,10 +91,10 @@ public static class CompositionRoot
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1012.severity = error
+dotnet_diagnostic.APDDD1012.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1012`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1012`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

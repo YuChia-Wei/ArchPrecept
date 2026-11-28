@@ -22,7 +22,7 @@ public sealed class LocalPredicatePrecisionTests
         var source = "public abstract class Root { protected abstract void When(object e); } public class Order : Root { private int State; " + members + " }";
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new EventSourcedAggregateMutationAnalyzer(), source, EsConfiguration);
         Assert.Equal(expected, diagnostics.Length);
-        Assert.All(diagnostics, diagnostic => Assert.Equal("DBA1009", diagnostic.Id));
+        Assert.All(diagnostics, diagnostic => Assert.Equal("APDDD1009", diagnostic.Id));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class LocalPredicatePrecisionTests
               private void Change() { state++; }
             }
             """;
-        Assert.Equal("DBA1009", Assert.Single(await AnalyzerTestHelper.GetDiagnosticsAsync(new EventSourcedAggregateMutationAnalyzer(), source, EsConfiguration)).Id);
+        Assert.Equal("APDDD1009", Assert.Single(await AnalyzerTestHelper.GetDiagnosticsAsync(new EventSourcedAggregateMutationAnalyzer(), source, EsConfiguration)).Id);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class LocalPredicatePrecisionTests
     {
         var source = "public class Order { private int state; public void Change() { state++; } }";
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ConfigurationCoverageAnalyzer(), source, EsConfiguration);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "DBA0001");
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "APDDD0001");
     }
 
     private const string DomainConfiguration = """
@@ -120,7 +120,7 @@ public sealed class LocalPredicatePrecisionTests
             """;
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new AggregateInfrastructureDependencyAnalyzer(), source, DomainConfiguration);
         Assert.Equal(3, diagnostics.Length);
-        Assert.All(diagnostics, diagnostic => Assert.Equal("DBA1003", diagnostic.Id));
+        Assert.All(diagnostics, diagnostic => Assert.Equal("APDDD1003", diagnostic.Id));
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class LocalPredicatePrecisionTests
             public static class Converter { public static int count; public static int Convert(Store store) { count++; return count; } }
             """;
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new MapperComplianceAnalyzer(), source, DomainConfiguration);
-        Assert.Equal("DBA1008", Assert.Single(diagnostics).Id);
+        Assert.Equal("APDDD1008", Assert.Single(diagnostics).Id);
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class LocalPredicatePrecisionTests
             public class Converter { public int Convert(int value) => value; }
             public class Enricher { public Enricher(Store store) { } }
             """;
-        Assert.Equal("DBA1007", Assert.Single(await AnalyzerTestHelper.GetDiagnosticsAsync(new MapperComplianceAnalyzer(), source, DomainConfiguration)).Id);
+        Assert.Equal("APDDD1007", Assert.Single(await AnalyzerTestHelper.GetDiagnosticsAsync(new MapperComplianceAnalyzer(), source, DomainConfiguration)).Id);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class LocalPredicatePrecisionTests
               <Role name="db-context" metadataName="Store" assembly="AnalyzerTests" />
             </ArchPrecept>
             """;
-        Assert.Equal("DBA1013", Assert.Single(await AnalyzerTestHelper.GetDiagnosticsAsync(new ProjectionReadOnlyAnalyzer(), source, config)).Id);
+        Assert.Equal("APDDD1013", Assert.Single(await AnalyzerTestHelper.GetDiagnosticsAsync(new ProjectionReadOnlyAnalyzer(), source, config)).Id);
     }
 
     [Fact]
@@ -222,6 +222,6 @@ public sealed class LocalPredicatePrecisionTests
               <Role name="db-context" metadataName="Store" assembly="AnalyzerTests" />
             </ArchPrecept>
             """;
-        Assert.Equal("DBA1013", Assert.Single(await AnalyzerTestHelper.GetDiagnosticsAsync(new ProjectionReadOnlyAnalyzer(), source, config)).Id);
+        Assert.Equal("APDDD1013", Assert.Single(await AnalyzerTestHelper.GetDiagnosticsAsync(new ProjectionReadOnlyAnalyzer(), source, config)).Id);
     }
 }

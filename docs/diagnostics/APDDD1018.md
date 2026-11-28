@@ -1,13 +1,13 @@
 ---
-title: "DBA1018：ValueObject 不得包含可變狀態"
-diagnostic_id: DBA1018
+title: "APDDD1018：ValueObject 不得包含可變狀態"
+diagnostic_id: APDDD1018
 document_version: 0.4
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1018.md
+canonical_path: docs/diagnostics/APDDD1018.md
 ---
 
-# DBA1018：ValueObject 不得包含可變狀態
+# APDDD1018：ValueObject 不得包含可變狀態
 
 ## 目的與預設嚴重性
 
@@ -48,17 +48,17 @@ public readonly record struct Price(decimal Amount) : IValueObject;
 
 ## 已知限制與例外
 
-不是 deep immutability 證明；object／dynamic、未知 metadata reference type、無約束泛型、循環或深度 16 上限以 DBA0002 回報未評估。已知不可變集合仍檢查元素；read-only collection interface 不證明其 backing state 不可變。靜態成員、方法副作用、反射及 runtime alias 行為不在此 instance 宣告範圍。generated code 排除。
+不是 deep immutability 證明；object／dynamic、未知 metadata reference type、無約束泛型、循環或深度 16 上限以 APDDD0002 回報未評估。已知不可變集合仍檢查元素；read-only collection interface 不證明其 backing state 不可變。靜態成員、方法副作用、反射及 runtime alias 行為不在此 instance 宣告範圍。generated code 排除。
 
 ## 設定與 Suppression
 
 ```xml
 <ArchPrecept version="1" profiles="ddd" namingConventions="false">
-  <Rule id="DBA1018" severity="error" />
+  <Rule id="APDDD1018" severity="error" />
 </ArchPrecept>
 ```
 
-以 AdditionalFiles 加入設定。可用標準 `dotnet_diagnostic.DBA1018.severity` 最後覆寫 severity；不選 ddd 時須另用 Rule enabled=true 才會啟用。必要例外只在最小範圍 pragma 並附理由。
+以 AdditionalFiles 加入設定。可用標準 `dotnet_diagnostic.APDDD1018.severity` 最後覆寫 severity；不選 ddd 時須另用 Rule enabled=true 才會啟用。必要例外只在最小範圍 pragma 並附理由。
 
 ## 對應實作與測試
 

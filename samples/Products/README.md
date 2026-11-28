@@ -30,7 +30,7 @@ Invoke-WebRequest -Method Post http://127.0.0.1:5080/products -ContentType appli
 
 ## 看見診斷並恢復
 
-正常範例可建置。`violations/BadPrice.cs.txt` 是故意違規的來源。停止執行中的 API 後，在已成功還原的練習複本執行以下命令，應出現 DBA1018（setter）與 DBA1019（Product Entity 參考）。
+正常範例可建置。`violations/BadPrice.cs.txt` 是故意違規的來源。停止執行中的 API 後，在已成功還原的練習複本執行以下命令，應出現 APDDD1018（setter）與 APDDD1019（Product Entity 參考）。
 
 ```powershell
 Copy-Item -LiteralPath violations/BadPrice.cs.txt -Destination Api/Violation.cs

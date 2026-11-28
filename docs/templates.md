@@ -61,9 +61,9 @@ dotnet run --no-build -- Paper
 
 另一個練習目錄也需要所選來源的 `NuGet.Config`。兩例皆可使用 SDK 10 並將 TFM 換成 `net10.0`。傳入 `Paper` 會輸出 `Created: Paper`。移除 `-- Paper` 重新執行，應顯示名稱錯誤並以狀態碼 1 結束。請依實際領域自行定義價格幣別及範圍。加入既有專案時，請使用有效的 C# 型別名稱與 namespace。自有 marker 位於不同 namespace 時，傳入 `--marker` 和其完整 C# 名稱，確認專案已有該介面、相依與精確的 Analyzer mapping。
 
-## 確認 DBA1018 確實執行
+## 確認 APDDD1018 確實執行
 
-在任一模式下，將 `Domain/Price.cs` 的 `public decimal Value { get; }` 改成 `public decimal Value { get; set; }`，執行 `dotnet build`。starter 選用 ddd 並把 DBA1018 提升為 error，因此這次建置應指向 Price 的可變成員並失敗。移除 `set;` 後再次建置，DBA1018 應消失。未調整 severity 的既有專案可能只收到 warning。詳見 [DBA1018 的適用範圍](diagnostics/DBA1018.md)。
+在任一模式下，將 `Domain/Price.cs` 的 `public decimal Value { get; }` 改成 `public decimal Value { get; set; }`，執行 `dotnet build`。starter 選用 ddd 並把 APDDD1018 提升為 error，因此這次建置應指向 Price 的可變成員並失敗。移除 `set;` 後再次建置，APDDD1018 應消失。未調整 severity 的既有專案可能只收到 warning。詳見 [APDDD1018 的適用範圍](diagnostics/APDDD1018.md)。
 
 若同名檔案將被覆寫，先檢查衝突並調整名稱或位置。更新 SDK 已安裝的範本只影響後續生成。使用 `dotnet new uninstall ArchPrecept.Templates` 可移除範本並保留專案原始碼。
 
@@ -106,7 +106,7 @@ dotnet run --no-build -- Paper
 dotnet new ap-execute --input-type Shop.Application.PlaceOrderInput --output-type Shop.Application.PlaceOrderOutput -o snippets
 ```
 
-`snippets/ExecuteAsync.txt` 包含有必要 CancellationToken 的單一宣告。使用完整 C# 型別名稱時無須額外 using。先確認介面缺少此操作，再將內容貼到該介面的大括號內、補齊實作、啟用 framework Profile、映射介面為 use-case 並建置。缺少必要參數會由 SDK 拒絕，既有 C# 檔案由使用者掌控。用 optional CancellationToken 會觸發 [DBA1015](diagnostics/DBA1015.md)；還原必要參數後重新建置。
+`snippets/ExecuteAsync.txt` 包含有必要 CancellationToken 的單一宣告。使用完整 C# 型別名稱時無須額外 using。先確認介面缺少此操作，再將內容貼到該介面的大括號內、補齊實作、啟用 framework Profile、映射介面為 use-case 並建置。缺少必要參數會由 SDK 拒絕，既有 C# 檔案由使用者掌控。用 optional CancellationToken 會觸發 [APDDD1015](diagnostics/APDDD1015.md)；還原必要參數後重新建置。
 
 同樣是需要一個 ExecuteAsync，依放置位置選擇入口：
 

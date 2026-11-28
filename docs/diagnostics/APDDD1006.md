@@ -1,13 +1,13 @@
 ---
-title: "DBA1006：Controller 不應直接建立 Handler 或 Use Case（Controller should not construct handlers or use cases）"
-diagnostic_id: DBA1006
+title: "APDDD1006：Controller 不應直接建立 Handler 或 Use Case（Controller should not construct handlers or use cases）"
+diagnostic_id: APDDD1006
 document_version: 0.5
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1006.md
+canonical_path: docs/diagnostics/APDDD1006.md
 ---
 
-# DBA1006：Controller 不應直接建立 Handler 或 Use Case
+# APDDD1006：Controller 不應直接建立 Handler 或 Use Case
 
 ## 目的與預設嚴重性
 
@@ -15,7 +15,7 @@ canonical_path: docs/diagnostics/DBA1006.md
 
 | 項目 | 值 |
 | --- | --- |
-| Diagnostic ID | `DBA1006` |
+| Diagnostic ID | `APDDD1006` |
 | Descriptor 標題 | `Controller should not construct handlers or use cases` |
 | 類別 | `Architecture` |
 | 預設嚴重性 | `error` |
@@ -50,7 +50,7 @@ public sealed class ResourceController : ControllerBase
 }
 ```
 
-`new CreateResourceHandler()` 直接觸發 `DBA1006`。
+`new CreateResourceHandler()` 直接觸發 `APDDD1006`。
 
 ## 合規範例
 
@@ -92,7 +92,7 @@ Use Case 實作與其相依應在 composition root 註冊與組合；Controller 
 
 檢查明示與 target-typed object creation，不分析 factory、反射或 DI resolve；Controller 中所有呼叫是否正確協調仍需行為測試。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -100,10 +100,10 @@ Use Case 實作與其相依應在 composition root 註冊與組合；Controller 
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1006.severity = error
+dotnet_diagnostic.APDDD1006.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1006`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1006`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

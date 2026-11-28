@@ -1,13 +1,13 @@
 ---
-title: "DBA1002：Use Case 或 Handler 不應注入 IServiceProvider（Use case or handler should not inject IServiceProvider）"
-diagnostic_id: DBA1002
+title: "APDDD1002：Use Case 或 Handler 不應注入 IServiceProvider（Use case or handler should not inject IServiceProvider）"
+diagnostic_id: APDDD1002
 document_version: 0.5
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1002.md
+canonical_path: docs/diagnostics/APDDD1002.md
 ---
 
-# DBA1002：Use Case 或 Handler 不應注入 IServiceProvider
+# APDDD1002：Use Case 或 Handler 不應注入 IServiceProvider
 
 ## 目的與預設嚴重性
 
@@ -15,7 +15,7 @@ canonical_path: docs/diagnostics/DBA1002.md
 
 | 項目 | 值 |
 | --- | --- |
-| Diagnostic ID | `DBA1002` |
+| Diagnostic ID | `APDDD1002` |
 | Descriptor 標題 | `Use case or handler should not inject IServiceProvider` |
 | 類別 | `Architecture` |
 | 預設嚴重性 | `error` |
@@ -29,7 +29,7 @@ canonical_path: docs/diagnostics/DBA1002.md
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 use-case 或 handler 的 class／record／struct 之直接欄位、屬性及方法／建構函式參數；型別為編譯參考中的真正 BCL `System.IServiceProvider` 時回報；來源或其他組件的同名型別不會命中。介面的 UseCase 形狀由 DBA1015 處理，本規則不分析介面成員的服務提供者注入。
+檢查已辨識為 use-case 或 handler 的 class／record／struct 之直接欄位、屬性及方法／建構函式參數；型別為編譯參考中的真正 BCL `System.IServiceProvider` 時回報；來源或其他組件的同名型別不會命中。介面的 UseCase 形狀由 APDDD1015 處理，本規則不分析介面成員的服務提供者注入。
 
 角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
 
@@ -43,7 +43,7 @@ public sealed class PlaceOrderHandler(IServiceProvider serviceProvider)
 }
 ```
 
-上述 primary constructor 的 `serviceProvider` 會觸發 `DBA1002`。
+上述 primary constructor 的 `serviceProvider` 會觸發 `APDDD1002`。
 
 ## 合規範例
 
@@ -68,7 +68,7 @@ public sealed class PlaceOrderHandler(IOrderRepository repository)
 
 不分析方法內部的任意服務查找流程或完整相依圖。低信心命名模式仍可能將同名 helper 納入，採用者可關閉 namingConventions 並使用明確 mapping。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -76,10 +76,10 @@ public sealed class PlaceOrderHandler(IOrderRepository repository)
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1002.severity = error
+dotnet_diagnostic.APDDD1002.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1002`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1002`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

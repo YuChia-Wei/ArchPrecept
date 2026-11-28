@@ -20,7 +20,7 @@ ArchPrecept 把明確選定的架構責任轉成可重複檢查的限制。規�
 
 規則 ID、實際判定及設定以採用版本為準。預覽版可調整規則與預設，正式版依已發布的相容承諾維護。[穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)
 
-每條產品規則的 Rule／Diagnostic ID、角色、Profile、預設 severity 與啟用範圍以 Catalog 為準，詳細正反例、不適用及未評估情況沿其 `document` 連到 Diagnostic 手冊。設定優先序、明確 mapping／慣例證據、無效或衝突選擇依[設定契約](analyzer-policy.md)與 [schema](../../rules/configuration.xsd)判讀。本文維護理由及取捨，不複製這些機器欄位；DBA0001／0002 則在本文件的[證據責任](#evidence)說明自身契約，不加入 19 條產品規則的清單。
+每條產品規則的 Rule／Diagnostic ID、角色、Profile、預設 severity 與啟用範圍以 Catalog 為準，詳細正反例、不適用及未評估情況沿其 `document` 連到 Diagnostic 手冊。設定優先序、明確 mapping／慣例證據、無效或衝突選擇依[設定契約](analyzer-policy.md)與 [schema](../../rules/configuration.xsd)判讀。本文維護理由及取捨，不複製這些機器欄位。APDDD0001 與 APDDD0002 的契約見[證據責任](#evidence)。
 
 <a id="repository"></a>
 ## Aggregate 儲存、查詢與一致性責任
@@ -33,38 +33,38 @@ ArchPrecept 選擇 Aggregate Root 專用、依識別碼載入及保存的最小�
 
 代價是單筆載入不一定適合大量資料。已確認有基數或 I/O 壓力時，可以另選具體的有界批次 Port，並說明缺漏／重複 ID、排序、分塊、併發、部分失敗、重試及事件狀態；不讓每個單筆 Use Case 或 Adapter 承擔批次能力。批次 I/O 本身不等於跨 Aggregate 的 all-or-nothing 交易。軟刪除以領域行為及 Save 表達；實體清除是另有權限與責任的能力，不能藉泛用 CRUD 繞過模型。
 
-[DBA1001](../diagnostics/DBA1001.md)按繼承後的有效成員及逐 Port 泛型替換檢查上述契約，再分開檢查 Adapter 實作對應及額外暴露能力；不能把第一組 Aggregate／ID 套到所有 Port，或僅因 Adapter 同時實作分離窄 Port 就判定 Aggregate Port 混責。反之，criteria finder 若直接加入 Aggregate Port，仍違反選定的最小政策。非 Aggregate／錯誤 ID、可寫 query 宣告與回傳 Entity 的情況按實際契約判定；靜態 shape 不證明 finder 無副作用或儲存成功。
+[APDDD1001](../diagnostics/APDDD1001.md)按繼承後的有效成員及逐 Port 泛型替換檢查上述契約，再分開檢查 Adapter 實作對應及額外暴露能力；不能把第一組 Aggregate／ID 套到所有 Port，或僅因 Adapter 同時實作分離窄 Port 就判定 Aggregate Port 混責。反之，criteria finder 若直接加入 Aggregate Port，仍違反選定的最小政策。非 Aggregate／錯誤 ID、可寫 query 宣告與回傳 Entity 的情況按實際契約判定；靜態 shape 不證明 finder 無副作用或儲存成功。
 
-[DBA1013](../diagnostics/DBA1013.md)保護讀取 Port，不得呼叫所辨識持久化契約宣告的寫入 API，含真正 override 與介面實作；無關同名方法不能單憑繼承型別就成為該 API。本文的 `projection` 是讀取端 Port／Service；消費事件並更新自己 Read Store 的 Projector 是不同責任。[Event Sourcing 平台模式](methodology-references.md#s8)支持後者可以更新物化檢視。使用同一個英文詞不能把兩種角色合併，也不能把合法 Projector 的寫入套成全面禁令。目前沒有 store ownership 模型，不因 Projector 沒有 DBA1013 就宣稱它只寫自己的 Read Store，或沒有 command-store／對外副作用。
+[APDDD1013](../diagnostics/APDDD1013.md)保護讀取 Port，不得呼叫所辨識持久化契約宣告的寫入 API，含真正 override 與介面實作；無關同名方法不能單憑繼承型別就成為該 API。本文的 `projection` 是讀取端 Port／Service；消費事件並更新自己 Read Store 的 Projector 是不同責任。[Event Sourcing 平台模式](methodology-references.md#s8)支持後者可以更新物化檢視。使用同一個英文詞不能把兩種角色合併，也不能把合法 Projector 的寫入套成全面禁令。目前沒有 store ownership 模型，不因 Projector 沒有 APDDD1013 就宣稱它只寫自己的 Read Store，或沒有 command-store／對外副作用。
 
 <a id="application"></a>
 ## 應用流程、入口與組裝
 
 [Clean Architecture](methodology-references.md#s2)與 [Hexagonal Architecture](methodology-references.md#s3)支持應用政策與交付／儲存機制分離，並可由不同入口驅動。ArchPrecept 據此選擇：Use Case 擁有應用編排，Controller 與派送 Handler 擁有輸入／輸出轉換，Repository Adapter 擁有資料存取，Composition Root 擁有具體協作者組裝。
 
-明確注入的窄 Port 讓依賴、生命週期及替換邊界可見。[DBA1002](../diagnostics/DBA1002.md)、[DBA1010](../diagnostics/DBA1010.md)限制 Service Provider／Locator 及屬性注入；[DBA1012](../diagnostics/DBA1012.md)限制 Application 直接建立 Repository；[DBA1006](../diagnostics/DBA1006.md)限制 Controller 直接建立 Use Case／Handler。代價是需要顯式契約與組裝，但測試及其他入口可以使用同一個應用邊界。這些規則有角色範圍，不禁止 Composition Root 使用容器，也不禁止建立一般 Input、DTO 或領域值。
+明確注入的窄 Port 讓依賴、生命週期及替換邊界可見。[APDDD1002](../diagnostics/APDDD1002.md)、[APDDD1010](../diagnostics/APDDD1010.md)限制 Service Provider／Locator 及屬性注入；[APDDD1012](../diagnostics/APDDD1012.md)限制 Application 直接建立 Repository；[APDDD1006](../diagnostics/APDDD1006.md)限制 Controller 直接建立 Use Case／Handler。代價是需要顯式契約與組裝，但測試及其他入口可以使用同一個應用邊界。這些規則有角色範圍，不禁止 Composition Root 使用容器，也不禁止建立一般 Input、DTO 或領域值。
 
-Use Case 選定唯一 `ExecuteAsync`、真正 BCL `Task`／`Task<TOutput>`、末尾非選用 `CancellationToken`，並採零個輸入、單一標準純量或專屬 `*Input`。[DBA1015](../diagnostics/DBA1015.md)依有效繼承契約與實作對應檢查這個形狀，包含 override／顯式介面實作；同名自有 Task、CancellationToken 或日期型別不自動取得 BCL 身分，ValueTask 也不是已選的回傳契約。必要取消參數讓呼叫者明確傳遞取消意圖；它不證明協作者真的遵守取消。專屬 Input 把 HTTP Request、派送 Command／Query 與應用資料的演進分開，代價是額外型別與轉換程式。`CreateOrderCommand` 即使由 Application 擁有，仍不符合已選的非純量 `*Input` 命名；這是命名契約問題，不足以宣稱該物件必為傳輸型別。
+Use Case 選定唯一 `ExecuteAsync`、真正 BCL `Task`／`Task<TOutput>`、末尾非選用 `CancellationToken`，並採零個輸入、單一標準純量或專屬 `*Input`。[APDDD1015](../diagnostics/APDDD1015.md)依有效繼承契約與實作對應檢查這個形狀，包含 override／顯式介面實作；同名自有 Task、CancellationToken 或日期型別不自動取得 BCL 身分，ValueTask 也不是已選的回傳契約。必要取消參數讓呼叫者明確傳遞取消意圖；它不證明協作者真的遵守取消。專屬 Input 把 HTTP Request、派送 Command／Query 與應用資料的演進分開，代價是額外型別與轉換程式。`CreateOrderCommand` 即使由 Application 擁有，仍不符合已選的非純量 `*Input` 命名；這是命名契約問題，不足以宣稱該物件必為傳輸型別。
 
 Transport 身分由真正 framework 組件／契約或明確 mapping 辨識。Input／Output 的陣列及泛型引數追蹤上限為 8 層，另檢查一層 public instance field／property；外層叫 Input 不會掩蓋已涵蓋的 transport 成員，但這個有界深度亦不證明任意物件圖傳輸中立。名稱政策、身分證據與未分析路徑須分別解讀。
 
-Clean Architecture 的相依方向支持 Use Case 隔離 Vendor Bus 與 Transport。ArchPrecept 對同層 Use Case 另外限制直接相依，讓單一應用流程擁有協調責任。多個流程共用的行為可依責任放入領域服務或窄 Port。[DBA1016](../diagnostics/DBA1016.md)檢查直接欄位／屬性、建構式及一般方法參數、直接呼叫所暴露的禁止型別，包含 abstract Use Case 的實際宣告；不追蹤任意 Wrapper 內部或完整跨方法相依圖。Application-owned 的 Domain Event Dispatcher／Publisher／Outbox 能力應按實際契約評估；介面名稱含 Publisher 或 Dispatcher 不等於 Vendor Bus，重新命名也不能隱藏對 Vendor API 的耦合。合法 Port 若混入 forbidden capability，禁止證據仍須生效。允許注入 Port 不提供交易原子性或可靠傳遞保證。
+Clean Architecture 的相依方向支持 Use Case 隔離 Vendor Bus 與 Transport。ArchPrecept 對同層 Use Case 另外限制直接相依，讓單一應用流程擁有協調責任。多個流程共用的行為可依責任放入領域服務或窄 Port。[APDDD1016](../diagnostics/APDDD1016.md)檢查直接欄位／屬性、建構式及一般方法參數、直接呼叫所暴露的禁止型別，包含 abstract Use Case 的實際宣告；不追蹤任意 Wrapper 內部或完整跨方法相依圖。Application-owned 的 Domain Event Dispatcher／Publisher／Outbox 能力應按實際契約評估；介面名稱含 Publisher 或 Dispatcher 不等於 Vendor Bus，重新命名也不能隱藏對 Vendor API 的耦合。合法 Port 若混入 forbidden capability，禁止證據仍須生效。允許注入 Port 不提供交易原子性或可靠傳遞保證。
 
-[DBA1017](../diagnostics/DBA1017.md)要求派送 Handler 對接一個 Use Case 目標，不自行持有 Repository／Domain Service 編排業務。這讓訊息入口、HTTP 及其他入口共用流程，並避免把業務流程綁在派送機制上。薄 Handler 增加一次轉換與一個入口類型；產品接受此成本以換取固定、可教導的責任界線。目前計算建構式參數、欄位與屬性中的不同 Use Case 相依型別，不能證明每條路徑恰好呼叫一次。[DBA1011](../diagnostics/DBA1011.md)另將所選 CQRS Handler 的 Command／Query 責任分開；Command 有回傳值仍可為 Command。
+[APDDD1017](../diagnostics/APDDD1017.md)要求派送 Handler 對接一個 Use Case 目標，不自行持有 Repository／Domain Service 編排業務。這讓訊息入口、HTTP 及其他入口共用流程，並避免把業務流程綁在派送機制上。薄 Handler 增加一次轉換與一個入口類型；產品接受此成本以換取固定、可教導的責任界線。目前計算建構式參數、欄位與屬性中的不同 Use Case 相依型別，不能證明每條路徑恰好呼叫一次。[APDDD1011](../diagnostics/APDDD1011.md)另將所選 CQRS Handler 的 Command／Query 責任分開；Command 有回傳值仍可為 Command。
 
 <a id="http"></a>
 ## HTTP API 的責任與查詢例外
 
-Controller 處理 HTTP 輸入、呼叫應用邊界及轉換結果。[DBA1005](../diagnostics/DBA1005.md)限制直接持久化，[DBA1014](../diagnostics/DBA1014.md)限制繞過 Use Case 的相依。這讓 HTTP 狀態、序列化及框架生命週期不接管業務流程。相應的成本是簡單端點也可能需要小型 Use Case 與資料轉換。
+Controller 處理 HTTP 輸入、呼叫應用邊界及轉換結果。[APDDD1005](../diagnostics/APDDD1005.md)限制直接持久化，[APDDD1014](../diagnostics/APDDD1014.md)限制繞過 Use Case 的相依。這讓 HTTP 狀態、序列化及框架生命週期不接管業務流程。相應的成本是簡單端點也可能需要小型 Use Case 與資料轉換。
 
 只有明確選定的純查詢入口，可以直接使用窄 Query Repository／Service；此例外允許但不鼓勵。當版 `PureQuery` 以精確 controller type＋assembly＋enabled 明選整個 Controller，不是 action／endpoint method selector，也不自動繼承至 derived Controller。相依仍須通過共用 query-only 實際 Port 視圖；同時暴露 Aggregate／寫入能力的混合介面或 concrete Adapter 不因具有 query 角色放行。明選只記錄採用決定，靜態可見方法集合也不證明無副作用；是否為純查詢仍須驗證實際行為。
 
-[DBA1004](../diagnostics/DBA1004.md)則選擇 ASP.NET Core Controller 使用真正 `ApiControllerAttribute` 的 API 行為，依據是 [Microsoft API 文件](methodology-references.md#s9)。當版核對精確 framework symbol 的直接、繼承與 assembly 層級屬性，不再接受無關同名 Attribute。此平台採用慣例與應用分層理由不同；現有 controller 角色仍可能涵蓋一般 MVC，不宣稱已縮限為 API-only，也不涵蓋 Minimal API 的完整入口判定。Attribute 存在並不驗證路由、模型驗證組態及實際 HTTP 執行結果。
+[APDDD1004](../diagnostics/APDDD1004.md)則選擇 ASP.NET Core Controller 使用真正 `ApiControllerAttribute` 的 API 行為，依據是 [Microsoft API 文件](methodology-references.md#s9)。當版核對精確 framework symbol 的直接、繼承與 assembly 層級屬性，不再接受無關同名 Attribute。此平台採用慣例與應用分層理由不同；現有 controller 角色仍可能涵蓋一般 MVC，不宣稱已縮限為 API-only，也不涵蓋 Minimal API 的完整入口判定。Attribute 存在並不驗證路由、模型驗證組態及實際 HTTP 執行結果。
 
 <a id="mapper"></a>
 ## 純物件 Mapper 與資料完整性
 
-ArchPrecept 的 `mapper` 指資料表示之間的純物件轉換：不持有執行個體狀態、不需要 DI、不存取 I/O、不讀取隱含時鐘或目前使用者，也不決定業務流程。依 [SRP／DIP](methodology-references.md#s4)分開轉換與流程責任後，產品再選定 `static` 類別作為明確程式契約。[DBA1007](../diagnostics/DBA1007.md)檢查 `static`，[DBA1008](../diagnostics/DBA1008.md)限制 Repository、Use Case 與 Handler 相依。
+ArchPrecept 的 `mapper` 指資料表示之間的純物件轉換：不持有執行個體狀態、不需要 DI、不存取 I/O、不讀取隱含時鐘或目前使用者，也不決定業務流程。依 [SRP／DIP](methodology-references.md#s4)分開轉換與流程責任後，產品再選定 `static` 類別作為明確程式契約。[APDDD1007](../diagnostics/APDDD1007.md)檢查 `static`，[APDDD1008](../diagnostics/APDDD1008.md)限制 Repository、Use Case 與 Handler 相依。
 
 這項選擇降低轉換過程的依賴圖與隱藏狀態，讓映射方向、遺漏欄位及巢狀資料較容易逐項審查。代價是不以執行個體多型或注入服務完成此角色；需要補資料、查時鐘或決定策略的元件須按其實際 Assembler／Enricher／Adapter／Service 責任設計。不能只改成 `static` 就稱為純轉換，也不能藉「另一種架構允許 instance mapper」放寬已選角色。
 
@@ -73,20 +73,20 @@ ArchPrecept 的 `mapper` 指資料表示之間的純物件轉換：不持有執�
 <a id="domain"></a>
 ## 領域狀態、事件重建與 Value Object
 
-[DBA1003](../diagnostics/DBA1003.md)保護 Aggregate／Entity 的領域行為不依賴資料存取機制。其理由來自 [Dependency Rule](methodology-references.md#s2)及 [Aggregate 一致性邊界](methodology-references.md#s1)：不變條件應能在不啟動特定資料庫 Provider 的條件下推演與測試。這可能增加儲存模型轉換成本；目前 DbContext 子集檢查不是所有 I/O 或跨專案依賴的完整證明。
+[APDDD1003](../diagnostics/APDDD1003.md)保護 Aggregate／Entity 的領域行為不依賴資料存取機制。其理由來自 [Dependency Rule](methodology-references.md#s2)及 [Aggregate 一致性邊界](methodology-references.md#s1)：不變條件應能在不啟動特定資料庫 Provider 的條件下推演與測試。這可能增加儲存模型轉換成本；目前 DbContext 子集檢查不是所有 I/O 或跨專案依賴的完整證明。
 
-只有明確採用 Event Sourcing 的 Aggregate 受 [DBA1009](../diagnostics/DBA1009.md)約束。[事件重建及重播副作用分離](methodology-references.md#s7)支持事件轉換路徑，產品再選擇合法 Transition、pending events 與確認提交的契約。新行為與歷史重播須得到一致的領域狀態；重播不能成為新的 pending 變更，亦不能因重播重做外部副作用。代價是維護事件、版本演進及重建測試。一般 Aggregate 不因此被要求採 Event Sourcing。
+只有明確採用 Event Sourcing 的 Aggregate 受 [APDDD1009](../diagnostics/APDDD1009.md)約束。[事件重建及重播副作用分離](methodology-references.md#s7)支持事件轉換路徑，產品再選擇合法 Transition、pending events 與確認提交的契約。新行為與歷史重播須得到一致的領域狀態；重播不能成為新的 pending 變更，亦不能因重播重做外部副作用。代價是維護事件、版本演進及重建測試。一般 Aggregate 不因此被要求採 Event Sourcing。
 
 當版只承認內建或精確映射 ES 根實際宣告的 canonical virtual／abstract `void When(TEvent)` 及其真正 override 為 transition；普通同名方法不取得豁免，宣告在 transition 內的 lambda／local function 也不繼承豁免。檢查範圍是方法內對 `this`／`base` instance state 的直接指派及遞增遞減，不包括 constructor／initializer、collection 呼叫或任意 helper 間接副作用；helper 自身的直接指派仍按其所在方法檢查。此契約與有界檢查不證明可重播性或事件已成功儲存；CT-005 的 apply／replay／append／commit 生命週期須另有行為證據。
 
-[Value Object 的值語意與不變性](methodology-references.md#s1)支持避免值在共用後被悄悄修改。[DBA1018](../diagnostics/DBA1018.md)在明選 `ddd` 或單一 Rule enabled=true 時限制所有一般 setter（含 private／protected）、可寫欄位及已知可變集合。這比外部唯讀更嚴，成本是更新值須建立新值，持久化及序列化也須配合。允許 `init` 是一項程式形狀選擇，仍須檢查成員型別；`record`、getter-only 或唯讀集合介面不自動提供深層不可變性。
+[Value Object 的值語意與不變性](methodology-references.md#s1)支持避免值在共用後被悄悄修改。[APDDD1018](../diagnostics/APDDD1018.md)在明選 `ddd` 或單一 Rule enabled=true 時限制所有一般 setter（含 private／protected）、可寫欄位及已知可變集合。這比外部唯讀更嚴，成本是更新值須建立新值，持久化及序列化也須配合。允許 `init` 是一項程式形狀選擇，仍須檢查成員型別；`record`、getter-only 或唯讀集合介面不自動提供深層不可變性。
 
-[DBA1019](../diagnostics/DBA1019.md)另選 VO 的宣告狀態不持有 Entity／Aggregate，以降低 identity、可變狀態及別名影響值語意的風險；以 ID 或不可變 Snapshot 表達必要資訊。這是保守產品政策，不聲稱作者 Reference 已提出「任何 VO 絕對不可參照 Entity」的普遍定理。成本是額外值模型與 Snapshot 語意。未知 Wrapper 的型別引數不能單獨證明實際持有 Entity，也不能當成安全證明；不確定部分須保持未評估。
+[APDDD1019](../diagnostics/APDDD1019.md)另選 VO 的宣告狀態不持有 Entity／Aggregate，以降低 identity、可變狀態及別名影響值語意的風險；以 ID 或不可變 Snapshot 表達必要資訊。這是保守產品政策，不聲稱作者 Reference 已提出「任何 VO 絕對不可參照 Entity」的普遍定理。成本是額外值模型與 Snapshot 語意。未知 Wrapper 的型別引數不能單獨證明實際持有 Entity，也不能當成安全證明；不確定部分須保持未評估。
 
 <a id="evidence"></a>
 ## 設定、覆蓋與結論的證據責任
 
-[DBA0001](../diagnostics/DBA0001.md)回報無效或有歧義的設定，避免設定讀取失敗後被當成合規。[DBA0002](../diagnostics/DBA0002.md)區分適用、停用、不適用及未評估，使角色辨識或靜態分析的界線可追查。兩項診斷共同說明本產品在什麼條件下能提供有效的分析結果。
+[APDDD0001](../diagnostics/APDDD0001.md)回報無效或有歧義的設定，避免設定讀取失敗後被當成合規。[APDDD0002](../diagnostics/APDDD0002.md)區分適用、停用、不適用及未評估，使角色辨識或靜態分析的界線可追查。兩項診斷共同說明本產品在什麼條件下能提供有效的分析結果。
 
 代價是設定錯誤會阻擋有效評估，而需要完整證據的團隊必須安排適當的輸出留存。磁碟上有設定檔不代表編譯器收到 AdditionalFiles；零 Diagnostic、`applicable` 或建置成功也不表示全部規則已執行並通過。判讀應合併實際編譯輸入、Analyzer 載入、違規、suppression、未評估路徑及所需執行期證據。局部 suppression 表示縮小檢查，不表示原規則已修復。
 

@@ -140,7 +140,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1017", diagnostic.Id);
+        Assert.Equal("APDDD1017", diagnostic.Id);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1012", diagnostic.Id);
+        Assert.Equal("APDDD1012", diagnostic.Id);
     }
 
     [Fact]
@@ -180,7 +180,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1011", diagnostic.Id);
+        Assert.Equal("APDDD1011", diagnostic.Id);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzerTests
                               }
                               """);
 
-        Assert.Equal(2, diagnostics.Count(diagnostic => diagnostic.Id == "DBA1016"));
+        Assert.Equal(2, diagnostics.Count(diagnostic => diagnostic.Id == "APDDD1016"));
     }
 
     [Fact]
@@ -245,7 +245,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1015", diagnostic.Id);
+        Assert.Equal("APDDD1015", diagnostic.Id);
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1002", diagnostic.Id);
+        Assert.Equal("APDDD1002", diagnostic.Id);
     }
 
     [Fact]
@@ -286,7 +286,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1002", diagnostic.Id);
+        Assert.Equal("APDDD1002", diagnostic.Id);
     }
 
     [Fact]
@@ -309,7 +309,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1015", diagnostic.Id);
+        Assert.Equal("APDDD1015", diagnostic.Id);
         Assert.Contains("Input suffix", diagnostic.GetMessage());
     }
 
@@ -333,6 +333,6 @@ public sealed class UseCaseServiceProviderInjectionAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1015", diagnostic.Id);
+        Assert.Equal("APDDD1015", diagnostic.Id);
     }
 }

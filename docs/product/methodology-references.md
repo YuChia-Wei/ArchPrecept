@@ -85,4 +85,4 @@ API Definition 提供平台型別、Assembly／Class 適用位置及 Inherited �
 
 ## 來源與規則的使用原則
 
-各診斷手冊的「設計理由與取捨」說明外部來源支持的原則，以及 ArchPrecept 為特定場景採用的限制與代價。產品可以採取較嚴格的限制，每項限制都須有可說明的目的與適用條件。DBA0001 與 DBA0002 的依據是 ArchPrecept 自訂的[設定與覆蓋契約](rule-design-rationale.md#evidence)。
+各診斷手冊的「設計理由與取捨」說明外部來源支持的原則，以及 ArchPrecept 為特定場景採用的限制與代價。產品可以採取較嚴格的限制，每項限制都須有可說明的目的與適用條件。APDDD0001 與 APDDD0002 的依據是 ArchPrecept 自訂的[設定與覆蓋契約](rule-design-rationale.md#evidence)。

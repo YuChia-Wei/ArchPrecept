@@ -30,7 +30,7 @@ public sealed class DiagnosticDocumentationCoverageTests
             .Order()
             .ToArray();
 
-        Assert.Equal(RuleCatalog.Ids.Concat(new[] { "DBA0001", "DBA0002" }).Order(), diagnosticIds);
+        Assert.Equal(RuleCatalog.Ids.Concat(new[] { "APDDD0001", "APDDD0002" }).Order(), diagnosticIds);
         Assert.Equal(diagnosticIds.Length, diagnosticIds.Distinct(StringComparer.Ordinal).Count());
 
         var documentationDirectory = Path.Combine(repositoryRoot, "docs", "diagnostics");
@@ -44,7 +44,7 @@ public sealed class DiagnosticDocumentationCoverageTests
         AssertMetadataField(index, "lang", "zh-TW");
         AssertMetadataField(index, "canonical_path", "docs/diagnostics/README.md");
 
-        var documentedIds = Directory.EnumerateFiles(documentationDirectory, "DBA*.md", SearchOption.TopDirectoryOnly)
+        var documentedIds = Directory.EnumerateFiles(documentationDirectory, "APDDD*.md", SearchOption.TopDirectoryOnly)
             .Select(Path.GetFileNameWithoutExtension)
             .Order()
             .ToArray();

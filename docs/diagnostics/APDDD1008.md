@@ -1,17 +1,17 @@
 ---
-title: "DBA1008：Mapper 不應相依應用或持久化服務"
-diagnostic_id: "DBA1008"
+title: "APDDD1008：Mapper 不應相依應用或持久化服務"
+diagnostic_id: "APDDD1008"
 document_version: 0.5
 status: "draft"
 lang: "zh-TW"
-canonical_path: "docs/diagnostics/DBA1008.md"
+canonical_path: "docs/diagnostics/APDDD1008.md"
 ---
 
-# DBA1008：Mapper 不應相依應用或持久化服務
+# APDDD1008：Mapper 不應相依應用或持久化服務
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>DBA1008</code>
+- **Diagnostic ID**：<code>APDDD1008</code>
 - **標題**：Mapper should not depend on application or persistence services
 - **預設 severity**：<code>Warning</code>（預設啟用）
 
@@ -47,7 +47,7 @@ public static class OrderMapper
 }
 ~~~
 
-參數型別 <code>IOrderRepository</code> 以 <code>Repository</code> 結尾，因此會回報 <code>DBA1008</code>。
+參數型別 <code>IOrderRepository</code> 以 <code>Repository</code> 結尾，因此會回報 <code>APDDD1008</code>。
 
 ## 合規範例
 
@@ -66,13 +66,13 @@ public static class OrderMapper
 1. 在 Use Case、Handler 或其他應用服務中取得資料並做流程協調。
 2. 將 Mapper 縮小為只接受來源物件、值物件或明確的轉換資料。
 3. 移除 Mapper 的 Repository、Use Case 或 Handler 型別欄位、屬性、方法參數、回傳型別與泛型型別引數。
-4. 同時確認類別符合 <code>DBA1007</code> 的 <code>static</code> 要求。
+4. 同時確認類別符合 <code>APDDD1007</code> 的 <code>static</code> 要求。
 
 ## 已知限制與例外
 
 型別語法檢查不證明實際執行路徑，也不涵蓋 dynamic／反射與完整跨專案依賴。宣告為 static 不豁免受禁止相依；其他未識別 I/O、靜態可變狀態與流程副作用則不在本規則能力內。與已映射 Repository 同短名但不同 symbol 的型別，在名稱慣例關閉時不會因此被歸類；無法解析的型別不是「已驗證純轉換」。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -80,10 +80,10 @@ public static class OrderMapper
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1008.severity = warning
+dotnet_diagnostic.APDDD1008.severity = warning
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1008`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1008`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

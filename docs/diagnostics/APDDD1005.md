@@ -1,13 +1,13 @@
 ---
-title: "DBA1005：Controller 不應直接存取持久化（Controller should not access persistence directly）"
-diagnostic_id: DBA1005
+title: "APDDD1005：Controller 不應直接存取持久化（Controller should not access persistence directly）"
+diagnostic_id: APDDD1005
 document_version: 0.5
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1005.md
+canonical_path: docs/diagnostics/APDDD1005.md
 ---
 
-# DBA1005：Controller 不應直接存取持久化
+# APDDD1005：Controller 不應直接存取持久化
 
 ## 目的與預設嚴重性
 
@@ -15,7 +15,7 @@ canonical_path: docs/diagnostics/DBA1005.md
 
 | 項目 | 值 |
 | --- | --- |
-| Diagnostic ID | `DBA1005` |
+| Diagnostic ID | `APDDD1005` |
 | Descriptor 標題 | `Controller should not access persistence directly` |
 | 類別 | `Architecture` |
 | 預設嚴重性 | `error` |
@@ -58,7 +58,7 @@ public sealed class ResourceController : ControllerBase
 public sealed class AppDbContext : DbContext { }
 ```
 
-`AppDbContext` 的型別使用與 `SaveChanges()` 呼叫都會觸發 `DBA1005`。
+`AppDbContext` 的型別使用與 `SaveChanges()` 呼叫都會觸發 `APDDD1005`。
 
 ## 合規範例
 
@@ -100,7 +100,7 @@ public sealed class ResourceController : ControllerBase
 
 不涵蓋所有持久化 API、SQL、跨方法資料流或 runtime delegation。無法解析的呼叫不會被當成已驗證；搭配編譯錯誤及 Expected 覆蓋狀態判讀。abstract Controller 與 generated code 排除。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -108,10 +108,10 @@ public sealed class ResourceController : ControllerBase
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1005.severity = error
+dotnet_diagnostic.APDDD1005.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1005`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1005`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

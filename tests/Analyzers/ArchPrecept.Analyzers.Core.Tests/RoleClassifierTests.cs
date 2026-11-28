@@ -98,7 +98,7 @@ public sealed class RoleClassifierTests
               <Role name="bus" metadataName="ICustomBus" assembly="AnalyzerTests" />
             </ArchPrecept>
             """);
-        Assert.Equal(forbidden ? 1 : 0, diagnostics.Count(diagnostic => diagnostic.Id == "DBA1016"));
+        Assert.Equal(forbidden ? 1 : 0, diagnostics.Count(diagnostic => diagnostic.Id == "APDDD1016"));
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class RoleClassifierTests
             """;
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new UseCaseServiceProviderInjectionAnalyzer(), source, references: new[] { reference });
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1016", diagnostic.Id);
+        Assert.Equal("APDDD1016", diagnostic.Id);
         Assert.Contains("BadUseCase", diagnostic.GetMessage());
         Assert.Equal("AP-USECASE-002", diagnostic.Properties["ruleId"]);
         Assert.Equal("naming-convention", diagnostic.Properties["roleEvidence"]);

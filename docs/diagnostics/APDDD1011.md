@@ -1,17 +1,17 @@
 ---
-title: "DBA1011：Handler 不應混合 Command 與 Query 職責"
-diagnostic_id: "DBA1011"
+title: "APDDD1011：Handler 不應混合 Command 與 Query 職責"
+diagnostic_id: "APDDD1011"
 document_version: 0.4
 status: "draft"
 lang: "zh-TW"
-canonical_path: "docs/diagnostics/DBA1011.md"
+canonical_path: "docs/diagnostics/APDDD1011.md"
 ---
 
-# DBA1011：Handler 不應混合 Command 與 Query 職責
+# APDDD1011：Handler 不應混合 Command 與 Query 職責
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>DBA1011</code>
+- **Diagnostic ID**：<code>APDDD1011</code>
 - **標題**：Handler should not mix command and query responsibilities
 - **預設 severity**：<code>Error</code>（預設啟用）
 
@@ -56,7 +56,7 @@ public sealed class OrderHandler
 }
 ~~~
 
-<code>OrderHandler</code> 同時處理 Command 與 Query marker，因此會回報 <code>DBA1011</code>。
+<code>OrderHandler</code> 同時處理 Command 與 Query marker，因此會回報 <code>APDDD1011</code>。
 
 ## 合規範例
 
@@ -83,7 +83,7 @@ public sealed class GetOrderHandler
 
 只看 Handle／HandleAsync 第一參數的靜態型別，不推論 runtime 路由、方法呼叫或訊息處理次數。只選 messaging Profile 不會自動要求 framework 的薄 Handler 慣例。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -91,10 +91,10 @@ public sealed class GetOrderHandler
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1011.severity = error
+dotnet_diagnostic.APDDD1011.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1011`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1011`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

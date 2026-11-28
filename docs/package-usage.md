@@ -26,7 +26,18 @@ dotnet build --no-restore
 
 角色可沿介面、基底與 generic constraint 傳遞。用 `Expected` 宣告需要辨識的型別與角色，並核對實際 Diagnostic。[可執行的 Analyzer-only 範例](getting-started.md#首次安裝與診斷驗證) · [完整 metadata name 與 assembly 的自有契約設定](getting-started.md#2-明確選規則與角色) · [設定契約](product/analyzer-policy.md)
 
-建置後先處理 DBA0001、CS8032／CS9057／AD0001，再判讀實際 Diagnostic 與 DBA0002 scope。`applicable` 只表示宣告適用；`not-evaluated`、停用及零 Diagnostic 都不是完整合規證明。每條規則的理由、正反例、修正及 suppression 見[手冊](diagnostics/README.md)。
+建置後先處理 APDDD0001、CS8032／CS9057／AD0001，再判讀實際 Diagnostic 與 APDDD0002 scope。`applicable` 只表示宣告適用；`not-evaluated`、停用及零 Diagnostic 都不是完整合規證明。每條規則的理由、正反例、修正及 suppression 見[手冊](diagnostics/README.md)。
+
+### 從預覽版升級 Diagnostic ID
+
+採用 `0.1.0` 時，將引用舊 `DBA` ID 的設定、例外與報告條件改用相同四位數字的 `APDDD` ID。Catalog 的 `AP-*` Rule ID 保留原值，例如 `AP-REPOSITORY-001`。
+
+| 用途 | 更新方式 |
+|---|---|
+| `.editorconfig` 與建置屬性 | 將 `dotnet_diagnostic.DBA1001.severity` 改為 `dotnet_diagnostic.APDDD1001.severity`。同步更新 `NoWarn`、`WarningsAsErrors` 等清單中的相同 ID。 |
+| 程式碼與全域 suppression | 更新 `#pragma warning disable`／`restore`、`SuppressMessage` 等例外裡的診斷 ID。舊 ID 的例外將無法抑制新 ID。 |
+| `archprecept.repository.xml` 與 `archprecept.project.xml` | 將如 `<Rule id="DBA1018" … />` 的 `id` 改成 `APDDD1018`。舊值會被當作未知診斷 ID，回報 `APDDD0001`。 |
+| SARIF 與 CI 報告 | 以新 ID 更新 SARIF 原生 `ruleId`、ArchPrecept `diagnosticId` 屬性及建置日誌中用於篩選的值。用新 Analyzer 重新產生基準；比較歷史報告時，可依四位數字對照新舊 ID。ArchPrecept 自訂屬性 `ruleId` 仍使用 Catalog 的 `AP-*` ID。 |
 
 ## Domain
 
@@ -108,7 +119,7 @@ NuGet 會帶入 Domain。從 `EsAggregateRoot<TId>` 衍生，在初始化完成�
 
 [Basket 最小執行例與失敗情境](product/event-sourcing-contract.md#執行-basket-範例)
 
-儲存端接受 `IESAggregateRoot<TId>`，可讀取 Id、已提交版本及依套用順序排列的 pending events。重播只重建狀態。成功 append 本批全部事件後，才以 `MarkChangesAsCommitted` 確認版本並清除 pending。append 的原子性及結果由儲存 adapter 驗證；轉換失敗的實例須丟棄。Event Store、snapshot、upcasting、跨程序並行與 retry 亦由 adapter 定義。DBA1009 檢查宣告的局部 state mutation。
+儲存端接受 `IESAggregateRoot<TId>`，可讀取 Id、已提交版本及依套用順序排列的 pending events。重播只重建狀態。成功 append 本批全部事件後，才以 `MarkChangesAsCommitted` 確認版本並清除 pending。append 的原子性及結果由儲存 adapter 驗證；轉換失敗的實例須丟棄。Event Store、snapshot、upcasting、跨程序並行與 retry 亦由 adapter 定義。APDDD1009 檢查宣告的局部 state mutation。
 
 ## Messaging
 

@@ -1,23 +1,23 @@
 ---
-title: "DBA1019：ValueObject 不得參考 Entity"
-diagnostic_id: DBA1019
+title: "APDDD1019：ValueObject 不得參考 Entity"
+diagnostic_id: APDDD1019
 document_version: 0.4
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1019.md
+canonical_path: docs/diagnostics/APDDD1019.md
 ---
 
-# DBA1019：ValueObject 不得參考 Entity
+# APDDD1019：ValueObject 不得參考 Entity
 
 ## 目的與預設嚴重性
 
-明確選用 ddd Profile 或以單一 Rule enabled=true 啟用後，限制 VO 的宣告 instance 狀態持有 Entity。預設 Warning；與 DBA1018 分開啟用及調整。
+明確選用 ddd Profile 或以單一 Rule enabled=true 啟用後，限制 VO 的宣告 instance 狀態持有 Entity。預設 Warning；與 APDDD1018 分開啟用及調整。
 
 ## 設計理由與取捨
 
 [DDD 的值語意](../product/methodology-references.md#s1)支持關注 VO 與可變狀態的關係。產品另選 VO 宣告狀態不持 Entity／Aggregate，以降低 identity、可變狀態與別名對值語意的影響；這是較保守的產品政策，不宣稱作者 Reference 規定了所有 VO 的全面 Entity-reference 禁令。
 
-代價是用 ID、純量或不可變 Snapshot 表達必要資訊，並管理額外模型。此規則需明選 ddd 或單獨啟用；Snapshot 名稱不證明安全，未知 Wrapper 的型別引數也不證明真正持有，須保留未評估。理由與 DBA1018 的差異見 [領域值政策](../product/rule-design-rationale.md#domain)。
+代價是用 ID、純量或不可變 Snapshot 表達必要資訊，並管理額外模型。此規則需明選 ddd 或單獨啟用；Snapshot 名稱不證明安全，未知 Wrapper 的型別引數也不證明真正持有，須保留未評估。理由與 APDDD1018 的差異見 [領域值政策](../product/rule-design-rationale.md#domain)。
 
 ## 適用範圍與觸發條件
 
@@ -47,13 +47,13 @@ public sealed record OrderSnapshot(string Name, decimal Amount) : IValueObject;
 
 ## 已知限制與例外
 
-未知 generic wrapper 的型別引數不證明實際持有；metadata-only wrapper、object／dynamic、無約束 generic、循環與深度界線回報 DBA0002。不以名稱含 Entity／Snapshot 推定角色。只分析宣告狀態，不追蹤方法參數、任意 runtime 物件圖或 reflection。generated code 排除。
+未知 generic wrapper 的型別引數不證明實際持有；metadata-only wrapper、object／dynamic、無約束 generic、循環與深度界線回報 APDDD0002。不以名稱含 Entity／Snapshot 推定角色。只分析宣告狀態，不追蹤方法參數、任意 runtime 物件圖或 reflection。generated code 排除。
 
 ## 設定與 Suppression
 
 ```xml
 <ArchPrecept version="1" profiles="ddd">
-  <Rule id="DBA1019" severity="error" />
+  <Rule id="APDDD1019" severity="error" />
 </ArchPrecept>
 ```
 

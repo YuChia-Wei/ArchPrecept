@@ -1,23 +1,23 @@
 ---
-title: "DBA1017：派送 Handler 必須轉接至一個 Use Case"
-diagnostic_id: DBA1017
+title: "APDDD1017：派送 Handler 必須轉接至一個 Use Case"
+diagnostic_id: APDDD1017
 document_version: 0.5
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1017.md
+canonical_path: docs/diagnostics/APDDD1017.md
 ---
 
-# DBA1017：派送 Handler 必須轉接至一個 Use Case
+# APDDD1017：派送 Handler 必須轉接至一個 Use Case
 
 ## 目的與預設嚴重性
 
-`DBA1017` 限制 Command／Query 派送 Handler 的相依邊界：它必須辨識到剛好一個
+`APDDD1017` 限制 Command／Query 派送 Handler 的相依邊界：它必須辨識到剛好一個
 Use Case，且不可直接依賴 Repository 或 Domain Service。Roslyn Descriptor 的正式
 標題為 `Dispatch Handler must adapt to one Use Case`，分類為 `Architecture`。
 
 | 欄位 | 值 |
 |---|---|
-| Diagnostic ID | `DBA1017` |
+| Diagnostic ID | `APDDD1017` |
 | 預設 severity | `Error`（`DiagnosticSeverity.Error`） |
 | 預設啟用 | 是 |
 | 產生位置 | Handler 類別的宣告位置 |
@@ -49,7 +49,7 @@ public interface IOrderRepository { }
 
 public sealed class PlaceOrderCommandHandler
 {
-    // DBA1017：雖有一個 Use Case，仍不可直接依賴 Repository。
+    // APDDD1017：雖有一個 Use Case，仍不可直接依賴 Repository。
     public PlaceOrderCommandHandler(
         IPlaceOrderUseCase useCase,
         IOrderRepository repository) { }
@@ -87,7 +87,7 @@ public sealed class PlaceOrderCommandHandler
 
 參數存在不證明真的呼叫 UseCase，也不證明恰好執行一次；不分析方法呼叫順序、任意控制流程或 DI 執行期解析。可有其他不在禁止清單的參數。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -95,10 +95,10 @@ public sealed class PlaceOrderCommandHandler
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1017.severity = error
+dotnet_diagnostic.APDDD1017.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1017`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1017`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

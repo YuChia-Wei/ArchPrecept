@@ -23,7 +23,7 @@ public sealed class EventSourcedAggregateMutationAnalyzerTests
                               }
                               """);
 
-        Assert.Equal("DBA1009", Assert.Single(diagnostics).Id);
+        Assert.Equal("APDDD1009", Assert.Single(diagnostics).Id);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class EventSourcedAggregateMutationAnalyzerTests
                               """);
 
         Assert.Equal(2, diagnostics.Length);
-        Assert.All(diagnostics, diagnostic => Assert.Equal("DBA1009", diagnostic.Id));
+        Assert.All(diagnostics, diagnostic => Assert.Equal("APDDD1009", diagnostic.Id));
     }
 
     [Fact]
@@ -119,6 +119,6 @@ public sealed class EventSourcedAggregateMutationAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1009", diagnostic.Id);
+        Assert.Equal("APDDD1009", diagnostic.Id);
     }
 }

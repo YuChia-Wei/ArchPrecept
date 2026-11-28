@@ -1,13 +1,13 @@
 ---
-title: "DBA1004：Controller 應宣告 ApiControllerAttribute（Controller should have effective ApiControllerAttribute）"
-diagnostic_id: DBA1004
+title: "APDDD1004：Controller 應宣告 ApiControllerAttribute（Controller should have effective ApiControllerAttribute）"
+diagnostic_id: APDDD1004
 document_version: 0.5
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1004.md
+canonical_path: docs/diagnostics/APDDD1004.md
 ---
 
-# DBA1004：Controller 應宣告 ApiControllerAttribute
+# APDDD1004：Controller 應宣告 ApiControllerAttribute
 
 ## 目的與預設嚴重性
 
@@ -15,7 +15,7 @@ canonical_path: docs/diagnostics/DBA1004.md
 
 | 項目 | 值 |
 | --- | --- |
-| Diagnostic ID | `DBA1004` |
+| Diagnostic ID | `APDDD1004` |
 | Descriptor 標題 | `Controller should have effective ApiControllerAttribute` |
 | 類別 | `Architecture` |
 | 預設嚴重性 | `warning` |
@@ -41,7 +41,7 @@ public sealed class ResourceController
 }
 ```
 
-`ResourceController` 是具體 class，名稱又以 `Controller` 結尾，但沒有 `ApiControllerAttribute`，因此觸發 `DBA1004`。
+`ResourceController` 是具體 class，名稱又以 `Controller` 結尾，但沒有 `ApiControllerAttribute`，因此觸發 `APDDD1004`。
 
 ## 合規範例
 
@@ -64,7 +64,7 @@ public sealed class ResourceController : ControllerBase
 
 此規則不判定路由是否真的啟用；凡被辨識為 controller 且規則啟用者都可能受檢，尚未精確區分一般 MVC 與 API Controller。web-api Profile 的存在不會補足這項區分；abstract Controller 略過。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -72,10 +72,10 @@ public sealed class ResourceController : ControllerBase
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1004.severity = warning
+dotnet_diagnostic.APDDD1004.severity = warning
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1004`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1004`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

@@ -1,17 +1,17 @@
 ---
-title: "DBA1007：Mapper 應為 static 類別"
-diagnostic_id: "DBA1007"
+title: "APDDD1007：Mapper 應為 static 類別"
+diagnostic_id: "APDDD1007"
 document_version: 0.5
 status: "draft"
 lang: "zh-TW"
-canonical_path: "docs/diagnostics/DBA1007.md"
+canonical_path: "docs/diagnostics/APDDD1007.md"
 ---
 
-# DBA1007：Mapper 應為 static 類別
+# APDDD1007：Mapper 應為 static 類別
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>DBA1007</code>
+- **Diagnostic ID**：<code>APDDD1007</code>
 - **標題**：Mapper should be static
 - **預設 severity**：<code>Warning</code>（預設啟用）
 
@@ -41,7 +41,7 @@ public sealed class OrderMapper
 }
 ~~~
 
-<code>OrderMapper</code> 名稱符合 Mapper 辨識條件，但類別不是 <code>static</code>，因此會回報 <code>DBA1007</code>。
+<code>OrderMapper</code> 名稱符合 Mapper 辨識條件，但類別不是 <code>static</code>，因此會回報 <code>APDDD1007</code>。
 
 ## 合規範例
 
@@ -63,9 +63,9 @@ public static class OrderMapper
 
 ## 已知限制與例外
 
-不證明 Mapper 是純函式、deterministic 或沒有靜態可變狀態。static Mapper 若使用 Repository，仍由 DBA1008 回報；若只修改 static counter 或呼叫未識別 I/O，DBA1007 可能不報，但不得據此宣稱純轉換。需要查詢／時鐘／使用者資料的 Enricher 或 persistence Data Mapper 是另一責任，須按真實角色命名／映射。停用規則只是不執行本政策，並非新增合法 instance Mapper 模式。
+不證明 Mapper 是純函式、deterministic 或沒有靜態可變狀態。static Mapper 若使用 Repository，仍由 APDDD1008 回報；若只修改 static counter 或呼叫未識別 I/O，APDDD1007 可能不報，但不得據此宣稱純轉換。需要查詢／時鐘／使用者資料的 Enricher 或 persistence Data Mapper 是另一責任，須按真實角色命名／映射。停用規則只是不執行本政策，並非新增合法 instance Mapper 模式。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -73,10 +73,10 @@ public static class OrderMapper
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1007.severity = warning
+dotnet_diagnostic.APDDD1007.severity = warning
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1007`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1007`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

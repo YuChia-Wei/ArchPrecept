@@ -1,17 +1,17 @@
 ---
-title: "DBA1009：事件溯源 Aggregate 的狀態應透過事件轉換變更"
-diagnostic_id: "DBA1009"
+title: "APDDD1009：事件溯源 Aggregate 的狀態應透過事件轉換變更"
+diagnostic_id: "APDDD1009"
 document_version: 0.5
 status: "draft"
 lang: "zh-TW"
-canonical_path: "docs/diagnostics/DBA1009.md"
+canonical_path: "docs/diagnostics/APDDD1009.md"
 ---
 
-# DBA1009：事件溯源 Aggregate 的狀態應透過事件轉換變更
+# APDDD1009：事件溯源 Aggregate 的狀態應透過事件轉換變更
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>DBA1009</code>
+- **Diagnostic ID**：<code>APDDD1009</code>
 - **標題**：Event-sourced aggregate state should change through event transitions
 - **預設 severity**：<code>Warning</code>（預設啟用）
 
@@ -46,7 +46,7 @@ public sealed class Order : EsAggregateRoot<string>
 
     public void Confirm()
     {
-        State = "Confirmed"; // DBA1009
+        State = "Confirmed"; // APDDD1009
     }
 }
 ~~~
@@ -102,7 +102,7 @@ public sealed class OrderConfirmed : IDomainEvent
 
 CT-005 的 apply、replay、append 與 commit 生命週期另由 Contracts tests 保護；MarkChangesAsCommitted 只檢查本機確認，不能證明外部儲存成功。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -110,10 +110,10 @@ CT-005 的 apply、replay、append 與 commit 生命週期另由 Contracts tests
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1009.severity = warning
+dotnet_diagnostic.APDDD1009.severity = warning
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1009`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1009`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

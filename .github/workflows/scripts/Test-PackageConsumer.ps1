@@ -115,7 +115,7 @@ public sealed class SaveDocumentUseCase(IDomainEventDispatcher dispatcher, IDeri
         $code = $LASTEXITCODE
         $PSNativeCommandUseErrorActionPreference = $true
         $diagnostics | Set-Content "$mode/expected-diagnostic.log"
-        if ($code -eq 0 -or $diagnostics -notmatch 'error DBA1001' -or $diagnostics -match 'CS8032|CS9057|AD0001') { throw "Analyzer diagnostic smoke failed: $diagnostics" }
+        if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1001' -or $diagnostics -match 'CS8032|CS9057|AD0001') { throw "Analyzer diagnostic smoke failed: $diagnostics" }
         # Actions' pwsh wrapper propagates LASTEXITCODE, including expected negative builds.
         # Clear it only after the diagnostic assertion succeeds; unexpected failures still throw.
         $global:LASTEXITCODE = 0
@@ -138,8 +138,8 @@ public sealed class UnrelatedPortUseCase(Other.IDomainEventDispatcher dispatcher
             $diagnostics = dotnet build "$mode/Consumer.csproj" -c Release --no-restore 2>&1 | Out-String
             $code = $LASTEXITCODE
             $PSNativeCommandUseErrorActionPreference = $true
-            if ($code -eq 0 -or $diagnostics -notmatch 'error DBA1016' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Mixed port bypass regression: $diagnostics" }
-            if ($diagnostics -notmatch "DBA1016.*MixedUseCase" -or $diagnostics -notmatch "DBA1016.*UnrelatedPortUseCase") { throw "Mixed or unrelated same-name port was incorrectly exempted: $diagnostics" }
+            if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1016' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Mixed port bypass regression: $diagnostics" }
+            if ($diagnostics -notmatch "APDDD1016.*MixedUseCase" -or $diagnostics -notmatch "APDDD1016.*UnrelatedPortUseCase") { throw "Mixed or unrelated same-name port was incorrectly exempted: $diagnostics" }
             $global:LASTEXITCODE = 0
         }
         if ($mode -eq 'event-sourcing') {
@@ -154,11 +154,11 @@ public sealed class InvalidAggregate : EsAggregateRoot<string>
 }
 '@ | Set-Content "$mode/Violation.cs"
             $PSNativeCommandUseErrorActionPreference = $false
-            $diagnostics = dotnet build "$mode/Consumer.csproj" -c Release --no-restore -warnaserror:DBA1009 2>&1 | Out-String
+            $diagnostics = dotnet build "$mode/Consumer.csproj" -c Release --no-restore -warnaserror:APDDD1009 2>&1 | Out-String
             $code = $LASTEXITCODE
             $PSNativeCommandUseErrorActionPreference = $true
             $diagnostics | Set-Content "$mode/expected-es-diagnostic.log"
-            if ($code -eq 0 -or $diagnostics -notmatch 'error DBA1009' -or $diagnostics -match 'CS8032|CS9057|AD0001') { throw "EventSourcing analyzer smoke failed: $diagnostics" }
+            if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1009' -or $diagnostics -match 'CS8032|CS9057|AD0001') { throw "EventSourcing analyzer smoke failed: $diagnostics" }
             $global:LASTEXITCODE = 0
         }
     }
@@ -214,7 +214,7 @@ public sealed class ReadEndpoint : Entry
     $code = $LASTEXITCODE
     $PSNativeCommandUseErrorActionPreference = $true
     $diagnostics | Set-Content 'custom-ports/unselected-query.log'
-    if ($code -eq 0 -or $diagnostics -notmatch 'error DBA1014' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Unselected query exception was accepted: $diagnostics" }
+    if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1014' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Unselected query exception was accepted: $diagnostics" }
     $global:LASTEXITCODE = 0
     $customConfiguration.Replace('</ArchPrecept>', '<PureQuery type="Custom.MixedEndpoint" assembly="CustomPorts" enabled="true" /></ArchPrecept>') | Set-Content 'custom-ports/archprecept.project.xml'
     @'
@@ -230,22 +230,22 @@ public sealed class MixedEndpoint : Entry
     $code = $LASTEXITCODE
     $PSNativeCommandUseErrorActionPreference = $true
     $diagnostics | Set-Content 'custom-ports/expected-violations.log'
-    if ($code -eq 0 -or $diagnostics -notmatch 'error DBA1001' -or $diagnostics -notmatch 'error DBA1014' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Custom port negative fixtures failed: $diagnostics" }
+    if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1001' -or $diagnostics -notmatch 'error APDDD1014' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Custom port negative fixtures failed: $diagnostics" }
     $global:LASTEXITCODE = 0
     $analyzerCache = Join-Path $env:NUGET_PACKAGES "archprecept.analyzers.core/$cacheVersion"
     $analyzerSpec = [xml](Get-Content (Join-Path $analyzerCache 'archprecept.analyzers.core.nuspec') -Raw)
     $packageRevision = $analyzerSpec.package.metadata.repository.commit
     $customSarif = Get-Content 'custom-ports/custom-ports.sarif' -Raw
-    if ($packageRevision -notmatch '^[0-9a-f]{40}$' -or $customSarif -notmatch "blob/$packageRevision/docs/diagnostics/DBA1001.md") {
+    if ($packageRevision -notmatch '^[0-9a-f]{40}$' -or $customSarif -notmatch "blob/$packageRevision/docs/diagnostics/APDDD1001.md") {
         throw 'Installed analyzer HelpLink/SARIF does not identify its packaged source revision.'
     }
-    foreach ($relative in @('docs/diagnostics/DBA1001.md', 'docs/diagnostics/DBA1014.md', 'docs/product/rule-design-rationale.md', 'rules/catalog.xml')) {
+    foreach ($relative in @('docs/diagnostics/APDDD1001.md', 'docs/diagnostics/APDDD1014.md', 'docs/product/rule-design-rationale.md', 'rules/catalog.xml')) {
         if (!(Test-Path (Join-Path $analyzerCache $relative))) { throw "Missing version-local rule documentation: $relative" }
     }
     # Use the selected SDK's actual ASP.NET Core reference assemblies, including general MVC scope.
     New-Item -ItemType Directory 'platform-controller' | Out-Null
     @"
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net$SdkMajor.0</TargetFramework><Nullable>enable</Nullable><WarningsAsErrors>DBA1004;CS8032;CS9057;AD0001</WarningsAsErrors></PropertyGroup><ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /><PackageReference Include="ArchPrecept.Analyzers.Core" Version="[$version]" PrivateAssets="all" /><AdditionalFiles Include="archprecept.project.xml" /></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net$SdkMajor.0</TargetFramework><Nullable>enable</Nullable><WarningsAsErrors>APDDD1004;CS8032;CS9057;AD0001</WarningsAsErrors></PropertyGroup><ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /><PackageReference Include="ArchPrecept.Analyzers.Core" Version="[$version]" PrivateAssets="all" /><AdditionalFiles Include="archprecept.project.xml" /></ItemGroup></Project>
 "@ | Set-Content 'platform-controller/Consumer.csproj'
     '<ArchPrecept version="1" profiles="web-api" namingConventions="false" />' | Set-Content 'platform-controller/archprecept.project.xml'
     @'
@@ -275,7 +275,7 @@ namespace Fake
     $code = $LASTEXITCODE
     $PSNativeCommandUseErrorActionPreference = $true
     $diagnostics | Set-Content 'platform-controller/mvc-and-unrelated-attribute.log'
-    if ($code -eq 0 -or $diagnostics -notmatch 'DBA1004.*MvcController' -or $diagnostics -notmatch 'DBA1004.*SameNamedAttributeController' -or $diagnostics -match 'DBA1004.*(?:DirectController|InheritedController)|CS8032|CS9057|AD0001|error CS\d+') {
+    if ($code -eq 0 -or $diagnostics -notmatch 'APDDD1004.*MvcController' -or $diagnostics -notmatch 'APDDD1004.*SameNamedAttributeController' -or $diagnostics -match 'APDDD1004.*(?:DirectController|InheritedController)|CS8032|CS9057|AD0001|error CS\d+') {
         throw "Actual ASP.NET Controller/attribute scope regression: $diagnostics"
     }
     $global:LASTEXITCODE = 0
@@ -305,14 +305,14 @@ namespace Fake
     $installedCatalog = Join-Path $analyzerCache 'rules/catalog.xml'
     $ruleIds = @(([xml](Get-Content $installedCatalog -Raw)).RuleCatalog.Rule.diagnostic)
     foreach ($severity in @('error', 'warning', 'none')) {
-        (@('root = true', '[*.cs]', 'dotnet_diagnostic.DBA0002.severity = warning') + @($ruleIds | ForEach-Object { "dotnet_diagnostic.$_.severity = $severity" })) | Set-Content 'policy/.editorconfig'
+        (@('root = true', '[*.cs]', 'dotnet_diagnostic.APDDD0002.severity = warning') + @($ruleIds | ForEach-Object { "dotnet_diagnostic.$_.severity = $severity" })) | Set-Content 'policy/.editorconfig'
         $PSNativeCommandUseErrorActionPreference = $false
         $diagnostics = dotnet build 'policy/Consumer.csproj' -c Release --no-restore -t:Rebuild '-p:ErrorLog=policy.sarif' 2>&1 | Out-String
         $code = $LASTEXITCODE
         $PSNativeCommandUseErrorActionPreference = $true
         $diagnostics | Set-Content "policy/$severity.log"
         if ($diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Invalid policy fixture or analyzer load failure: $diagnostics" }
-        if ($diagnostics -match 'DBA101[89].*UnrelatedValueObject') { throw "Unrelated same-name marker acquired an explicit role: $diagnostics" }
+        if ($diagnostics -match 'APDDD101[89].*UnrelatedValueObject') { throw "Unrelated same-name marker acquired an explicit role: $diagnostics" }
         if (($severity -eq 'error') -ne ($code -ne 0)) { throw "Unexpected $severity exit code $code : $diagnostics" }
         foreach ($id in $ruleIds) {
             if ($severity -eq 'none') { if ($diagnostics -match "(?:error|warning) $id") { throw "Disabled rule still reported: $id" } }
@@ -324,14 +324,14 @@ namespace Fake
     }
     # Core profile excludes framework, web API, ES and opt-in DDD rules.
     $policyConfiguration.Replace('legacy,ddd', 'core') | Set-Content 'policy/archprecept.project.xml'
-    (@('root = true', '[*.cs]', 'dotnet_diagnostic.DBA0002.severity = warning') + @($ruleIds | ForEach-Object { "dotnet_diagnostic.$_.severity = warning" })) | Set-Content 'policy/.editorconfig'
+    (@('root = true', '[*.cs]', 'dotnet_diagnostic.APDDD0002.severity = warning') + @($ruleIds | ForEach-Object { "dotnet_diagnostic.$_.severity = warning" })) | Set-Content 'policy/.editorconfig'
     $diagnostics = dotnet build 'policy/Consumer.csproj' -c Release --no-restore -t:Rebuild 2>&1 | Out-String
-    if ($diagnostics -notmatch 'warning DBA1002' -or $diagnostics -match 'warning DBA100[4679]|warning DBA101[1456789]|CS8032|CS9057|AD0001') { throw "Profile selection regression: $diagnostics" }
+    if ($diagnostics -notmatch 'warning APDDD1002' -or $diagnostics -match 'warning APDDD100[4679]|warning APDDD101[1456789]|CS8032|CS9057|AD0001') { throw "Profile selection regression: $diagnostics" }
     # Generated declarations remain excluded, while explicit coverage reports the exclusion.
     $policyConfiguration | Set-Content 'policy/archprecept.project.xml'
     Move-Item -LiteralPath 'policy/Cases.cs' -Destination 'policy/Cases.g.cs'
     $diagnostics = dotnet build 'policy/Consumer.csproj' -c Release --no-restore -t:Rebuild '-p:ErrorLog=generated.sarif' 2>&1 | Out-String
-    if ($diagnostics -match '(?:error|warning) DBA10\d\d|CS8032|CS9057|AD0001') { throw "Generated code exclusion regression: $diagnostics" }
+    if ($diagnostics -match '(?:error|warning) APDDD10\d\d|CS8032|CS9057|AD0001') { throw "Generated code exclusion regression: $diagnostics" }
     if ((Get-Content 'policy/generated.sarif' -Raw) -notmatch 'generated declaration is excluded') { throw 'Generated coverage missing.' }
     Move-Item -LiteralPath 'policy/Cases.g.cs' -Destination 'policy/Cases.cs'
     '<ArchPrecept version="1" profiles="typo" />' | Set-Content 'policy/archprecept.project.xml'
@@ -339,7 +339,7 @@ namespace Fake
     $diagnostics = dotnet build 'policy/Consumer.csproj' -c Release --no-restore -t:Rebuild 2>&1 | Out-String
     $code = $LASTEXITCODE
     $PSNativeCommandUseErrorActionPreference = $true
-    if ($code -eq 0 -or $diagnostics -notmatch 'error DBA0001' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Invalid configuration did not fail distinctly: $diagnostics" }
+    if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD0001' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Invalid configuration did not fail distinctly: $diagnostics" }
     $global:LASTEXITCODE = 0
 
     Copy-Item -LiteralPath (Join-Path $root 'samples/Products') -Destination 'Products' -Recurse
@@ -366,7 +366,7 @@ namespace Fake
     $diagnostics = dotnet build 'Products/Api/Products.Api.csproj' -c Release --no-restore "-p:ArchPreceptVersion=$version" "-p:SampleTargetFramework=net$SdkMajor.0" 2>&1 | Out-String
     $code = $LASTEXITCODE
     $PSNativeCommandUseErrorActionPreference = $true
-    if ($code -eq 0 -or $diagnostics -notmatch 'error DBA1018' -or $diagnostics -notmatch 'error DBA1019' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Sample negative fixture failed: $diagnostics" }
+    if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1018' -or $diagnostics -notmatch 'error APDDD1019' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Sample negative fixture failed: $diagnostics" }
     $global:LASTEXITCODE = 0
     Remove-Item -LiteralPath (Join-Path $work 'Products/Api/Violation.cs')
     dotnet build 'Products/Api/Products.Api.csproj' -c Release --no-restore "-p:ArchPreceptVersion=$version" "-p:SampleTargetFramework=net$SdkMajor.0"

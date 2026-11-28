@@ -8,7 +8,7 @@ This manual covers **0.1.0**, the first stable version. Use the seven matching p
 
 - Install the analyzer, map roles in an existing project, or choose optional reference contracts. [Installation](docs/getting-started.md) · [Package usage](docs/package-usage.md) · [Analyzer configuration](docs/product/analyzer-policy.md)
 - Generate code with starter and item templates, or use xUnit to check a direct assembly dependency. [Templates](docs/templates.md) · [Architecture testing](docs/architecture-testing.md)
-- Look up a `DBA` diagnostic for its trigger conditions, passing and failing examples, fixes, and suppression guidance. [Diagnostic index](docs/diagnostics/README.md)
+- Look up an `APDDD` diagnostic (for example, `APDDD1001`) for its trigger conditions, examples, fixes, and suppression guidance. The prefix identifies ArchPrecept diagnostics for teams applying Domain-Driven Design. [Diagnostic index](docs/diagnostics/README.md)
 - Learn how to replay events and confirm commits, or use message contracts and the application publisher port with your own transport. [Event Sourcing contract](docs/product/event-sourcing-contract.md) · [Messaging contract](docs/product/messaging-contract.md)
 
 The documentation site includes installation guides, usage examples, and diagnostic help. [ArchPrecept documentation](https://yuchia-wei.github.io/ArchPrecept/)

@@ -73,7 +73,7 @@ dotnet restore QuickStart.csproj --configfile NuGet.Config --packages ./.package
 dotnet build QuickStart.csproj --no-restore
 ```
 
-還原成功後，第一次建置預期在 `Delete` 出現 **error DBA1001**。預設的 `legacy` Profile 透過 `IQueryRepository` 辨識查詢角色。從查詢介面移除 `Delete`，保留 `FindName`，再次執行同一條 build 應成功。實際專案可將刪除命令交給負責寫入的 port。[DBA1001 規則與修正](diagnostics/DBA1001.md)
+還原成功後，第一次建置預期在 `Delete` 出現 **error APDDD1001**。預設的 `legacy` Profile 透過 `IQueryRepository` 辨識查詢角色。從查詢介面移除 `Delete`，保留 `FindName`，再次執行同一條 build 應成功。實際專案可將刪除命令交給負責寫入的 port。[APDDD1001 規則與修正](diagnostics/APDDD1001.md)
 
 ## 1. 選擇套件
 
@@ -93,7 +93,7 @@ dotnet build QuickStart.csproj --no-restore
 
 ## 2. 明確選規則與角色
 
-不加設定時會採用 `legacy`，啟用 DBA1001–DBA1017 與命名慣例。要驗證自有契約，沿用前述 Analyzer-only 練習，把 `Orders.cs` 換成下例，移除命名慣例可識別的 marker。
+不加設定時會採用 `legacy`，啟用 APDDD1001–APDDD1017 與命名慣例。要驗證自有契約，沿用前述 Analyzer-only 練習，把 `Orders.cs` 換成下例，移除命名慣例可識別的 marker。
 
 ```csharp
 namespace Shop;
@@ -124,9 +124,9 @@ public interface IOrderQueries : IReadPort
 </ItemGroup>
 ```
 
-再次建置會得到 **error DBA1001**。移除 `Delete` 後，建置應成功。此例的型別與組件名稱對應前述檔案。移入其他專案時請替換實際名稱，泛型 metadata name 須含 arity，例如 ``Shop.IReadPort`1``。找不到明確 mapping 會回報 DBA0001。跨專案可在 Directory.Build.props 明確加入一份 `archprecept.repository.xml`，各 Project 可再加入自己的 override。可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd` 聯集。[設定契約、Profile、角色、合併與例外](product/analyzer-policy.md)
+再次建置會得到 **error APDDD1001**。移除 `Delete` 後，建置應成功。此例的型別與組件名稱對應前述檔案。移入其他專案時請替換實際名稱，泛型 metadata name 須含 arity，例如 ``Shop.IReadPort`1``。找不到明確 mapping 會回報 APDDD0001。跨專案可在 Directory.Build.props 明確加入一份 `archprecept.repository.xml`，各 Project 可再加入自己的 override。可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd` 聯集。[設定契約、Profile、角色、合併與例外](product/analyzer-policy.md)
 
-`framework` 是規則慣例 Profile。VO 採嚴格不可變政策，private setter 亦受檢查。DBA1018 與 DBA1019 預設 Warning，選用 `ddd` 或個別設定 `enabled="true"` 才會啟用。
+`framework` 是規則慣例 Profile。VO 採嚴格不可變政策，private setter 亦受檢查。APDDD1018 與 APDDD1019 預設 Warning，選用 `ddd` 或個別設定 `enabled="true"` 才會啟用。
 
 ## 3. 執行、讀懂並修正
 
@@ -140,10 +140,10 @@ Error 會使 build 非零退出；Warning 預設不阻擋，除非採用端設�
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1018.severity = error
+dotnet_diagnostic.APDDD1018.severity = error
 ```
 
-標準 severity 最後套用，但不會啟用被 Profile 排除的規則。IDE HelpLink 或 [Diagnostic 索引](diagnostics/README.md) 說明修正方向；SARIF 可讀到 Rule ID、roleEvidence、confidence、status。命令列建置可能省略 DBA0002 的 Info（包含 SARIF）；需要範圍報告時設定 `dotnet_diagnostic.DBA0002.severity = warning`。applicable 僅代表適用，不是執行證明；not-evaluated、disabled 與不適用也不可視為通過。
+標準 severity 最後套用，但不會啟用被 Profile 排除的規則。IDE HelpLink 或 [Diagnostic 索引](diagnostics/README.md) 說明修正方向；SARIF 可讀到 Rule ID、roleEvidence、confidence、status。命令列建置可能省略 APDDD0002 的 Info（包含 SARIF）；需要範圍報告時設定 `dotnet_diagnostic.APDDD0002.severity = warning`。applicable 僅代表適用，不是執行證明；not-evaluated、disabled 與不適用也不可視為通過。
 
 採用端 CI 應將 CS8032／CS9057／AD0001 當作 Analyzer 載入／執行失敗，例如 csproj 設定 `<WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>`。NuGet 安裝本身不會替整個 repository 建立 CI gate，仍需 CI 實際執行受檢查的 project。
 
@@ -171,7 +171,7 @@ Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的
 | 私有來源回傳 401／403 | 核對 GitHub 帳號與持有者權限、token scope、有效期及套件存取權，再以正確的來源名稱注入憑證。 |
 | NU1202 或找不到 targeting pack | 將 Contracts consumer 的 TFM 設為受支援的 `net8.0` 或 `net10.0`，以 `dotnet --version` 確認選到相應 SDK。 |
 | CS8032／CS9057／AD0001 | 確認載入的 Analyzer 版號與實際 SDK／IDE 編譯器，先處理載入或執行錯誤，再解讀規則結果。 |
-| XML 放在專案中卻未生效 | 確認已加入 AdditionalFiles；沒有 DBA0001 不代表未傳入的檔案已被讀取 |
+| XML 放在專案中卻未生效 | 確認已加入 AdditionalFiles；沒有 APDDD0001 不代表未傳入的檔案已被讀取 |
 | 提高 severity 仍沒有規則執行 | 確認 Profile 包含該規則或 Rule enabled=true；severity 不啟用被排除的規則 |
 | 自有型別沒有診斷 | 核對完整 metadata name、泛型 arity、assembly 與 Expected；不要將未辨識視為合規 |
 | 結果與設計意圖不同 | 先讀 roleEvidence、predicate 與已知限制，確認誤判或不支援範圍；最小 suppression 只暫停檢查，不證明另一政策已被驗證 |

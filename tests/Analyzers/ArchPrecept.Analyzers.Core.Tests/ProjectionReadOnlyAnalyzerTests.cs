@@ -73,7 +73,7 @@ public sealed class ProjectionReadOnlyAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1013", diagnostic.Id);
+        Assert.Equal("APDDD1013", diagnostic.Id);
     }
 
     [Fact]
@@ -100,6 +100,6 @@ public sealed class ProjectionReadOnlyAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1013", diagnostic.Id);
+        Assert.Equal("APDDD1013", diagnostic.Id);
     }
 }

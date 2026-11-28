@@ -8,7 +8,7 @@ public sealed class ApplicationBoundaryPrecisionTests
     private const string Imports = "using System; using System.Threading; using System.Threading.Tasks; ";
     private const string ControllerConfig = """
         <ArchPrecept version="1" profiles="web-api,framework" namingConventions="true">
-          <Rule id="DBA1004" enabled="false" />
+          <Rule id="APDDD1004" enabled="false" />
         </ArchPrecept>
         """;
 
@@ -24,7 +24,7 @@ public sealed class ApplicationBoundaryPrecisionTests
             public interface IPlaceUseCase { {{result}} ExecuteAsync({{input}} input, {{cancellation}} token); }
             """;
         var diagnostics = await Analyze(source);
-        Assert.Equal(invalid ? 1 : 0, diagnostics.Count(d => d.Id == "DBA1015"));
+        Assert.Equal(invalid ? 1 : 0, diagnostics.Count(d => d.Id == "APDDD1015"));
         Assert.DoesNotContain(diagnostics, d => d.GetMessage().Contains("transport input"));
     }
 
@@ -49,7 +49,7 @@ public sealed class ApplicationBoundaryPrecisionTests
             public record OrderInput({{memberType}} Request);
             public interface IPlaceUseCase { Task ExecuteAsync(OrderInput input, CancellationToken token); }
             """);
-        Assert.Contains(diagnostics, d => d.Id == "DBA1015" && d.GetMessage().Contains("transport input"));
+        Assert.Contains(diagnostics, d => d.Id == "APDDD1015" && d.GetMessage().Contains("transport input"));
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class ApplicationBoundaryPrecisionTests
         var diagnostics = await Analyze(Imports + """
             public interface IGetUseCase { Task<Microsoft.AspNetCore.Mvc.IActionResult> ExecuteAsync(CancellationToken token); }
             """);
-        Assert.Contains(diagnostics, d => d.Id == "DBA1015" && d.GetMessage().Contains("framework output"));
+        Assert.Contains(diagnostics, d => d.Id == "APDDD1015" && d.GetMessage().Contains("framework output"));
     }
 
     [Theory]
@@ -71,7 +71,7 @@ public sealed class ApplicationBoundaryPrecisionTests
         var diagnostics = await Analyze(Imports + declaration + $$"""
             public interface IPlaceUseCase { Task ExecuteAsync({{input}}CancellationToken token); }
             """);
-        Assert.Contains(diagnostics, d => d.Id == "DBA1015");
+        Assert.Contains(diagnostics, d => d.Id == "APDDD1015");
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class ApplicationBoundaryPrecisionTests
             public class LocalUseCase : OperationBase
             { public new Task ExecuteAsync({{extraParameter}}CancellationToken token) => Task.CompletedTask; }
             """);
-        Assert.Equal(invalid ? 1 : 0, diagnostics.Count(d => d.Id == "DBA1015"));
+        Assert.Equal(invalid ? 1 : 0, diagnostics.Count(d => d.Id == "APDDD1015"));
     }
 
     [Theory]
@@ -131,7 +131,7 @@ public sealed class ApplicationBoundaryPrecisionTests
             }
             """;
         var diagnostics = await Analyze(source);
-        Assert.Equal(invalid ? 1 : 0, diagnostics.Count(d => d.Id == "DBA1015"));
+        Assert.Equal(invalid ? 1 : 0, diagnostics.Count(d => d.Id == "APDDD1015"));
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class ApplicationBoundaryPrecisionTests
             public class LocalHandler
             { [Microsoft.AspNetCore.Components.Inject] public object Dependency { get; set; } = new(); }
             """);
-        Assert.Single(diagnostics, d => d.Id == "DBA1010");
+        Assert.Single(diagnostics, d => d.Id == "APDDD1010");
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class ApplicationBoundaryPrecisionTests
             """
             <ArchPrecept version="1"><Role name="service-locator" metadataName="IResolver" assembly="AnalyzerTests" /></ArchPrecept>
             """);
-        Assert.Single(diagnostics, d => d.Id == "DBA1010");
+        Assert.Single(diagnostics, d => d.Id == "APDDD1010");
     }
 
     [Theory]
@@ -169,7 +169,7 @@ public sealed class ApplicationBoundaryPrecisionTests
               public Task ExecuteAsync(CancellationToken token) => Task.CompletedTask;
             }
             """);
-        Assert.Single(diagnostics, d => d.Id == "DBA1016");
+        Assert.Single(diagnostics, d => d.Id == "APDDD1016");
     }
 
     [Fact]
@@ -181,7 +181,7 @@ public sealed class ApplicationBoundaryPrecisionTests
               public Task ExecuteAsync(CancellationToken token) => new OtherUseCase().ExecuteAsync(token);
             }
             """);
-        Assert.Single(diagnostics, d => d.Id == "DBA1016");
+        Assert.Single(diagnostics, d => d.Id == "APDDD1016");
     }
 
     [Theory]
@@ -205,7 +205,7 @@ public sealed class ApplicationBoundaryPrecisionTests
             </ArchPrecept>
             """;
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new UseCaseServiceProviderInjectionAnalyzer(), source, config);
-        var forbidden = Assert.Single(diagnostics, d => d.Id == "DBA1016");
+        var forbidden = Assert.Single(diagnostics, d => d.Id == "APDDD1016");
         Assert.Contains("IMixed", forbidden.GetMessage());
     }
 
@@ -222,17 +222,17 @@ public sealed class ApplicationBoundaryPrecisionTests
             public interface ITwoUseCase { Task ExecuteAsync(CancellationToken token); }
             public class LocalCommandHandler({{dependencies}}) { public void Handle(bool flag) { {{calls}} } }
             """);
-        Assert.Equal(targets == 1 ? 0 : 1, diagnostics.Count(d => d.Id == "DBA1017"));
+        Assert.Equal(targets == 1 ? 0 : 1, diagnostics.Count(d => d.Id == "APDDD1017"));
     }
 
     [Fact]
     public async Task Target_typed_repository_and_use_case_construction_are_detected()
     {
         var useCase = await Analyze("public class SqlRepository { } public class LocalHandler { public SqlRepository Make() => new(); }");
-        Assert.Single(useCase, d => d.Id == "DBA1012");
+        Assert.Single(useCase, d => d.Id == "APDDD1012");
         var controller = await AnalyzerTestHelper.GetDiagnosticsAsync(new ControllerComplianceAnalyzer(),
             "public class LocalUseCase { } public class LocalController { public LocalUseCase Make() => new(); }", ControllerConfig);
-        Assert.Single(controller, d => d.Id == "DBA1006");
+        Assert.Single(controller, d => d.Id == "APDDD1006");
     }
 
     [Theory]
@@ -250,7 +250,7 @@ public sealed class ApplicationBoundaryPrecisionTests
     {
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ControllerComplianceAnalyzer(),
             "public class ApiControllerAttribute : System.Attribute { } [ApiController] public class LocalController { }");
-        Assert.Single(diagnostics, d => d.Id == "DBA1004");
+        Assert.Single(diagnostics, d => d.Id == "APDDD1004");
     }
 
     [Theory]
@@ -267,7 +267,7 @@ public sealed class ApplicationBoundaryPrecisionTests
             public class LocalController(IRead query) { }
             """;
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ControllerComplianceAnalyzer(), source, config);
-        Assert.Equal(invalid ? 1 : 0, diagnostics.Count(d => d.Id == "DBA1014"));
+        Assert.Equal(invalid ? 1 : 0, diagnostics.Count(d => d.Id == "APDDD1014"));
     }
 
     [Theory]
@@ -296,7 +296,7 @@ public sealed class ApplicationBoundaryPrecisionTests
             public class LocalController(IRead reader) { }
             """;
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ControllerComplianceAnalyzer(), source, config);
-        Assert.Single(diagnostics, d => d.Id == "DBA1014");
+        Assert.Single(diagnostics, d => d.Id == "APDDD1014");
     }
 
     [Theory]
@@ -308,7 +308,7 @@ public sealed class ApplicationBoundaryPrecisionTests
     {
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ConfigurationCoverageAnalyzer(),
             "public class LocalController { }", "<ArchPrecept version=\"1\">" + selection + "</ArchPrecept>");
-        Assert.Contains(diagnostics, d => d.Id == "DBA0001");
+        Assert.Contains(diagnostics, d => d.Id == "APDDD0001");
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class ApplicationBoundaryPrecisionTests
         var repository = ControllerConfig.Replace("</ArchPrecept>", "<PureQuery type=\"LocalController\" assembly=\"AnalyzerTests\" enabled=\"true\" /></ArchPrecept>");
         var project = "<ArchPrecept version=\"1\"><PureQuery type=\"LocalController\" assembly=\"AnalyzerTests\" enabled=\"false\" /></ArchPrecept>";
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ControllerComplianceAnalyzer(), source, repository, project);
-        Assert.Single(diagnostics, d => d.Id == "DBA1014");
+        Assert.Single(diagnostics, d => d.Id == "APDDD1014");
     }
 
     private static Task<System.Collections.Immutable.ImmutableArray<Diagnostic>> Analyze(string source) =>

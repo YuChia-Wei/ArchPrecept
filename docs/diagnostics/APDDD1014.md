@@ -1,23 +1,23 @@
 ---
-title: "DBA1014：Controller 必須依賴 Use Case 邊界"
-diagnostic_id: DBA1014
+title: "APDDD1014：Controller 必須依賴 Use Case 邊界"
+diagnostic_id: APDDD1014
 document_version: 0.5
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1014.md
+canonical_path: docs/diagnostics/APDDD1014.md
 ---
 
-# DBA1014：Controller 必須依賴 Use Case 邊界
+# APDDD1014：Controller 必須依賴 Use Case 邊界
 
 ## 目的與預設嚴重性
 
-`DBA1014` 防止 Controller 直接注入會繞過 Use Case 邊界的相依項目。Roslyn
+`APDDD1014` 防止 Controller 直接注入會繞過 Use Case 邊界的相依項目。Roslyn
 Descriptor 的正式標題為 `Controller must depend on a Use Case boundary`，分類為
 `Architecture`。
 
 | 欄位 | 值 |
 |---|---|
-| Diagnostic ID | `DBA1014` |
+| Diagnostic ID | `APDDD1014` |
 | 預設 severity | `Error`（`DiagnosticSeverity.Error`） |
 | 預設啟用 | 是 |
 | 產生位置 | 違規建構函式參數的位置 |
@@ -43,7 +43,7 @@ public interface IMessageBus { }
 [ApiController]
 public sealed class OrdersController
 {
-    // DBA1014：IMessageBus 是禁止的 Controller 相依項目。
+    // APDDD1014：IMessageBus 是禁止的 Controller 相依項目。
     public OrdersController(IMessageBus bus) { }
 }
 ```
@@ -69,7 +69,7 @@ public sealed class OrdersController
 </ArchPrecept>
 ```
 
-此選擇不傳遞至衍生 Controller；project 設定可用相同 type／assembly 的 `enabled="false"` 撤回。不存在、不是 Controller 或無法唯一解析的選擇回報 DBA0001。自有 query service 可明確映射 `query-service`，同樣接受 query-only 宣告能力檢查。
+此選擇不傳遞至衍生 Controller；project 設定可用相同 type／assembly 的 `enabled="false"` 撤回。不存在、不是 Controller 或無法唯一解析的選擇回報 APDDD0001。自有 query service 可明確映射 `query-service`，同樣接受 query-only 宣告能力檢查。
 
 ## 修正指引
 
@@ -85,7 +85,7 @@ public sealed class OrdersController
 
 這是禁止清單，不保證其餘相依必為 UseCase，也不證明 Controller 實際呼叫 UseCase。Query 例外的適用決策仍由採用者負責；欄位、屬性與 action parameter 注入不在此 constructor 規則範圍。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -93,10 +93,10 @@ public sealed class OrdersController
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1014.severity = error
+dotnet_diagnostic.APDDD1014.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1014`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1014`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

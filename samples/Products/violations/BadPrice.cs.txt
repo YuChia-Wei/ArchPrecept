@@ -3,6 +3,6 @@ namespace Products.Sample;
 // Copy only into a disposable sample checkout; remove it to return to the normal passing build.
 public sealed class BadPrice : IValueObject
 {
-    public decimal Amount { get; set; } // DBA1018: mutable state.
-    public Product Product { get; init; } = null!; // DBA1019: Entity reference.
+    public decimal Amount { get; set; } // APDDD1018: mutable state.
+    public Product Product { get; init; } = null!; // APDDD1019: Entity reference.
 }

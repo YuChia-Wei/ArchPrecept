@@ -132,13 +132,13 @@ try {
         $failure | Set-Content "$mode/price-setter.log"
         $results = (Get-Content "$mode/price-setter.sarif" -Raw | ConvertFrom-Json).runs[0].results
         $errors = @($results | Where-Object level -eq 'error')
-        if ($exit -eq 0 -or 'DBA1018' -notin $errors.ruleId -or ($errors | Where-Object ruleId -ne 'DBA1018') -or
+        if ($exit -eq 0 -or 'APDDD1018' -notin $errors.ruleId -or ($errors | Where-Object ruleId -ne 'APDDD1018') -or
             -not ($errors.locations.resultFile.uri -match 'Price\.cs$') -or ($results.ruleId -match '^(CS8032|CS9057|AD0001)$')) {
-            throw "Expected a DBA1018 error on Price: $failure"
+            throw "Expected an APDDD1018 error on Price: $failure"
         }
         [IO.File]::WriteAllText($price, $original)
         dotnet build $project -c Release --no-restore -warnaserror
-        Write-Host "A1 passed on $sdk ($mode): sample accepted/rejected input; generated Price built, failed DBA1018 with setter, then built after repair."
+        Write-Host "A1 passed on $sdk ($mode): sample accepted/rejected input; generated Price built, failed APDDD1018 with setter, then built after repair."
         Test-ItemTemplates $mode $project
     }
     if ($BoundaryTestDirectory) {

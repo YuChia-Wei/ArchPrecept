@@ -1,13 +1,13 @@
 ---
-title: "DBA1001：儲存庫合約違規（Repository contract violation）"
-diagnostic_id: DBA1001
+title: "APDDD1001：儲存庫合約違規（Repository contract violation）"
+diagnostic_id: APDDD1001
 document_version: 0.6
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1001.md
+canonical_path: docs/diagnostics/APDDD1001.md
 ---
 
-# DBA1001：儲存庫合約違規
+# APDDD1001：儲存庫合約違規
 
 ## 目的與預設嚴重性
 
@@ -15,7 +15,7 @@ canonical_path: docs/diagnostics/DBA1001.md
 
 | 項目 | 值 |
 | --- | --- |
-| Diagnostic ID | `DBA1001` |
+| Diagnostic ID | `APDDD1001` |
 | Rule ID | `AP-REPOSITORY-001` |
 | Profile | `legacy`、`core`；其他 Profile 可用個別 Rule 明確啟用 |
 | Descriptor 標題 | `Repository contract violation` |
@@ -49,7 +49,7 @@ using System.Threading.Tasks;
 public abstract class AggregateRoot<TId> { }
 public sealed class Order : AggregateRoot<string> { }
 
-// 泛型 CRUD 介面：直接觸發 DBA1001。
+// 泛型 CRUD 介面：直接觸發 APDDD1001。
 public interface IRepository<TEntity, TId>
 {
     void Save(TEntity entity);
@@ -60,7 +60,7 @@ public interface IAggregateRepository<TAggregate, TId>
 {
 }
 
-// 聚合儲存庫額外宣告 FindByStatusAsync：觸發 DBA1001。
+// 聚合儲存庫額外宣告 FindByStatusAsync：觸發 APDDD1001。
 public interface IOrderRepository : IAggregateRepository<Order, string>
 {
     Task<Order> FindByStatusAsync(string status);
@@ -68,7 +68,7 @@ public interface IOrderRepository : IAggregateRepository<Order, string>
 
 public interface IQueryRepository { }
 
-// Query Repository 宣告寫入方法：觸發 DBA1001。
+// Query Repository 宣告寫入方法：觸發 APDDD1001。
 public interface IOrderQueryRepository : IQueryRepository
 {
     Task UpdateStatusAsync(string id);
@@ -122,17 +122,17 @@ public sealed class Store : IOrderRepository, IOrderQueryRepository
 
 若同一實作也負責交易提交，讓命令依賴專用的 commit port。例如 `Task IOrderEventCommitter.CommitAsync(...)` 的顯式實作可呼叫原本的交易方法。DI 可將兩個介面解析到同一個 scoped adapter。如此 commit 仍由同一個實體負責，只有持有該 port 的呼叫端才能透過該方法提交。反之，直接在具體 repository 加上公開的 `CommitAsync`，會擴大 concrete 型別的公開能力。
 
-在只有 query-repository 角色的 adapter 上，DBA1001 仍會檢查未對應到已辨識 Repository port 的公開普通方法，例如其他 port 隱含實作的 `CreateOrGetAsync`。此處的診斷位置是具體 adapter。呼叫端若只持有回傳 DTO 的 query 介面，該介面可以維持原樣。與寫入有關的成員可透過各自的應用程式 port 顯式實作。
+在只有 query-repository 角色的 adapter 上，APDDD1001 仍會檢查未對應到已辨識 Repository port 的公開普通方法，例如其他 port 隱含實作的 `CreateOrGetAsync`。此處的診斷位置是具體 adapter。呼叫端若只持有回傳 DTO 的 query 介面，該介面可以維持原樣。與寫入有關的成員可透過各自的應用程式 port 顯式實作。
 
 ## 已知限制與例外
 
-DBA1001 檢查方法契約；query 參數物件的內部內容、property／field 本體、任意 helper effect、I/O、交易及儲存成功不在其證明範圍內。不要求每個 marker 直接重複宣告方法，不以空 marker 證明具備完整可呼叫 Repository API。聚合 repository 的兩參數順序與 Task 簽章是本產品契約，並非所有 repository 設計的必要形狀。回傳型別的泛型遞迴是宣告型別限制，不能推論 wrapper 是否真的保存該值。
+APDDD1001 檢查方法契約；query 參數物件的內部內容、property／field 本體、任意 helper effect、I/O、交易及儲存成功不在其證明範圍內。不要求每個 marker 直接重複宣告方法，不以空 marker 證明具備完整可呼叫 Repository API。聚合 repository 的兩參數順序與 Task 簽章是本產品契約，並非所有 repository 設計的必要形狀。回傳型別的泛型遞迴是宣告型別限制，不能推論 wrapper 是否真的保存該值。
 
 與入口規則共用的 query-only 視圖額外拒絕混合 Aggregate／generic writable role、integration-event-publisher／outbox-port、寫入方法、Entity／Aggregate 回傳、ref-return 方法／property、可公開寫入的 property／field、event，以及透過 getter／indexer／回傳型別傳出的 Repository／DomainService／UseCase／Handler／bus／transport／Domain event dispatcher／integration-event-publisher／outbox-port 能力。型別檢查沿陣列與泛型引數，不探索任意 DTO 物件圖；readonly/read-only 不免除型別檢查。unresolved 或設定錯誤不構成 query-only 證據。這項有界檢查不是 query 方法的副作用分析，也不自行代表入口已明選純查詢例外。
 
-從 `0.0.3-preview` 升級時，DBA1001 也會檢查繼承成員、各 port 的泛型配對與顯式實作，並能區分合法的多 port adapter 方法。這些變更首次收錄於 [0.0.4-preview](../releases/0.0.4-preview.md)。
+從 `0.0.3-preview` 升級時，APDDD1001 也會檢查繼承成員、各 port 的泛型配對與顯式實作，並能區分合法的多 port adapter 方法。這些變更首次收錄於 [0.0.4-preview](../releases/0.0.4-preview.md)。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -140,10 +140,10 @@ DBA1001 檢查方法契約；query 參數物件的內部內容、property／fiel
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1001.severity = error
+dotnet_diagnostic.APDDD1001.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1001`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1001`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

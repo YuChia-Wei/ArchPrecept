@@ -1,23 +1,23 @@
 ---
-title: "DBA1016：Use Case 相依項目被禁止"
-diagnostic_id: DBA1016
+title: "APDDD1016：Use Case 相依項目被禁止"
+diagnostic_id: APDDD1016
 document_version: 0.5
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1016.md
+canonical_path: docs/diagnostics/APDDD1016.md
 ---
 
-# DBA1016：Use Case 相依項目被禁止
+# APDDD1016：Use Case 相依項目被禁止
 
 ## 目的與預設嚴重性
 
-`DBA1016` 防止 Use Case 直接依賴 Vendor Bus、傳輸型別或另一個 Use Case，避免
+`APDDD1016` 防止 Use Case 直接依賴 Vendor Bus、傳輸型別或另一個 Use Case，避免
 Use Case 邊界重新耦合；Application-owned Domain Event Port 依實際契約判定。Roslyn Descriptor 的正式標題為
 `Use Case dependency is forbidden`，分類為 `Architecture`。
 
 | 欄位 | 值 |
 |---|---|
-| Diagnostic ID | `DBA1016` |
+| Diagnostic ID | `APDDD1016` |
 | 預設 severity | `Error`（`DiagnosticSeverity.Error`） |
 | 預設啟用 | 是 |
 | 產生位置 | 違規欄位／屬性／參數或直接呼叫位置 |
@@ -45,7 +45,7 @@ public interface IReserveInventoryUseCase { }
 
 public sealed class PlaceOrderUseCase
 {
-    // 每個禁止相依都會產生一個 DBA1016。
+    // 每個禁止相依都會產生一個 APDDD1016。
     public PlaceOrderUseCase(
         IMessageBus bus,
         IReserveInventoryUseCase reserveInventoryUseCase) { }
@@ -72,7 +72,7 @@ public sealed class PlaceOrderUseCase
 }
 ```
 
-`IOrderRepository` 並不在 `DBA1016` 的禁止清單中；是否應使用該 Repository 仍須
+`IOrderRepository` 並不在 `APDDD1016` 的禁止清單中；是否應使用該 Repository 仍須
 依其他規則與架構決策判斷。
 
 ## 修正指引
@@ -88,7 +88,7 @@ public sealed class PlaceOrderUseCase
 
 不追蹤繼承而未重新宣告的外部 metadata 成員、generic wrapper 內部依賴、反射、動態解析或任意跨方法資料流。合法 domain-event／publisher／outbox port 不提供交易或可靠傳遞。legacy 名稱慣例仍可能誤認其他 Dispatcher；需要精確判定時停用命名並配置角色。合法 port 不豁免混入的 forbidden capability，型別與實際呼叫可各自回報；本規則不驗證 Outbox 實作責任。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -96,10 +96,10 @@ public sealed class PlaceOrderUseCase
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1016.severity = error
+dotnet_diagnostic.APDDD1016.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1016`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1016`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

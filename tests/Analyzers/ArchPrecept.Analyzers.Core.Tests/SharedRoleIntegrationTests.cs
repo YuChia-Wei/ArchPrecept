@@ -9,22 +9,22 @@ public sealed class SharedRoleIntegrationTests
     {
         yield return new object[] { new AggregateInfrastructureDependencyAnalyzer(),
             "interface IModel {} class Store {} record Model : IModel { public Store Storage {get;init;} }",
-            "core", "aggregate:IModel;db-context:Store", "DBA1003" };
+            "core", "aggregate:IModel;db-context:Store", "APDDD1003" };
         yield return new object[] { new ControllerComplianceAnalyzer(),
-            "interface IEndpoint {} class Endpoint : IEndpoint {}", "web-api", "controller:IEndpoint", "DBA1004" };
+            "interface IEndpoint {} class Endpoint : IEndpoint {}", "web-api", "controller:IEndpoint", "APDDD1004" };
         yield return new object[] { new MapperComplianceAnalyzer(),
-            "interface ITransform {} class Convert : ITransform {}", "framework", "mapper:ITransform", "DBA1007" };
+            "interface ITransform {} class Convert : ITransform {}", "framework", "mapper:ITransform", "APDDD1007" };
         yield return new object[] { new ProjectionReadOnlyAnalyzer(),
             "interface IReadSide {} class Store { public void SaveChanges(){} } class Reader : IReadSide { void Run(Store store) => store.SaveChanges(); }",
-            "core", "projection:IReadSide;db-context:Store", "DBA1013" };
+            "core", "projection:IReadSide;db-context:Store", "APDDD1013" };
         yield return new object[] { new RepositoryQueryMethodAnalyzer(),
-            "interface IReadPort {} interface IData : IReadPort { void Save(); }", "core", "query-repository:IReadPort", "DBA1001" };
+            "interface IReadPort {} interface IData : IReadPort { void Save(); }", "core", "query-repository:IReadPort", "APDDD1001" };
         yield return new object[] { new UseCaseServiceProviderInjectionAnalyzer(),
             "interface IOperation {} class Checkout : IOperation { public Checkout(System.IServiceProvider provider){} }",
-            "core", "use-case:IOperation", "DBA1002" };
+            "core", "use-case:IOperation", "APDDD1002" };
         yield return new object[] { new EventSourcedAggregateMutationAnalyzer(),
             "class Root {} class Order : Root { int count; void Change(){count++;} }",
-            "event-sourcing", "event-sourced-aggregate:Root", "DBA1009" };
+            "event-sourcing", "event-sourced-aggregate:Root", "APDDD1009" };
     }
 
     [Theory]

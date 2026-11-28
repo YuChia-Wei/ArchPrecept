@@ -79,7 +79,7 @@ public sealed class ControllerComplianceAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1004", diagnostic.Id);
+        Assert.Equal("APDDD1004", diagnostic.Id);
     }
 
     [Fact]
@@ -107,8 +107,8 @@ public sealed class ControllerComplianceAnalyzerTests
                               }
                               """);
 
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "DBA1005");
-        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Id == "DBA1004");
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "APDDD1005");
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Id == "APDDD1004");
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class ControllerComplianceAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1006", diagnostic.Id);
+        Assert.Equal("APDDD1006", diagnostic.Id);
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public sealed class ControllerComplianceAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1014", diagnostic.Id);
+        Assert.Equal("APDDD1014", diagnostic.Id);
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class ControllerComplianceAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1014", diagnostic.Id);
+        Assert.Equal("APDDD1014", diagnostic.Id);
     }
 
     [Fact]

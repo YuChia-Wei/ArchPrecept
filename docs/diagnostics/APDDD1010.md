@@ -1,17 +1,17 @@
 ---
-title: "DBA1010：Use Case 不應使用 Service Locator 或屬性注入"
-diagnostic_id: "DBA1010"
+title: "APDDD1010：Use Case 不應使用 Service Locator 或屬性注入"
+diagnostic_id: "APDDD1010"
 document_version: 0.5
 status: "draft"
 lang: "zh-TW"
-canonical_path: "docs/diagnostics/DBA1010.md"
+canonical_path: "docs/diagnostics/APDDD1010.md"
 ---
 
-# DBA1010：Use Case 不應使用 Service Locator 或屬性注入
+# APDDD1010：Use Case 不應使用 Service Locator 或屬性注入
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>DBA1010</code>
+- **Diagnostic ID**：<code>APDDD1010</code>
 - **標題**：Use case should not use service locator or attribute injection
 - **預設 severity**：<code>Error</code>（預設啟用）
 
@@ -41,7 +41,7 @@ public interface IOrderRepository
 public sealed class PlaceOrderHandler
 {
     [Inject]
-    public IOrderRepository Repository { get; set; } = default!; // DBA1010
+    public IOrderRepository Repository { get; set; } = default!; // APDDD1010
 }
 ~~~
 
@@ -69,14 +69,14 @@ public sealed class PlaceOrderHandler
 
 1. 將 <code>[Inject]</code>、<code>[FromServices]</code> 等屬性注入改為建構子注入。
 2. 以明確的 Port 或服務介面取代 Service Locator 型別，並把取得實作的責任留在 composition root。
-3. 對 <code>IServiceProvider</code> 造成的診斷，依 <code>DBA1002</code> 的要求改為明確建構子相依。
+3. 對 <code>IServiceProvider</code> 造成的診斷，依 <code>APDDD1002</code> 的要求改為明確建構子相依。
 4. 對每個相依重新檢視是否真為 Use Case 或 Handler 的責任，避免只是把 Service Locator 拆成過多相依。
 
 ## 已知限制與例外
 
 只檢查上述宣告位置與 attribute，不推論任意方法內的服務解析，也不涵蓋 DI 容器全部功能。自有 Locator 可用完整 metadata name＋assembly 映射 `service-locator`。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -84,10 +84,10 @@ public sealed class PlaceOrderHandler
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1010.severity = error
+dotnet_diagnostic.APDDD1010.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1010`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1010`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

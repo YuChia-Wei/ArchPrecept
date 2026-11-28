@@ -1,23 +1,23 @@
 ---
-title: "DBA1015：Use Case 契約形狀無效"
-diagnostic_id: DBA1015
+title: "APDDD1015：Use Case 契約形狀無效"
+diagnostic_id: APDDD1015
 document_version: 0.5
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1015.md
+canonical_path: docs/diagnostics/APDDD1015.md
 ---
 
-# DBA1015：Use Case 契約形狀無效
+# APDDD1015：Use Case 契約形狀無效
 
 ## 目的與預設嚴重性
 
-`DBA1015` 將 Use Case 的公開操作收斂為可預期、傳輸層中立的
+`APDDD1015` 將 Use Case 的公開操作收斂為可預期、傳輸層中立的
 `ExecuteAsync` 契約。Roslyn Descriptor 的正式標題為
 `Use Case contract shape is invalid`，分類為 `Architecture`。
 
 | 欄位 | 值 |
 |---|---|
-| Diagnostic ID | `DBA1015` |
+| Diagnostic ID | `APDDD1015` |
 | 預設 severity | `Error`（`DiagnosticSeverity.Error`） |
 | 預設啟用 | 是 |
 | 產生位置 | 違規 Use Case 型別的宣告位置 |
@@ -44,7 +44,7 @@ using Microsoft.AspNetCore.Mvc;
 
 public interface IPlaceOrderUseCase
 {
-    // DBA1015：輸出為 HTTP 結果，不是傳輸層中立的輸出。
+    // APDDD1015：輸出為 HTTP 結果，不是傳輸層中立的輸出。
     Task<IActionResult> ExecuteAsync(CancellationToken cancellationToken);
 }
 ```
@@ -101,7 +101,7 @@ public sealed class PlaceOrderUseCase : IPlaceOrderUseCase
 
 shape 支援有效介面繼承、泛型替換、class 繼承／override、public 同簽章 hiding 及顯式實作；同簽章 hiding 保留最衍生方法，不同 overload 仍分開計算。Guid／日期純量、Task 與 CancellationToken 必須是真正 BCL 定義。transport 使用明確 mapping 或真正平台組件／namespace；檢查陣列／泛型引數至八層，以及一層 public instance field/property（含繼承）。不追蹤任意深層物件、private storage、反射或 helper effect；超出此深度未分析，零診斷不是傳輸中立證明。ValueTask 不在已選 canonical 回傳形狀。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -109,10 +109,10 @@ shape 支援有效介面繼承、泛型替換、class 繼承／override、public
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1015.severity = error
+dotnet_diagnostic.APDDD1015.severity = error
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1015`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1015`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

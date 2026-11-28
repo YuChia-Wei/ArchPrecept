@@ -1,13 +1,13 @@
 ---
-title: "DBA0002：宣告範圍與未評估狀態"
-diagnostic_id: DBA0002
+title: "APDDD0002：宣告範圍與未評估狀態"
+diagnostic_id: APDDD0002
 document_version: 0.4
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA0002.md
+canonical_path: docs/diagnostics/APDDD0002.md
 ---
 
-# DBA0002：宣告範圍與未評估狀態
+# APDDD0002：宣告範圍與未評估狀態
 
 ## 目的與預設嚴重性
 
@@ -15,7 +15,7 @@ canonical_path: docs/diagnostics/DBA0002.md
 
 ## 設計理由與取捨
 
-ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)說明 Analyzer 能評估哪些型別與規則。DBA0002 提供 `Expected` 所宣告範圍的摘要。已啟用的 Value Object 規則也會回報無法判定的個別成員，即使省略 `Expected` 亦然。
+ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)說明 Analyzer 能評估哪些型別與規則。APDDD0002 提供 `Expected` 所宣告範圍的摘要。已啟用的 Value Object 規則也會回報無法判定的個別成員，即使省略 `Expected` 亦然。
 
 代價是需保存並合併範圍、違規與載入狀態；Info 也可能需要輸出策略才能留存。applicable 只說明適用條件，不證明規則執行、執行期行為或完整合規；局部 not-evaluated 不能被同一型別的一般 applicable 抵銷。
 
@@ -55,13 +55,13 @@ ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)�
 
 ## 已知限制與例外
 
-applicable 只代表角色、設定及宣告形狀符合規則適用條件，不宣稱規則已執行，不證明 runtime 行為、deep immutability 或完整架構合格。VO 的局部未知結果優先於同一型別的一般 applicable 訊息；必須合併同一 rule/type 的全部結果。命令列建置可能省略 Info，包含 SARIF；如需覆蓋報告，先將 DBA0002 severity 設為 warning，再產生 SARIF。
+applicable 只代表角色、設定及宣告形狀符合規則適用條件，不宣稱規則已執行，不證明 runtime 行為、deep immutability 或完整架構合格。VO 的局部未知結果優先於同一型別的一般 applicable 訊息；必須合併同一 rule/type 的全部結果。命令列建置可能省略 Info，包含 SARIF；如需覆蓋報告，先將 APDDD0002 severity 設為 warning，再產生 SARIF。
 
 ## 設定與 Suppression
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA0002.severity = warning
+dotnet_diagnostic.APDDD0002.severity = warning
 ```
 
 用 `dotnet build -p:ErrorLog=diagnostics.sarif` 取得 type、role、ruleId、diagnosticId、status、reason、roleEvidence 與 confidence。停用它會失去覆蓋訊息，不等於修正未評估範圍。

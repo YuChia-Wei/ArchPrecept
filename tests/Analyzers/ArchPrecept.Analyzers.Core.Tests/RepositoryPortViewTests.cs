@@ -292,7 +292,7 @@ public sealed class RepositoryPortViewTests
     {
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new RepositoryQueryMethodAnalyzer(),
             "interface IQueryRepository { void Delete(); }",
-            severities: System.Collections.Immutable.ImmutableDictionary<string, ReportDiagnostic>.Empty.Add("DBA1001", ReportDiagnostic.Warn));
+            severities: System.Collections.Immutable.ImmutableDictionary<string, ReportDiagnostic>.Empty.Add("APDDD1001", ReportDiagnostic.Warn));
         Assert.Equal(DiagnosticSeverity.Warning, Assert.Single(diagnostics).Severity);
     }
 

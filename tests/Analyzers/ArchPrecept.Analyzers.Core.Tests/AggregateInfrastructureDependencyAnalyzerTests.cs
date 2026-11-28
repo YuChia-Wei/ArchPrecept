@@ -26,6 +26,6 @@ public sealed class AggregateInfrastructureDependencyAnalyzerTests
                               }
                               """);
 
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "DBA1003");
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "APDDD1003");
     }
 }

@@ -57,7 +57,7 @@ public sealed class MapperComplianceAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1007", diagnostic.Id);
+        Assert.Equal("APDDD1007", diagnostic.Id);
     }
 
     [Fact]
@@ -75,6 +75,6 @@ public sealed class MapperComplianceAnalyzerTests
                               """);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("DBA1008", diagnostic.Id);
+        Assert.Equal("APDDD1008", diagnostic.Id);
     }
 }

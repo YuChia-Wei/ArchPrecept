@@ -1,13 +1,13 @@
 ---
-title: "DBA1003：Domain 模型不應相依 DbContext（Domain model should not depend on DbContext）"
-diagnostic_id: DBA1003
+title: "APDDD1003：Domain 模型不應相依 DbContext（Domain model should not depend on DbContext）"
+diagnostic_id: APDDD1003
 document_version: 0.5
 status: draft
 lang: zh-TW
-canonical_path: docs/diagnostics/DBA1003.md
+canonical_path: docs/diagnostics/APDDD1003.md
 ---
 
-# DBA1003：Domain 模型不應相依 DbContext
+# APDDD1003：Domain 模型不應相依 DbContext
 
 ## 目的與預設嚴重性
 
@@ -15,7 +15,7 @@ canonical_path: docs/diagnostics/DBA1003.md
 
 | 項目 | 值 |
 | --- | --- |
-| Diagnostic ID | `DBA1003` |
+| Diagnostic ID | `APDDD1003` |
 | Descriptor 標題 | `Domain model should not depend on DbContext` |
 | 類別 | `Architecture` |
 | 預設嚴重性 | `warning` |
@@ -49,7 +49,7 @@ public sealed class OrderAggregate
 }
 ```
 
-欄位與建構式參數都是候選 class 內的型別使用；各出現位置都可能產生 `DBA1003`。
+欄位與建構式參數都是候選 class 內的型別使用；各出現位置都可能產生 `APDDD1003`。
 
 ## 合規範例
 
@@ -77,7 +77,7 @@ public sealed class OrderAggregate
 
 ## 已知限制與例外
 
-掃描型別語法而非跨 Project 相依圖。欄位、屬性、參數、回傳及方法內可解析的型別語法屬分析範圍；巢狀型別按自身角色評估，不因位於 Aggregate 內就歸責外層。此規則不是所有 Infrastructure API 的完整清單；其他資料庫、I/O 或 runtime 服務需另訂 mapping／規則。型別無法解析時不產生具體依賴診斷；編譯錯誤或 DBA0001 不能當成通過。
+掃描型別語法而非跨 Project 相依圖。欄位、屬性、參數、回傳及方法內可解析的型別語法屬分析範圍；巢狀型別按自身角色評估，不因位於 Aggregate 內就歸責外層。此規則不是所有 Infrastructure API 的完整清單；其他資料庫、I/O 或 runtime 服務需另訂 mapping／規則。型別無法解析時不產生具體依賴診斷；編譯錯誤或 APDDD0001 不能當成通過。
 
 | 案例 | 本版結果與證明界線 |
 | --- | --- |
@@ -86,7 +86,7 @@ public sealed class OrderAggregate
 | 同名無關 DbContext、名稱慣例關閉 | 不推定持久化角色 |
 | 未映射的其他資料庫 SDK | 未分析，不證明沒有技術依賴 |
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -94,10 +94,10 @@ public sealed class OrderAggregate
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1003.severity = warning
+dotnet_diagnostic.APDDD1003.severity = warning
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1003`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1003`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 

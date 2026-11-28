@@ -1,17 +1,17 @@
 ---
-title: "DBA1013：Projection 不應執行持久化寫入"
-diagnostic_id: "DBA1013"
+title: "APDDD1013：Projection 不應執行持久化寫入"
+diagnostic_id: "APDDD1013"
 document_version: 0.5
 status: "draft"
 lang: "zh-TW"
-canonical_path: "docs/diagnostics/DBA1013.md"
+canonical_path: "docs/diagnostics/APDDD1013.md"
 ---
 
-# DBA1013：Projection 不應執行持久化寫入
+# APDDD1013：Projection 不應執行持久化寫入
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>DBA1013</code>
+- **Diagnostic ID**：<code>APDDD1013</code>
 - **標題**：Projection should not perform persistence writes
 - **預設 severity**：<code>Warning</code>（預設啟用）
 
@@ -49,7 +49,7 @@ public sealed class OrderProjection : IProjection
 
     public void Execute()
     {
-        dbContext.SaveChanges(); // DBA1013
+        dbContext.SaveChanges(); // APDDD1013
     }
 }
 ~~~
@@ -87,13 +87,13 @@ public sealed class OrderProjection : IProjection
 
 | 案例 | 本版結果與證明界線 |
 | --- | --- |
-| Query reader 呼叫明選契約的 SaveChanges、實作或覆寫 | 回報 DBA1013 |
+| Query reader 呼叫明選契約的 SaveChanges、實作或覆寫 | 回報 APDDD1013 |
 | 同名無關方法，或 framework namespace 位於無關 assembly，名稱慣例關閉 | 不推定持久化 API |
 | Projector 更新自有 read store，未選 projection 讀取角色 | 不套用本規則；不代表已驗證 store 所有權 |
 | Projector 同時被選為 projection 讀取角色 | 讀取角色的禁止寫入仍生效 |
 | Projector 更新 command store 或對外呼叫 | 本版未建模 store owner／跨方法副作用，不能以無診斷作為合法證明 |
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 DBA0002 回報；載入或設定失敗另處理。
+診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
 
 ## 設定與 Suppression
 
@@ -101,10 +101,10 @@ public sealed class OrderProjection : IProjection
 
 ```ini
 [*.cs]
-dotnet_diagnostic.DBA1013.severity = warning
+dotnet_diagnostic.APDDD1013.severity = warning
 ```
 
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable DBA1013`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1013`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
 
 ## 對應實作與測試
 
