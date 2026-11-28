@@ -7,7 +7,7 @@ status: "draft"
 
 # ArchPrecept 產品需求
 
-本文件為需求基線草案。章節中的優先序與驗收描述產品應達到的行為。已確認政策、目前交付範圍與後續方向見[產品範圍與方向](../../docs/product/README.md)，目前套件與版本狀態見[套件使用手冊](../../docs/README.md)。
+本文件為需求基線草案。章節中的優先序與驗收描述產品應達到的行為。現行政策、交付範圍及後續方向見[產品範圍與方向](../../docs/product/README.md)。套件及版本見[套件使用手冊](../../docs/README.md)。
 
 ## 1. 需求範圍
 
@@ -66,7 +66,7 @@ P0 為核心能力或必要交付要求，P1 與 P2 保存後續需求與優先�
 
 | ID | 需求 | 優先 | 驗收標準 |
 |---|---|---|---|
-| RC-001 | 所有 Analyzer 必須共用中央 Role Classifier | P0 | 不再由各規則重複實作 `LooksLikeUseCase` 等判斷 |
+| RC-001 | 所有 Analyzer 必須共用中央 Role Classifier | P0 | 各 Analyzer 透過共用 Classifier 判定架構角色 |
 | RC-002 | Classifier 必須支援本產品內建契約的完整 Metadata Name | P0 | 未加入 runtime PackageReference 仍能辨識已安裝於 Consumer 的契約 |
 | RC-003 | Classifier 必須支援 Custom Interface 與 Base Type Mapping | P0 | Consumer 可指定自有 Aggregate／Use Case／Repository 契約並觸發規則 |
 | RC-004 | Mapping 必須沿 Interface／Base Type 繼承鏈傳遞 | P0 | 衍生 Contract 與 Implementation 均能被辨識 |
@@ -176,7 +176,7 @@ P0 為核心能力或必要交付要求，P1 與 P2 保存後續需求與優先�
 | DG-006 | 必須建立 Diagnostic／Architecture Test／CLI Check → Rule ID → Requirement → 工程規範的反向追溯 | P0 | 所有公開執行機制都能反查規範來源；缺少來源會使文件驗證失敗 |
 | DG-007 | 公開規則須揭露缺少執行機制的範圍 | P0 | 尚無機制的適用情境可查知原因，列為覆蓋缺口 |
 | DG-008 | 公開 Diagnostic 須具備 Rule ID、設計來源與可觀察行為的驗證 | P0 | 發布檢查可定位需要補齊的規則、文件或測試 |
-| DG-009 | 文件與審查須辨識適用狀態 | P1 | 可區分現行、草案及已取代的政策，草案中已確認的決策在其範圍內適用 |
+| DG-009 | 文件與審查須辨識適用狀態 | P1 | 可區分現行、草案及已取代的政策。草案中已確認的決策依其適用範圍生效 |
 | DG-010 | 重大產品、需求與規則變更必須可追查 | P1 | 現行正文說明有效語意與理由；Git 保存差異與決策歷史；preview 不強制舊規則並存、replacement 或 migration 結構 |
 | DG-011 | Framework 採用須維持產品與規則的來源責任 | P1 | 採用範圍可由 [Framework 採用文件](../standards/framework-adoption.md) 查證，內容責任符合 DG-004 |
 | DG-012 | 文件與追溯的維護責任須可辨識 | P1 | 規則或發布條件變更時能找到受影響的正式文件與驗證入口 |

@@ -17,6 +17,8 @@ canonical_path: docs/diagnostics/README.md
 
 ## 使用方式
 
+`DBA` 是 ArchPrecept 的 Roslyn 診斷前綴，沿用自原始的 [Dotnet Backend Analyzers](https://github.com/YuChia-Wei/ai-collaboration-framework/blob/v0.0.2/tools/DotnetBackendAnalyzers/README.md#L1-L9)。建置訊息、IDE、`.editorconfig` 與 suppression 都使用同一個完整診斷 ID，例如 `DBA1001`。對應的架構規則在 Catalog 中另有 Rule ID，例如 `AP-REPOSITORY-001`。本版的 `DBA0001` 與 `DBA0002` 回報設定及評估範圍，`DBA1001` 到 `DBA1019` 對應產品規則。
+
 1. 從下表選取建置或 IDE 回報的 `DBA` ID。
 2. 先確認「適用範圍與觸發條件」與「已知限制與例外」是否適用於目標程式碼。
 3. 依「修正指引」調整程式碼；若例外是經過刻意核准的架構選擇，依「設定與 Suppression」留下可追溯的 suppression。

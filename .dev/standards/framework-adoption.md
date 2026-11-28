@@ -5,7 +5,7 @@ status: "adopted"
 
 # ArchPrecept 的 AI Collaboration Framework 採用
 
-本專案使用 AI Collaboration Framework v0.23.1。可用能力、參考知識與讀取條件由[專案安裝設定](../../.ai/project/installation.json)定義。受管檔案與安裝一致性由 Framework installer 維護及查驗。檔案一致性、特定工作可讀的資源、用戶端實際發現與執行是不同的驗證事項。
+本專案採用 AI Collaboration Framework v0.23.1。選配能力、參考知識與讀取條件見[專案安裝設定](../../.ai/project/installation.json)。受管檔案及安裝一致性由 Framework installer 維護。安裝一致性、特定工作的資源適用性、用戶端實際發現與執行各需對應證據。
 
 ## 適用範圍
 
@@ -31,6 +31,4 @@ status: "adopted"
 
 ## 維護與安裝
 
-缺少協作入口或需要更新專案事實時使用初始化能力，既有政策由治理能力維護，只讀比較則使用稽核能力。Framework 安裝或升級前，按明確授權核對適用性、來源、相依及變更範圍。Installer 管理選配與受管檔，專案維護自己的規則與產品文件。新版本或知識不自動取代既有決策。
-
-提交、合併與發布遵守[本專案的 CI/CD 規則](../releases/cicd-plan.md)及當次授權。選用 Framework skill 本身不建立額外的 PR、派工、模型、provider 或工作紀錄流程。安裝及升級所需的實際查驗按選定範圍判斷。
+Framework 安裝與升級依授權範圍核對來源、適用性、相依及實際變更。Installer 維護選配與受管檔案。專案依各自的正式來源維護產品文件與規則。提交、合併與發布依[本專案的 CI/CD 規則](../releases/cicd-plan.md)及當次授權執行。
