@@ -48,7 +48,7 @@ Use Case 選定唯一 `ExecuteAsync`、真正 BCL `Task`／`Task<TOutput>`、末
 
 Transport 身分由真正 framework 組件／契約或明確 mapping 辨識。Input／Output 的陣列及泛型引數追蹤上限為 8 層，另檢查一層 public instance field／property；外層叫 Input 不會掩蓋已涵蓋的 transport 成員，但這個有界深度亦不證明任意物件圖傳輸中立。名稱政策、身分證據與未分析路徑須分別解讀。
 
-Use Case 不依賴另一個 Use Case、Vendor Bus 或 Transport；共享行為應依其責任放入領域服務、窄 Port 或一個明確擁有協調責任的應用流程。[DBA1016](../diagnostics/DBA1016.md)檢查直接欄位／屬性、建構式及一般方法參數、直接呼叫所暴露的禁止型別，包含 abstract Use Case 的實際宣告；不追蹤任意 Wrapper 內部或完整跨方法相依圖。Application-owned 的 Domain Event Dispatcher／Publisher／Outbox 能力應按實際契約評估；介面名稱含 Publisher 或 Dispatcher 不等於 Vendor Bus，重新命名也不能隱藏對 Vendor API 的耦合。合法 Port 若混入 forbidden capability，禁止證據仍須生效。允許注入 Port 不提供交易原子性或可靠傳遞保證。
+Clean Architecture 的相依方向支持 Use Case 隔離 Vendor Bus 與 Transport。ArchPrecept 對同層 Use Case 另外限制直接相依，讓單一應用流程擁有協調責任。多個流程共用的行為可依責任放入領域服務或窄 Port。[DBA1016](../diagnostics/DBA1016.md)檢查直接欄位／屬性、建構式及一般方法參數、直接呼叫所暴露的禁止型別，包含 abstract Use Case 的實際宣告；不追蹤任意 Wrapper 內部或完整跨方法相依圖。Application-owned 的 Domain Event Dispatcher／Publisher／Outbox 能力應按實際契約評估；介面名稱含 Publisher 或 Dispatcher 不等於 Vendor Bus，重新命名也不能隱藏對 Vendor API 的耦合。合法 Port 若混入 forbidden capability，禁止證據仍須生效。允許注入 Port 不提供交易原子性或可靠傳遞保證。
 
 [DBA1017](../diagnostics/DBA1017.md)要求派送 Handler 對接一個 Use Case 目標，不自行持有 Repository／Domain Service 編排業務。這讓訊息入口、HTTP 及其他入口共用流程，並避免把業務流程綁在派送機制上。薄 Handler 增加一次轉換與一個入口類型；產品接受此成本以換取固定、可教導的責任界線。目前計算建構式參數、欄位與屬性中的不同 Use Case 相依型別，不能證明每條路徑恰好呼叫一次。[DBA1011](../diagnostics/DBA1011.md)另將所選 CQRS Handler 的 Command／Query 責任分開；Command 有回傳值仍可為 Command。
 

@@ -6,18 +6,19 @@ namespace ArchPrecept.Contracts.Application.Messaging;
 /// 定義應用程式向外發布整合事件的連接埠，由外層轉接器實作。
 /// </summary>
 /// <remarks>
+/// 呼叫端保有事件所有權，在發布作業完成前須維持事件內容穩定。
+/// 工作完成表示 adapter 所定義的接受界線。錯誤依 adapter 契約傳遞。
 /// 此契約不依賴特定 broker、組態來源或傳輸實作。
-/// 介面沒有 CancellationToken；取消、重試、持久化及交付保證須由 adapter 明確定義。
+/// 介面沒有 <see cref="CancellationToken"/>。取消、重試、持久化及交付保證須由 adapter 明確定義，
+/// 包含 broker acknowledgement、交易與 exactly-once 語意。
 /// </remarks>
 public interface IIntegrationEventPublisher
 {
     /// <summary>
-    /// 發布整合事件
+    /// 將整合事件交給發布 adapter。
     /// </summary>
-    /// <param name="integrationEvent">欲發布的訊息內容</param>
-    /// <returns>代表非同步操作的工作物件</returns>
-    /// <remarks>呼叫端保留事件所有權，發布期間不得修改內容。完成表示 adapter 所定義的接受界線，
-    /// 不自行承諾 broker acknowledgement、交易或 exactly-once；錯誤依 adapter 契約傳遞。</remarks>
+    /// <param name="integrationEvent">欲發布的整合事件。</param>
+    /// <returns>代表 adapter 發布作業的工作。</returns>
     Task PublishAsync(IIntegrationEvent integrationEvent);
 
     /// <summary>

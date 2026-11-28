@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 分析聚合根與領域實體是否直接參考基礎設施型別。
+/// 檢查已辨識的聚合根與領域實體宣告中，對資料庫 Context 角色的直接型別參考。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AggregateInfrastructureDependencyAnalyzer : DiagnosticAnalyzer
@@ -24,7 +24,7 @@ public sealed class AggregateInfrastructureDependencyAnalyzer : DiagnosticAnalyz
         ImmutableArray.Create(RuleDescriptors.AggregateInfrastructureDependency);
 
     /// <summary>
-    /// 初始化分析器並註冊類別宣告的語法節點分析。
+    /// 註冊 class、struct、record class 與 record struct 宣告的語法節點分析。
     /// </summary>
     /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
     public override void Initialize(AnalysisContext context)

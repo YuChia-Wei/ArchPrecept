@@ -1,12 +1,10 @@
 # 安裝與使用 ArchPrecept
 
-七個 `0.1.0-preview.1` 套件都可從 NuGet.org 匿名還原。以下範例從 NuGet.org 安裝並驗證 Analyzer。若專案使用 GitHub Packages，請依當版發布紀錄設定來源與憑證。[0.1.0-preview.1 發布紀錄](releases/0.1.0-preview.1.md#取得套件) · [0.0.6-preview 安裝步驟](releases/0.0.6-preview.md#專案試裝)
+本指南使用七個套件共用的精確版號 **0.1.0**。使用公開 feed 前，先確認選定來源有該版套件。取得本機候選成品後，可直接由檔案來源試裝。已發布的 `0.1.0-preview.1` 可從 NuGet.org 匿名還原，請依對應版本的說明操作。[0.1.0 套件來源](releases/0.1.0.md#取得套件) · [0.1.0-preview.1 發布紀錄](releases/0.1.0-preview.1.md#取得套件) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/getting-started.md)
 
-## 首次安裝與診斷驗證（0.1.0-preview.1）
+## 選擇還原來源
 
-準備 .NET SDK 8 或 10，在全新目錄建立以下三個檔案。此例只安裝 Analyzer，用查詢介面上的寫入方法確認編譯器已載入規則。
-
-`NuGet.Config` 只指定 nuget.org 公開來源，可匿名還原。
+在練習目錄建立 `NuGet.Config`。選用 NuGet.org 時可匿名還原，以下設定清除從其他層繼承的來源。
 
 ```xml
 <configuration>
@@ -17,15 +15,43 @@
 </configuration>
 ```
 
-`QuickStart.csproj` 使用精確版號。使用 SDK 10 時，將目標框架改為 `net10.0`。
+本機試裝時，將同一次建置的七個 `.nupkg` 放在一個目錄，改用下列設定。把 `./packages` 改為實際成品目錄，或使用其絕對路徑。NuGet.org 仍提供 xUnit、Configuration 等外部相依。
+
+```xml
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="ArchPrecept" value="./packages" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <clear />
+    <packageSource key="ArchPrecept">
+      <package pattern="ArchPrecept.*" />
+    </packageSource>
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+  </packageSourceMapping>
+</configuration>
+```
+
+選用 GitHub Packages 時，將上例 `ArchPrecept` 來源改為 `https://nuget.pkg.github.com/YuChia-Wei/index.json`。本機需以有套件讀取權的 GitHub 帳號和具 `read:packages` 的 personal access token (classic) 驗證。GitHub Actions 可使用具 `packages: read` 且已獲套件存取權的 `GITHUB_TOKEN`。依選用工具注入憑證，例如讓 NuGet 從受保護的環境變數 `NuGetPackageSourceCredentials_ArchPrecept` 讀取 `Username=帳號;Password=權杖`。來源名稱須與變數後綴一致，權杖保留在環境或 secret store。[GitHub NuGet registry 認證](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry) · [NuGet 來源憑證](https://learn.microsoft.com/en-us/nuget/consume-packages/consuming-packages-authenticated-feeds)
+
+## 首次安裝與診斷驗證
+
+準備 .NET SDK 8 或 10，在上一步的練習目錄建立以下兩個檔案。此例只安裝 Analyzer，用查詢介面上的寫入方法確認編譯器已載入規則。
+
+`QuickStart.csproj` 使用精確版號。使用 SDK 10 時，可將目標框架改為 `net10.0`。
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0-preview.1]" PrivateAssets="all" />
+    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />
   </ItemGroup>
 </Project>
 ```
@@ -51,7 +77,7 @@ dotnet build QuickStart.csproj --no-restore
 
 ## 1. 選擇套件
 
-依下表選擇需要的套件；同一個專案請使用相同的 ArchPrecept 版號。
+依下表選擇需要的套件，同一個採用端使用相同的 ArchPrecept 版號。五個 Contracts 套件提供 `net8.0` DLL，套件採用驗證涵蓋 SDK 8／`net8.0` 與 SDK 10／`net10.0`。Analyzer 以 `netstandard2.0` 編譯，由 Roslyn 載入。本版使用 Roslyn 4.8 API，請以相容的 SDK 編譯器執行。範本安裝至 SDK。
 
 | 套件 | 用途與必要相依 |
 |---|---|
@@ -67,17 +93,30 @@ dotnet build QuickStart.csproj --no-restore
 
 ## 2. 明確選規則與角色
 
-不加設定時會採用 `legacy`，啟用 DBA1001–DBA1017 與命名慣例。需要控制規則及精確角色時，可建立 `archprecept.project.xml`：
+不加設定時會採用 `legacy`，啟用 DBA1001–DBA1017 與命名慣例。要驗證自有契約，沿用前述 Analyzer-only 練習，把 `Orders.cs` 換成下例，移除命名慣例可識別的 marker。
+
+```csharp
+namespace Shop;
+
+public interface IReadPort { }
+
+public interface IOrderQueries : IReadPort
+{
+    string FindName(string id);
+    void Delete(string id);
+}
+```
+
+建立 `archprecept.project.xml`，以完整 CLR 型別名稱與專案的 assembly name 映射自有介面。
 
 ```xml
-<ArchPrecept version="1" profiles="core,ddd" namingConventions="false">
-  <Role name="value-object" metadataName="My.Domain.IValue" assembly="My.Domain" />
-  <Role name="entity" metadataName="My.Domain.IEntity`1" assembly="My.Domain" />
-  <Expected type="My.Domain.Money" role="value-object" />
+<ArchPrecept version="1" profiles="core" namingConventions="false">
+  <Role name="query-repository" metadataName="Shop.IReadPort" assembly="QuickStart" />
+  <Expected type="Shop.IOrderQueries" role="query-repository" />
 </ArchPrecept>
 ```
 
-將檔案明確加入編譯：
+在 `QuickStart.csproj` 的 `<Project>` 內加入以下項目，將設定檔傳給 Analyzer。
 
 ```xml
 <ItemGroup>
@@ -85,9 +124,9 @@ dotnet build QuickStart.csproj --no-restore
 </ItemGroup>
 ```
 
-範例的 metadata／assembly 名稱必須改成你的實際契約；找不到會產生 DBA0001，不能照貼不存在的類別。跨專案可在 Directory.Build.props 明確加入一份 `archprecept.repository.xml`，各 Project 再加入自己的 override。Profile、role 名稱、Schema、合併順序、內建身分與例外都在 [設定契約](product/analyzer-policy.md)；可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd` 聯集。
+再次建置會得到 **error DBA1001**。移除 `Delete` 後，建置應成功。此例的型別與組件名稱對應前述檔案。移入其他專案時請替換實際名稱，泛型 metadata name 須含 arity，例如 ``Shop.IReadPort`1``。找不到明確 mapping 會回報 DBA0001。跨專案可在 Directory.Build.props 明確加入一份 `archprecept.repository.xml`，各 Project 可再加入自己的 override。可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd` 聯集。[設定契約、Profile、角色、合併與例外](product/analyzer-policy.md)
 
-`framework` 是規則慣例 Profile，不會安裝 AI Framework。VO 的 private setter 採嚴格不可變政策；兩條新 VO 規則只在選 ddd 或個別 enabled=true 時執行，預設 Warning。
+`framework` 是規則慣例 Profile。VO 採嚴格不可變政策，private setter 亦受檢查。DBA1018 與 DBA1019 預設 Warning，選用 `ddd` 或個別設定 `enabled="true"` 才會啟用。
 
 ## 3. 執行、讀懂並修正
 
@@ -110,7 +149,7 @@ dotnet_diagnostic.DBA1018.severity = error
 
 ## 4. 從小範例開始
 
-[Products Web API](../samples/Products/README.md) 使用實際套件、無外部服務的 adapter 與 HTTP／UseCase 測試，包含隔離的故意違規／修正步驟。[ES](product/event-sourcing-contract.md) 與 [Messaging](product/messaging-contract.md) 說明選配能力；發布 port／metadata overload 不等於交易、Outbox、可靠傳遞或完整執行環境。
+[Products Web API](../samples/Products/README.md) 使用實際套件、無外部服務的 adapter 與 HTTP／UseCase 測試，包含隔離的故意違規與修正。Event Sourcing 手冊示範重播與確認提交。Messaging 手冊示範 JSON 往返、發布 port 與傳遞參數。[Event Sourcing 範例](product/event-sourcing-contract.md#執行-basket-範例) · [Messaging 範例](product/messaging-contract.md#執行訊息與發布範例)
 
 ## 5. 理解規則與版本範圍
 
@@ -118,7 +157,7 @@ dotnet_diagnostic.DBA1018.severity = error
 
 例如 Aggregate Repository 的 criteria 查詢應由 query port 找候選 ID，再由命令端載入 Aggregate 並驗證目前狀態；純 Mapper 不負責查詢資料；UseCase 的 Input 不直接承載 HTTP 或 broker 型別。這些都是具體採用政策，其方法論支持與適用條件在各規則說明中列出。
 
-首個不含任何 prerelease 後綴的公開版本發布前不提供向後相容保證。安裝或更新時讀取該版本的使用與規則文件；目前文件中的 `legacy` 是已實作設定名稱，不是保留舊版本的承諾。詳見[版本與發布準備政策](releases/version-policy.md)。
+`0.1.0` 是首個穩定版號。升級預覽版時，請依當版手冊逐項核對採用的 API、設定及規則。相容更新與破壞性變更的版號安排見[版本政策](releases/version-policy.md)。
 
 Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的對應 DLL/XML 在 `analyzers/dotnet/cs/`，不作為 runtime reference。每包的 `docs/` 直接封裝同一份原創說明，`rules/catalog.xml` 保持唯一機器來源。編譯器／IDE 從 DLL 旁 XML 讀 tooltip，AI 或人工可直接讀 XML 的 member ID、summary／param／returns／value／remarks。此版的 HelpLink／SARIF 指向組件 informational version 的來源 SHA；無 Git source revision 的開發 build 不符合文件交付驗收。
 
@@ -128,6 +167,10 @@ Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的
 
 | 現象 | 檢查方式 |
 |---|---|
+| NU1101／NU1102 找不到套件或精確版號 | 執行 `dotnet nuget list source --configfile NuGet.Config`，確認來源、版本及 source mapping。切換來源驗證時使用空的 `--packages` 目錄與 `--no-cache`，確保實際查詢指定來源。 |
+| 私有來源回傳 401／403 | 核對 GitHub 帳號與持有者權限、token scope、有效期及套件存取權，再以正確的來源名稱注入憑證。 |
+| NU1202 或找不到 targeting pack | 將 Contracts consumer 的 TFM 設為受支援的 `net8.0` 或 `net10.0`，以 `dotnet --version` 確認選到相應 SDK。 |
+| CS8032／CS9057／AD0001 | 確認載入的 Analyzer 版號與實際 SDK／IDE 編譯器，先處理載入或執行錯誤，再解讀規則結果。 |
 | XML 放在專案中卻未生效 | 確認已加入 AdditionalFiles；沒有 DBA0001 不代表未傳入的檔案已被讀取 |
 | 提高 severity 仍沒有規則執行 | 確認 Profile 包含該規則或 Rule enabled=true；severity 不啟用被排除的規則 |
 | 自有型別沒有診斷 | 核對完整 metadata name、泛型 arity、assembly 與 Expected；不要將未辨識視為合規 |

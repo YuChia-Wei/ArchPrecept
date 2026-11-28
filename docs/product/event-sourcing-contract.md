@@ -1,6 +1,6 @@
 # CT-005：Event Sourcing 核心契約與套件邊界
 
-本文件定義 ArchPrecept 的記憶體內事件生命週期及 [0.1.0-preview.1](../releases/0.1.0-preview.1.md) 的公開 API。事件重播與副作用隔離的設計依據見[規則設計理由](rule-design-rationale.md)。
+本文件定義 ArchPrecept 0.1.0 的記憶體內事件生命週期及公開 API。[本版套件來源](../releases/0.1.0.md#取得套件) · [事件重播與副作用隔離的規則設計理由](rule-design-rationale.md)
 
 ## 責任與相依
 
@@ -57,13 +57,6 @@ snapshot schema version 或 integration contract version。本版不實作這些
 
 這套能力分配是 ArchPrecept 對 consumer 使用方式的選擇。一般事件緩衝提供可編輯集合；ES pending 必須與已套用的狀態一致。只有一般緩衝的擁有者取得清除操作。
 
-### 從 0.0.5-preview 升級
-
-- `IDomainEntity<TId>` 只公開 Id。`DomainEntity<TId>` 保留兩種建構及 protected Id setter。先前靠它緩衝事件的非聚合實體，改繼承 `BufferedDomainEntity<TId>`；一般 `AggregateRoot<TId>` 已繼承這個基底。新基底的 Add／Remove／Clear 為非 virtual；原先 override 這些方法而有不同緩衝策略的模型，可直接實作 `IDomainEventBuffer`。
-- 依賴 `IDomainEntity<TId>` 或 `IAggregateRoot<TId>` 的泛型 helper 原先若要讀事件，改要求 `IDomainEventSource`；需要編輯一般事件才要求 `IDomainEventBuffer`。`TId : notnull`、identity 介面協變，以及 Application repository 的 `TAggregate : IAggregateRoot<TId>`、`in TId` 維持原有語意。
-- `EsAggregateRoot<TId>` 的直接基底改為 `DomainEntity<TId>`，透過 ES 介面延伸 Domain 聚合契約。ES 沒有 Add／Remove／Clear 方法；Version 由 ES 基底自行推進，衍生類別只能讀取。原先把兩種聚合轉型為 `AggregateRoot<TId>` 的程式，改依所需能力接收介面。
-- 使用 reflection 或 XML member ID 的工具應重新取得 declaring type。例如原 ``P:ArchPrecept.Contracts.Domain.IDomainEntity`1.DomainEvents`` 移至 `P:ArchPrecept.Contracts.Domain.IDomainEventSource.DomainEvents`，`ClearDomainEvents()` 的介面文件位於 `M:ArchPrecept.Contracts.Domain.IDomainEventBuffer.ClearDomainEvents`。ES 的 Version 與 DomainEvents 由 `EsAggregateRoot<TId>` 自行宣告。依舊 API 編譯的 consumer 應重新建置。
-
 DBA1009 辨識提供 When 的 ES 參考基底或精確映射的自有根。單獨實作讀取或儲存端介面並未宣告 canonical When。Analyzer-only 的自有模型仍可直接設定角色。詳見 [DBA1009](../diagnostics/DBA1009.md)。
 
 ## 可驗證行為
@@ -94,7 +87,30 @@ DBA1009 辨識提供 When 的 ES 參考基底或精確映射的自有根。單�
 
 使用 Central Package Management 時，在 `Directory.Packages.props` 設定所選版本；精確列舉 Package ID 的 NuGet source mapping 須涵蓋 EventSourcing 與 Domain。套件相依宣告最低版本，未保證任意版本混搭；使用端應明確統一並驗證所選套件組合。
 
-事件 payload、serializer 型別映射、儲存端 schema 與資料演進由 consumer 擁有。此契約不提供資料轉換、type forwarder、snapshot 或 upcasting。首個 non-preview 公開版本前的套件政策見[版本政策](../releases/version-policy.md)。
+事件 payload、serializer 型別映射、儲存端 schema、snapshot 及資料演進由 consumer 擁有。從預覽版升級時，請依使用的事件能力對照型別表及 API 文件。[0.0.5-preview 到 0.0.6-preview 的升級紀錄](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/product/event-sourcing-contract.md#從-005-preview-升級) · [版本政策](../releases/version-policy.md)
+
+### 執行 Basket 範例
+
+在 checkout 外的空目錄建立 Console 專案，並放入 [NuGet.Config](../getting-started.md#選擇還原來源)。下例使用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
+
+```sh
+dotnet new console --framework net8.0 --no-restore
+```
+
+把下列參考放入 csproj 的 `<ItemGroup>`，再用 [Basket 的 Program.cs](../../samples/EventSourcing/Program.cs) 取代產生的 `Program.cs`。Domain 由套件相依引入，此練習可單獨使用契約。
+
+```xml
+<PackageReference Include="ArchPrecept.Contracts.Domain.EventSourcing" Version="[0.1.0]" />
+```
+
+```sh
+dotnet restore --configfile NuGet.Config
+dotnet run --no-restore
+```
+
+輸出為 `EventSourcing replay, pending events and commit contracts passed.`。程式先重播數量 +2 的歷史，再透過命令套用 +3。此時數量 5、Version 1、pending 1 筆。確認錯誤的版本 99 會擲出 `InvalidOperationException`，保留版本與 pending。範例在記憶體中模擬 append 成功後才確認版本 2，並核對 pending 清空、重播結果仍為 5。
+
+實際儲存端若回報版本衝突，保留 pending 並依採用端策略處理衝突。若 `When` 或重播途中失敗，丟棄實例並重載。Basket 只驗證記憶體內契約，持久化與並行衝突需用實際 Event Store 驗證。
 
 ### 既有訂單如何保留歷史事件與 dispatcher
 

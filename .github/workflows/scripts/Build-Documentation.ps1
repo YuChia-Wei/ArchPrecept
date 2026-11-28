@@ -1,59 +1,63 @@
 param(
     [Parameter(Mandatory)][string] $ScratchRoot,
-    [Parameter(Mandatory)][string] $OutputDirectory
+    [Parameter(Mandatory)][string] $OutputDirectory,
+    [ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')]
+    [string] $CandidateVersion
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $repo = [IO.Path]::GetFullPath('../../..', $PSScriptRoot)
-$docs = Join-Path $repo 'docs'
 $work = Join-Path ([IO.Path]::GetFullPath($ScratchRoot)) ([guid]::NewGuid().ToString('N'))
 $output = [IO.Path]::GetFullPath($OutputDirectory)
-$docset = Join-Path $work 'docset'
-$assemblies = Join-Path $docset 'assemblies'
-$build = Join-Path $work 'build'
+$docfx = Join-Path $repo '.github/workflows/docfx'
+
+if ((Test-Path -LiteralPath $output) -and
+    (!(Test-Path -LiteralPath $output -PathType Container) -or (Get-ChildItem -LiteralPath $output -Force))) {
+    throw "Use a new or empty output directory: $output"
+}
 
 Push-Location $repo
 try {
     $commit = git rev-parse --verify HEAD
-    dotnet tool restore --tool-manifest .config/dotnet-tools.json
-    New-Item -ItemType Directory -Path $assemblies -Force | Out-Null
-    Copy-Item -Path "$PSScriptRoot/../docfx/*" -Destination $docset -Recurse
-
-    # The nupkg and GitHub views keep their own relative links. On Pages,
-    # targets outside docs/ point back to the exact source used for this build.
-    foreach ($file in Get-ChildItem -LiteralPath $docs -File -Recurse) {
-        $relative = [IO.Path]::GetRelativePath($docs, $file.FullName)
-        if ($relative -ceq 'README.md') { $relative = 'index.md' }
-        $target = Join-Path $docset $relative
-        New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
-        if ($file.Extension -ne '.md') {
-            Copy-Item -LiteralPath $file.FullName -Destination $target
-            continue
+    $releases = [ordered]@{}
+    foreach ($line in Get-Content -LiteralPath "$docfx/versions.txt") {
+        $version = $line.Trim()
+        if (!$version -or $version.StartsWith('#')) { continue }
+        if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw "Invalid documentation release version: $version"
         }
-        $markdown = [IO.File]::ReadAllText($file.FullName)
-        $markdown = [regex]::Replace($markdown, '(?<=\]\()(?<path>(?:\.\./)+[^\s#)]+)', {
-            param($match)
-            $path = [IO.Path]::GetFullPath($match.Value, $file.DirectoryName)
-            $docsPath = [IO.Path]::GetRelativePath($docs, $path).Replace('\', '/')
-            if (!$docsPath.StartsWith('../')) {
-                if ($docsPath -ceq 'README.md') { return $match.Value -creplace 'README\.md$', 'index.md' }
-                return $match.Value
-            }
-            $repoPath = [IO.Path]::GetRelativePath($repo, $path).Replace('\', '/')
-            return "https://github.com/YuChia-Wei/ArchPrecept/blob/$commit/$repoPath"
-        })
-        [IO.File]::WriteAllText($target, $markdown)
+        $tag = "refs/tags/v$version"
+        $tagObject = git rev-parse --verify "${tag}^{tag}"
+        $releaseCommit = git rev-parse --verify "${tagObject}^{commit}"
+        $releases.Add($version, $releaseCommit)
     }
 
-    # Generate API pages from the five shipping contracts and their XML comments.
-    $projects = Get-ChildItem -Path "$repo/src/Contracts/*/*.csproj" -File
-    foreach ($project in $projects) {
-        dotnet build $project.FullName --configuration Release --artifacts-path $build --nologo
-        $binary = Join-Path $build "bin/$($project.BaseName)/release/$($project.BaseName)"
-        Copy-Item -LiteralPath "$binary.dll", "$binary.xml" -Destination $assemblies
+    if ($CandidateVersion -and $releases.Contains($CandidateVersion)) {
+        throw "Version $CandidateVersion is already registered in versions.txt."
     }
-    dotnet tool run docfx -- "$docset/docfx.json" --output $output
+
+    $publishedVersions = @($releases.Keys)
+    $stableVersion = if ($CandidateVersion) { $CandidateVersion } elseif ($publishedVersions.Count) { $publishedVersions[-1] }
+    & "$docfx/Build-Docset.ps1" -ScratchDirectory "$work/current" -OutputDirectory $output -SourceCommit $commit `
+        -StableVersion $stableVersion -PublishedVersions $publishedVersions -Candidate:([bool]$CandidateVersion)
+
+    foreach ($version in $publishedVersions) {
+        $releaseCommit = $releases[$version]
+        $archive = Join-Path $work "v$version.zip"
+        $releaseRoot = Join-Path $work "v$version"
+
+        # Run each release's own builder, tool manifest, and sources together.
+        git archive --format=zip --output=$archive $releaseCommit
+        Expand-Archive -LiteralPath $archive -DestinationPath $releaseRoot
+        & "$releaseRoot/.github/workflows/docfx/Build-Docset.ps1" -ScratchDirectory "$work/versions/$version" `
+            -OutputDirectory "$output/versions/$version" -SourceCommit $releaseCommit -SiteVersion $version
+    }
+
+    if ($CandidateVersion) {
+        & "$docfx/Build-Docset.ps1" -ScratchDirectory "$work/versions/$CandidateVersion" `
+            -OutputDirectory "$output/versions/$CandidateVersion" -SourceCommit $commit -SiteVersion $CandidateVersion -Candidate
+    }
 } finally {
     Pop-Location
 }

@@ -1,15 +1,24 @@
 # 用一般測試限制組件的直接依賴
 
-[本版範本套件](templates.md)提供 `ap-boundary-test`。在已有 xUnit 的測試專案加入受檢與禁止依賴的兩個專案參考，各選一個**定義在該組件內**的公開型別。產品專案無需加入 ArchPrecept 套件。
+[0.1.0 範本套件](templates.md#安裝範本)提供 `ap-boundary-test`。在已有 xUnit 的測試專案中參考受檢與禁止依賴的兩個組件，各選一個**定義在該組件內**的公開型別。參考可來自專案或 NuGet。此測試只需 SDK、xUnit 與選定的組件參考。
 
-```shell
-dotnet new ap-boundary-test -n DomainCannotReferenceSql --sourceType Shop.Domain.Order --forbiddenType Shop.Sql.OrderStore -o tests/Shop.Tests
-dotnet test tests/Shop.Tests/Shop.Tests.csproj
+安裝範本後，可在 Products 的練習副本中執行。先依範例的還原說明配置 `NuGet.Config`，再於副本的根目錄執行。以下使用預設的 `net8.0`。驗證 `net10.0` 時，請在兩條測試命令都加上 `-p:SampleTargetFramework=net10.0`。測試專案已參考 Products.Api，並經 Application 契約套件取得 Domain。[Products 範例](../samples/Products/README.md)
+
+```sh
+dotnet new ap-boundary-test -n DomainCannotReferenceProductsApi --namespace Products.Tests.Architecture --sourceType ArchPrecept.Contracts.Domain.IDomainEvent --forbiddenType Products.Sample.Product -o Tests
+dotnet test Tests/Products.Tests.csproj --filter FullyQualifiedName~DomainCannotReferenceProductsApi
 ```
 
-在 `0.1.0-preview.1`，將 `--namespace Shop.Tests.Architecture` 加在產生命令中即可指定測試類別的命名空間。省略此參數時使用全域命名空間。產生的公開類別與測試方法均含 XML 摘要。
+預期一項測試通過。用相反方向驗證失敗訊息。Products.Api 編譯結果直接使用 Domain。
 
-`DomainCannotReferenceSql` 是採用端為這條規則指定的識別碼，也是產生的測試型別。當 Domain 編譯結果直接參考 Sql，失敗訊息會列出規則名稱、來源組件檔及目標組件身分。將資料存取移回外層後重新執行測試。Sql → Domain 與未選的其他組件均可存在。要增加一條禁止邊，以另一個名稱選擇另兩個型別；要測不同 TFM 或建置組態，對各自輸出執行測試。
+```sh
+dotnet new ap-boundary-test -n ProductsCannotReferenceDomain --namespace Products.Tests.Architecture --sourceType Products.Sample.Product --forbiddenType ArchPrecept.Contracts.Domain.IDomainEvent -o Tests
+dotnet test Tests/Products.Tests.csproj --no-restore --filter FullyQualifiedName~ProductsCannotReferenceDomain
+```
+
+預期失敗訊息列出 `ProductsCannotReferenceDomain`、`Products.Api` 與 `ArchPrecept.Contracts.Domain`。此練習故意禁止 Products 的實際依賴。請移除練習生成的 `Tests/ProductsCannotReferenceDomain.cs`，再執行測試。用於自己的專案時，先確定要維持的依賴方向，若測試發現禁止的參考，將該引用移到正確的層級後重建。
+
+`--namespace` 指定測試類別的命名空間，省略時使用全域命名空間。產生的公開類別與測試方法均含 XML 摘要。`-n` 同時指定規則識別碼與產生的測試型別。要增加一條禁止邊，以另一個名稱選擇另兩個型別。要測不同 TFM 或建置組態，請對各自輸出執行測試。
 
 例如失敗訊息顯示 `Shop.Domain → Shop.Sql` 時，可在 IDE 對 `Shop.Sql` 提供的型別執行「尋找所有參考」，檢查位於 `Shop.Domain` 的結果。若建構子新增了 `Shop.Sql.OrderStore` 參數，光是宣告這個型別就可能留下直接組件參考。測試會指出這條組件依賴，實際使用位置則由原始碼查得。
 

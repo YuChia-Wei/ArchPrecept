@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 驗證 API Controller 的屬性、相依性、持久化存取與直接建立應用程式型別的邊界。
+/// 檢查已辨識的 Controller 是否具備 API 屬性，以及相依性、持久化存取與直接建立應用程式型別的邊界。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ControllerComplianceAnalyzer : DiagnosticAnalyzer

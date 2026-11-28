@@ -9,8 +9,9 @@ using Microsoft.CodeAnalysis.Operations;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 驗證事件溯源聚合根的狀態僅能在 <c>When</c> 事件轉換中變更。
+/// 回報事件溯源聚合的方法在合法 <c>When</c> 轉換之外，直接指派、遞增或遞減自身的執行個體欄位或屬性。
 /// </summary>
+/// <remarks>以內建或精確映射根宣告的 <c>When</c> 與其覆寫鏈辨識合法轉換。檢查範圍限於上述直接操作。</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EventSourcedAggregateMutationAnalyzer : DiagnosticAnalyzer
 {

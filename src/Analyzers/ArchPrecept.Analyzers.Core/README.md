@@ -11,7 +11,7 @@
 DBA1001–DBA1017 採 legacy 預設。啟用 ddd Profile 後，DBA1018／DBA1019 預設回報 Warning。DBA0001 表示無效設定，DBA0002 提供明確宣告範圍與部分未評估狀態。每項規則的實際 Profile／角色／severity 由 Catalog 提供，Descriptor 直接讀取同一份資料。
 
 ```xml
-<PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0-preview.1]" PrivateAssets="all" />
+<PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />
 ```
 
 需要精確自有契約時，用 AdditionalFiles 的 repository／project XML 設定完整 metadata 與 assembly；不需要安裝產品 Contracts。命名慣例仍可選用，但診斷會標示低信心。規則沒有聲稱覆蓋未辨識的全部型別；用 Expected 取得特定範圍的狀態。
@@ -22,4 +22,4 @@ DBA1001–DBA1017 採 legacy 預設。啟用 ddd Profile 後，DBA1018／DBA1019
 dotnet test tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ArchPrecept.Analyzers.Core.Tests.csproj
 ```
 
-此專案為可封裝的產品專案之一；Roslyn 與第三方 DLL 不會隨 Analyzer nupkg 內嵌。安裝來源與驗收結果見 [0.1.0-preview.1 發布紀錄](../../../docs/releases/0.1.0-preview.1.md)。標準 IDE style preferences 與架構 Diagnostic 的 CI 接線是不同責任，單純安裝套件不會替整個 repository 建立完整 gate。
+此套件直接由編譯器載入，使用開發環境提供的 Roslyn。請將套件來源設為本機封裝目錄或已提供所選版本的 registry。[0.1.0 安裝與版本說明](../../../docs/releases/0.1.0.md) · [已發布的預覽版](../../../docs/releases/0.1.0-preview.1.md)

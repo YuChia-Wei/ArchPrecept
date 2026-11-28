@@ -1,0 +1,113 @@
+param(
+    [Parameter(Mandatory)][string] $ScratchDirectory,
+    [Parameter(Mandatory)][string] $OutputDirectory,
+    [Parameter(Mandatory)][string] $SourceCommit,
+    [string] $SiteVersion,
+    [string] $StableVersion,
+    [string[]] $PublishedVersions,
+    [switch] $Candidate
+)
+
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$repo = [IO.Path]::GetFullPath('../../..', $PSScriptRoot)
+$docs = Join-Path $repo 'docs'
+$docset = Join-Path $ScratchDirectory 'docset'
+$assemblies = Join-Path $docset 'assemblies'
+$build = Join-Path $ScratchDirectory 'build'
+
+Push-Location $repo
+try {
+    dotnet tool restore --tool-manifest .config/dotnet-tools.json
+    New-Item -ItemType Directory -Path $assemblies -Force | Out-Null
+    Copy-Item -LiteralPath "$PSScriptRoot/docfx.json", "$PSScriptRoot/toc.yml", "$PSScriptRoot/theme" -Destination $docset -Recurse
+
+    $configPath = Join-Path $docset 'docfx.json'
+    $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
+    $sitePath = ([uri]$config.build.sitemap.baseUrl).AbsolutePath.TrimEnd('/')
+
+    $notice = if ($SiteVersion) {
+        if ($Candidate) {
+            "**$SiteVersion 候選文件預覽。** 文件取自本機工作樹，原始碼連結以 HEAD 提交為準。"
+        } else {
+            "**ArchPrecept $SiteVersion 固定版本手冊。**"
+        }
+    }
+    if ($SiteVersion) {
+        $config.build.sitemap.baseUrl += "/versions/$SiteVersion"
+        $config | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $configPath
+    }
+
+    # The nupkg and GitHub views keep their own relative links. On Pages,
+    # targets outside docs/ point back to the exact source used for this build.
+    foreach ($file in Get-ChildItem -LiteralPath $docs -File -Recurse) {
+        $relative = [IO.Path]::GetRelativePath($docs, $file.FullName)
+        if ($relative -ceq 'README.md') { $relative = 'index.md' }
+        $target = Join-Path $docset $relative
+        New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+        if ($file.Extension -ne '.md') {
+            Copy-Item -LiteralPath $file.FullName -Destination $target
+            continue
+        }
+        $markdown = [IO.File]::ReadAllText($file.FullName)
+        $markdown = [regex]::Replace($markdown, '(?<=\]\()(?<path>(?:\.\./)+[^\s#)]+)', {
+            param($match)
+            $path = [IO.Path]::GetFullPath($match.Value, $file.DirectoryName)
+            $docsPath = [IO.Path]::GetRelativePath($docs, $path).Replace('\', '/')
+            if (!$docsPath.StartsWith('../')) {
+                if ($docsPath -ceq 'README.md') { return $match.Value -creplace 'README\.md$', 'index.md' }
+                return $match.Value
+            }
+            $repoPath = [IO.Path]::GetRelativePath($repo, $path).Replace('\', '/')
+            return "https://github.com/YuChia-Wei/ArchPrecept/blob/$SourceCommit/$repoPath"
+        })
+        if ($relative -ceq 'index.md') {
+            if ($notice) {
+                $markdown = $markdown -replace '\A(# [^\r\n]+)', "`$1`n`n$notice"
+            }
+            if ($StableVersion) {
+                $label = if ($Candidate) { '穩定版入口預覽' } else { '穩定版手冊' }
+                $markdown = $markdown -replace '\A(# [^\r\n]+)', "`$1`n`n[$label]($sitePath/stable/)"
+            }
+            if ($PublishedVersions) {
+                $markdown += "`n## 官網固定手冊`n"
+                foreach ($version in $PublishedVersions) {
+                    $markdown += "`n- [ArchPrecept $version]($sitePath/versions/$version/)"
+                }
+            }
+        }
+        [IO.File]::WriteAllText($target, $markdown)
+    }
+
+    if ($StableVersion) {
+        $title = if ($Candidate) { '穩定版入口預覽' } else { '穩定版手冊' }
+        $introduction = if ($Candidate) {
+            "ArchPrecept $StableVersion 候選文件，僅供發布前預覽。"
+        } else {
+            "ArchPrecept $StableVersion 已通過 NuGet.org 匿名安裝驗收。"
+        }
+        New-Item -ItemType Directory -Path "$docset/stable" | Out-Null
+        @"
+# $title
+
+$introduction
+
+- [ArchPrecept $StableVersion 固定版本手冊]($sitePath/versions/$StableVersion/)
+- [ArchPrecept $StableVersion NuGet.org 安裝指南]($sitePath/versions/$StableVersion/getting-started.html)
+"@ | Set-Content -LiteralPath "$docset/stable/index.md"
+        Add-Content -LiteralPath "$docset/toc.yml" -Value "`n- name: $title`n  href: stable/index.md"
+    }
+
+    # Generate API pages from the shipping contracts and their XML comments.
+    $projects = Get-ChildItem -Path "$repo/src/Contracts/*/*.csproj" -File
+    foreach ($project in $projects) {
+        $properties = @("-p:SourceRevisionId=$SourceCommit")
+        if ($SiteVersion) { $properties += "-p:Version=$SiteVersion" }
+        dotnet build $project.FullName --configuration Release --artifacts-path $build --nologo @properties
+        $binary = Join-Path $build "bin/$($project.BaseName)/release/$($project.BaseName)"
+        Copy-Item -LiteralPath "$binary.dll", "$binary.xml" -Destination $assemblies
+    }
+    dotnet tool run docfx -- "$docset/docfx.json" --output $OutputDirectory
+} finally {
+    Pop-Location
+}

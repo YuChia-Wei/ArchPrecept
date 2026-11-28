@@ -1,19 +1,38 @@
 # 建立 starter 與新增 Domain、Application 程式碼
 
-`ArchPrecept.Templates` 是 .NET SDK 範本套件。準備能建置目標 TFM 的 SDK（.NET 8 或 10），並將 NuGet.org 加入套件來源，即可匿名安裝 `0.1.0-preview.1`。如果使用 GitHub Packages，請設定對應的來源與憑證。[0.1.0-preview.1 套件來源](releases/0.1.0-preview.1.md#取得套件)
+`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.1.0**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。從公開來源安裝前，請確認來源有該版套件。可從取得的本機候選 `.nupkg` 試裝。GitHub Packages 需要具讀取權的憑證。[0.1.0 套件來源](releases/0.1.0.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/templates.md)
 
-`ap-starter` 會產生專案，其他 item 範本可加入既有專案。starter 會精確引用與已安裝範本同版的 Analyzer，以及所選的 Contracts。以下命令適用於 .NET SDK 8／10 與對應的 `net8.0`／`net10.0`。
+## 安裝範本
+
+`ap-starter` 會產生專案，其他 item 範本可加入既有專案。範本套件本身是 SDK 內容套件。產生的 starter 以精確版號引用同版 Analyzer，選用 reference 模式時也會引用同版 Domain。請在練習目錄放入已選定來源的 `NuGet.Config`，先安裝範本，之後在該目錄下產生及還原 starter。
+
+若已選定的 feed 有此版，SDK 8 使用雙冒號語法。
 
 ```sh
-dotnet new install ArchPrecept.Templates::0.1.0-preview.1
+dotnet new install ArchPrecept.Templates::0.1.0
+```
+
+SDK 10 使用下列語法。
+
+```sh
+dotnet new install ArchPrecept.Templates@0.1.0
+```
+
+本機試裝時，從已取得的成品直接安裝。請替換成實際路徑，並在 `NuGet.Config` 指向同一次建置的套件目錄，以供 starter 還原。
+
+```sh
+dotnet new install "./packages/ArchPrecept.Templates.0.1.0.nupkg"
+```
+
+安裝後確認 SDK 可找到範本，並查看參數。
+
+```sh
 dotnet new list ap-
 dotnet new ap-starter --help
 dotnet new ap-vo --help
 ```
 
-使用本機 feed 時，以成品的完整路徑執行 `dotnet new install <path-to-ArchPrecept.Templates.0.1.0-preview.1.nupkg>`，並將同一次 build 的套件目錄加入 consumer 的 NuGet 來源。使用 `dotnet new list ap-` 查詢 short name，使用 `dotnet new <short-name> --help` 查參數。安裝不同版本只影響之後的生成。
-
-starter 原始檔中的套件版號是佔位符。CI 封裝時會將發布 tag 的版號寫入套件內的 `SampleShop.csproj`。要驗證該版本，請安裝該次建置的 `.nupkg`。直接安裝原始目錄會略過封裝，產生的專案會保留佔位符。
+若 SDK 已安裝其他版本，先以 `dotnet new uninstall ArchPrecept.Templates` 移除，再安裝所選版本。starter 原始檔中的套件版號是佔位符，封裝時才將精確版號寫入套件內的 `SampleShop.csproj`。若產出的 csproj 仍含 `ARCHPRECEPT_PACKAGE_VERSION`，移除直接從原始目錄安裝的範本，改用正確的 `.nupkg`，再生成至空目錄。若生成成功卻找不到 Analyzer／Domain 的精確版號，檢查 starter 繼承的 `NuGet.Config` 是否指向同版成品。
 
 ## 參考契約
 
@@ -40,7 +59,7 @@ dotnet build
 dotnet run --no-build -- Paper
 ```
 
-兩例皆可將 TFM 換成 `net10.0`。有效商品名稱會顯示建立結果，空名稱會拒絕建立並以非零狀態結束。請依實際領域自行定義價格幣別及範圍。加入既有專案時，使用有效的 C# 型別名稱與 namespace；自有 marker 位於不同 namespace 時，傳入 `--marker` 和其完整 C# 名稱，確認專案已有該介面、相依與精確的 Analyzer mapping。
+另一個練習目錄也需要所選來源的 `NuGet.Config`。兩例皆可使用 SDK 10 並將 TFM 換成 `net10.0`。傳入 `Paper` 會輸出 `Created: Paper`。移除 `-- Paper` 重新執行，應顯示名稱錯誤並以狀態碼 1 結束。請依實際領域自行定義價格幣別及範圍。加入既有專案時，請使用有效的 C# 型別名稱與 namespace。自有 marker 位於不同 namespace 時，傳入 `--marker` 和其完整 C# 名稱，確認專案已有該介面、相依與精確的 Analyzer mapping。
 
 ## 確認 DBA1018 確實執行
 

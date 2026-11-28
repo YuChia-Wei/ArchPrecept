@@ -19,10 +19,16 @@ public abstract class EsAggregateRoot<TId> : DomainEntity<TId>, IESAggregateRoot
     private bool _isTransitioning;
     private bool _isFaulted;
 
-    /// <summary>取得已重播或確認提交的事件總數；套用新事件時維持原值。</summary>
+    /// <summary>取得此次附加待提交事件前可用的預期版本。</summary>
+    /// <value>已重播或確認提交的事件總數。空事件流為 0，套用新事件時維持原值。</value>
+    /// <remarks>儲存端須將此計數轉換為自身的 revision，並在原子附加時核對。</remarks>
     public int Version { get; private set; }
 
-    /// <summary>依套用順序觀察尚待 append 的事件。儲存前應取得本批快照。</summary>
+    /// <summary>依套用順序取得目前待提交事件的唯讀檢視。</summary>
+    /// <value>事件物件的原參考。成功呼叫 <see cref="Apply"/> 後加入事件，成功呼叫
+    /// <see cref="MarkChangesAsCommitted"/> 後清空檢視內容。</value>
+    /// <remarks>儲存前先複製當批事件參考至陣列，並讀取 <see cref="Version"/>。呼叫端須維持事件內容不可變，
+    /// 並在等待附加結果期間避免修改同一個聚合根實例。</remarks>
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _pending.AsReadOnly();
 
     /// <summary>

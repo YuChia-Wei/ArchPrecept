@@ -1,20 +1,42 @@
 # 各套件的最小使用與責任
 
-本頁說明 **0.1.0-preview.1**，套件取得方式見[當版紀錄](releases/0.1.0-preview.1.md)。上一版使用 [0.0.6-preview 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.0.6-preview/docs/package-usage.md)。安裝來源、SDK 8／10 與 AdditionalFiles 接線見[安裝指南](getting-started.md)。下列 C# 範例使用一般 SDK implicit usings。
+本頁使用 **0.1.0**。套件來源、認證、SDK 8／10 與 AdditionalFiles 接線見[安裝指南](getting-started.md)。已發布的預覽版請使用對應手冊。[0.1.0 套件來源](releases/0.1.0.md#取得套件) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/package-usage.md)
+
+以下五個 Contracts 套件都提供 `lib/net8.0/` 資產，可用 `net8.0` 或 `net10.0` 練習。每個範例使用獨立專案。建立專案並在 csproj 的 `<ItemGroup>` 內加入該節的 `PackageReference`。Domain 與 Application 範例可直接放進 Class Library 建置，Event Sourcing 與 Messaging 的執行例使用 Console 專案。下列範例使用一般 SDK implicit usings。
+
+```sh
+dotnet new classlib --framework net8.0 --no-restore
+dotnet restore --configfile NuGet.Config
+dotnet build --no-restore
+```
+
+請在加入套件參考、範例程式及 [NuGet.Config](getting-started.md#選擇還原來源) 後執行 restore 與 build。上述範例無須設定 Analyzer Profile；若同時使用 Analyzer，再依架構選用規則與角色。在中央版本管理專案中，將 `[0.1.0]` 寫入 `Directory.Packages.props` 的 `PackageVersion`，專案的 `PackageReference` 省略 Version。NuGet 的傳遞相依宣告最低版號，若需鎖定整組套件，可在相依套件也使用精確版本，並核對還原後的套件清單。Source mapping 請涵蓋實際使用的直接及傳遞套件。
 
 ## ArchPrecept.Templates
 
-以 `dotnet new install` 安裝至 SDK。建立專案、逐項新增 Domain／Application 型別與入口的命令、參數及適用契約見[範本使用指南](templates.md)。測試專案可另外產生[直接組件依賴測試](architecture-testing.md)。
+以 `dotnet new install` 安裝 `ArchPrecept.Templates` 0.1.0 至 SDK，依 SDK 版本指定精確版號。建立專案、逐項新增 Domain／Application 型別與入口的命令、參數及適用契約見[範本使用指南](templates.md#安裝範本)。測試專案可另外產生[直接組件依賴測試](architecture-testing.md)。
 
 ## Analyzer-only 與自有契約
 
-只加入 `ArchPrecept.Analyzers.Core`（`PrivateAssets="all"`）即可檢查自有模型，不加入 Contracts runtime 相依。完整 metadata name＋assembly 的 `Role` mapping 與 Profile 範例見[設定契約](product/analyzer-policy.md)。角色可沿介面、基底與 generic constraint 傳遞；未辨識不等於通過，需用 `Expected` 宣告必要覆蓋。
+只加入 `ArchPrecept.Analyzers.Core` 即可檢查自有模型，無 Contracts runtime 相依。Analyzer 以 `netstandard2.0` 編譯，使用 Roslyn 4.8 API。套件由相容的編譯器載入。
+
+```xml
+<PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />
+```
+
+角色可沿介面、基底與 generic constraint 傳遞。用 `Expected` 宣告需要辨識的型別與角色，並核對實際 Diagnostic。[可執行的 Analyzer-only 範例](getting-started.md#首次安裝與診斷驗證) · [完整 metadata name 與 assembly 的自有契約設定](getting-started.md#2-明確選規則與角色) · [設定契約](product/analyzer-policy.md)
 
 建置後先處理 DBA0001、CS8032／CS9057／AD0001，再判讀實際 Diagnostic 與 DBA0002 scope。`applicable` 只表示宣告適用；`not-evaluated`、停用及零 Diagnostic 都不是完整合規證明。每條規則的理由、正反例、修正及 suppression 見[手冊](diagnostics/README.md)。
 
 ## Domain
 
-加入 `ArchPrecept.Contracts.Domain`，使用 identity-bearing Entity／Aggregate、Domain Event 或選配 ValueObject 基底：
+Domain 無其他 ArchPrecept 套件相依，提供 Entity／Aggregate、Domain Event 與選配的 ValueObject 基底。
+
+```xml
+<PackageReference Include="ArchPrecept.Contracts.Domain" Version="[0.1.0]" />
+```
+
+下例的 `Order.Confirm()` 在聚合上留下 `OrderConfirmed` 事件。執行命令後 `DomainEvents.Count` 為 1，呼叫 `ClearDomainEvents()` 後為 0。
 
 ```csharp
 using ArchPrecept.Contracts.Domain;
@@ -52,7 +74,11 @@ public sealed class Document : AggregateRoot<int>
 
 ## Application
 
-加入 `ArchPrecept.Contracts.Application`，NuGet 會帶入 Domain。`Result<T>`／`PageResult<T>` 為傳輸中立結果；Repository 與 dispatcher 是 port，不附資料庫或 DI adapter。
+NuGet 會帶入 Domain。`Result<T>`／`PageResult<T>` 為傳輸中立結果。Repository 與 dispatcher 是由 consumer 實作的 port。
+
+```xml
+<PackageReference Include="ArchPrecept.Contracts.Application" Version="[0.1.0]" />
+```
 
 ```csharp
 using ArchPrecept.Contracts.Application;
@@ -70,28 +96,42 @@ public interface IOrderReader : IQueryRepository
 }
 ```
 
-Aggregate port 保留 `FindByIdAsync`／`SaveAsync`。不存在的 identity 以 null 表達；Save 的 optimistic concurrency、錯誤、取消與交易由 adapter 實作。Query port 可查 criteria／分頁並回傳 read model；查得 ID 後的 command 必須重新載入並驗證目前 Aggregate 狀態。`IDomainEventDispatcher` 是程序內 port，不承諾 Outbox 或可靠交付。各 API 的所有權、缺值與失敗語意由隨包 XML 說明；Result 不是 exception 或交易機制。
+Aggregate port 保留 `FindByIdAsync`／`SaveAsync`。不存在的 identity 以 null 表達；Save 的 optimistic concurrency、錯誤、取消與交易由 adapter 實作。Query port 可查 criteria／分頁並回傳 read model；查得 ID 後的 command 必須重新載入並驗證目前 Aggregate 狀態。`IDomainEventDispatcher` 是程序內 port，Outbox 與可靠交付由採用端另行實作。使用 `Result<T>` 先檢查 `IsSuccess` 再讀 `Value`，失敗時讀 `ErrorMessage`。各 API 的所有權、缺值與失敗語意由隨包 XML 說明。
 
 ## Domain.EventSourcing
 
-加入 `ArchPrecept.Contracts.Domain.EventSourcing`，NuGet 會帶入 Domain。從 `EsAggregateRoot<TId>` 衍生，在初始化完成後用 `Apply` 處理新事件，或以 `LoadFromHistory` 重播完整有序歷史；覆寫 `When(IDomainEvent)` 處理狀態。完整可用範例及失敗情境見 [CT-005](product/event-sourcing-contract.md)。
+NuGet 會帶入 Domain。從 `EsAggregateRoot<TId>` 衍生，在初始化完成後用 `Apply` 處理新事件，或以 `LoadFromHistory` 重播完整有序歷史。覆寫 `When(IDomainEvent)` 處理狀態。
+
+```xml
+<PackageReference Include="ArchPrecept.Contracts.Domain.EventSourcing" Version="[0.1.0]" />
+```
+
+[Basket 最小執行例與失敗情境](product/event-sourcing-contract.md#執行-basket-範例)
 
 儲存端接受 `IESAggregateRoot<TId>`，可讀取 Id、已提交版本及依套用順序排列的 pending events。重播只重建狀態。成功 append 本批全部事件後，才以 `MarkChangesAsCommitted` 確認版本並清除 pending。append 的原子性及結果由儲存 adapter 驗證；轉換失敗的實例須丟棄。Event Store、snapshot、upcasting、跨程序並行與 retry 亦由 adapter 定義。DBA1009 檢查宣告的局部 state mutation。
 
 ## Messaging
 
-只加入 `ArchPrecept.Contracts.Messaging` 即可定義對外事件／request，不依賴 Domain 或 Application：
+只加入 `ArchPrecept.Contracts.Messaging` 即可定義對外事件／request，無其他 ArchPrecept 相依。
+
+```xml
+<PackageReference Include="ArchPrecept.Contracts.Messaging" Version="[0.1.0]" />
+```
 
 ```csharp
 using ArchPrecept.Contracts.Messaging;
 public sealed record OrderAccepted(Guid OrderId, DateTime OccurredOn) : IIntegrationEvent;
 ```
 
-事件代表已發生的事實；request 表達請求。marker 不提供序列化、schema registry、deep immutability、去重或 transport。宿主負責 broker、認證、組態與契約演進；完整責任見 [CT-004](product/messaging-contract.md)。
+事件代表已發生的事實，request 表達請求。序列化、schema、payload 的不可變性與傳輸皆由採用端負責。反序列化時需使用實際的具體訊息型別，並保持訊息生產端與接收端的序列化契約一致。[JSON 往返執行例與契約責任](product/messaging-contract.md#執行訊息與發布範例)
 
 ## Application.Messaging
 
-加入 `ArchPrecept.Contracts.Application.Messaging`，NuGet 只額外帶入 Messaging。Application 依賴 `IIntegrationEventPublisher`，外層 adapter 實作：
+NuGet 只帶入 Messaging。Application 依賴 `IIntegrationEventPublisher`，外層 adapter 實作。
+
+```xml
+<PackageReference Include="ArchPrecept.Contracts.Application.Messaging" Version="[0.1.0]" />
+```
 
 ```csharp
 using ArchPrecept.Contracts.Application.Messaging;
@@ -105,10 +145,10 @@ public static class Publication
 }
 ```
 
-同一邏輯訊息的 MessageId 應跨 retry 穩定。兩參數 overload 的預設實作委派單參數方法，**不處理 delivery metadata**；需去重／partition 語意時 adapter 必須實作它。介面沒有 CancellationToken，完成與錯誤依 adapter 契約，不能自行推定 broker acknowledgment、Outbox／exactly-once 或取消支援。
+同一邏輯訊息的 MessageId 應跨 retry 穩定。兩參數 overload 預設只將事件委派至單參數方法。需要 MessageId 或 PartitionKey 時，由 adapter 實作兩參數 overload 並映射至實際傳輸。介面沒有 CancellationToken，完成與錯誤依 adapter 契約。Broker acknowledgment、Outbox 或重試語意應由實際機制驗證。[發布 overload 與例外執行例](product/messaging-contract.md#執行訊息與發布範例)
 
 ## 隨包文件與驗證
 
 Contracts 的 DLL/XML 位於 `lib/net8.0/`；Analyzer 位於 `analyzers/dotnet/cs/`。每包攜帶同一來源的 `docs/` 與 `rules/`，Analyzer 另在 `schemas/` 提供設定 schema。API 說明使用原生 C# XML 文件註解，由編譯器生成 DLL 旁的 XML，供 IDE 讀取；Analyzer 以規則 HelpLink 與隨包 Markdown 解說，不要求將 Analyzer 當 runtime reference。
 
-工程入口為 `eng/Build-Packages.ps1` 與 `eng/Test-PackageConsumer.ps1`。封裝檢查確認 XML、Catalog、schema 與規則說明確實隨包提供；文件內容依變更範圍審查。各套件來源的驗收結果見[當版發布紀錄](releases/0.1.0-preview.1.md)。
+工程入口為 `eng/Build-Packages.ps1` 與 `eng/Test-PackageConsumer.ps1`。封裝檢查確認 XML、Catalog、schema 與規則說明確實隨包提供。當版套件來源與驗收紀錄見[0.1.0 發布說明](releases/0.1.0.md)。

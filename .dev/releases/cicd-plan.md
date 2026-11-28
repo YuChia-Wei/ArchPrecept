@@ -51,8 +51,9 @@ GitHub Packages 與 NuGet.org 使用獨立的 workflow。新版本的發布使�
 
 ## 文件發布
 
-`docs/` 的 Markdown、`.github/workflows/docfx/` 的設定與樣式、文件工作流程、`Build-Documentation.ps1` 及 `.config/dotnet-tools.json` 變更，會在以 `main` 為目標的 PR 執行建置檢查，在推送至 `main` 時建置並部署。每次建置從該次提交的 Contracts 組件與 XML 註解產生 API 文件。需要發布 Contracts API 文件時，可一併更新相關網站內容，或從 `main` 手動部署已審查的提交。
+`docs/` 的 Markdown、`.github/workflows/docfx/` 的建置程式與設定、文件工作流程、`Build-Documentation.ps1` 及 `.config/dotnet-tools.json` 變更，會在以 `main` 為目標的 PR 執行建置檢查，在推送至 `main` 時建置並部署。根手冊與其 API 文件取自觸發建置的提交。每個固定版本取自已登錄的發布 tag 提交，並使用該提交的 Contracts、XML 註解、DocFX 建置程式、設定與工具版本。原始碼連結亦指向對應提交。
 
-1. 將安裝、範例、診斷及 API 說明整合至 `main`。文件與功能一併交付時，先在網站標示候選版與最近已發布的版本。等相應平台通過安裝驗收，再更新該平台的可用狀態。
-2. 完成發布前審查後，將網站來源變更推送至 `main`，或在 Actions 手動選取 `main` 並啟用 `deploy`。手動執行預設只驗證建置。文件 workflow 從該次觸發的提交產生 DocFX 靜態成品，部署到 GitHub Pages 的 `/ArchPrecept/` 專案路徑。同一 PR 的新執行可取消舊建置，`main` 的自動與手動部署共用獨立佇列。[文件工作流程](../../.github/workflows/documentation.yml)
-3. 從公開首頁實際開啟安裝指南、Price 範例與 DBA1018 修正說明。確認部署來源，以及頁面標示的套件版本、站內連結與靜態資源。首個正式版發布時，核對 `/stable/` 導覽、`/versions/0.1.0/` 固定版本入口與 NuGet.org 安裝說明。歷史版本可連到對應 Git tag。需要回復網站時，在 `main` 恢復已知正確的 `docs/` 內容並觸發重新部署。
+1. 在本機準備及檢查候選文件。使用 `Build-Documentation.ps1 -ScratchRoot <暫存目錄> -OutputDirectory <新輸出目錄> -CandidateVersion 0.1.0`，輸出候選標記、`stable/` 導覽和 `versions/0.1.0/` 文件。本機 HTTP 預覽將輸出目錄掛載在 `/ArchPrecept/`。內容讀取目前工作樹，原始碼連結指向目前 HEAD。發布前將最終網站來源納入同一份受審查的候選提交。[本機與 CI 建置入口](../../.github/workflows/scripts/Build-Documentation.ps1)
+2. 套件從該版 tag 發布且通過 NuGet.org 匿名安裝驗收後，於 [versions.txt](../../.github/workflows/docfx/versions.txt) 依發布順序新增一行版號，例如 `0.1.0`。建置會解析對應的 annotated tag，為每筆登錄保留 `/versions/<版本>/`，根手冊可查閱各固定版，`/stable/` 提供最後一筆的手冊與安裝入口。首版登錄前，部署只提供根手冊，候選版入口僅在本機預覽時生成。
+3. 完成發布前審查後，將網站來源變更推送至 `main`，或在 Actions 手動選取 `main` 並啟用 `deploy`。手動執行預設只驗證建置。工作流程部署 DocFX 靜態成品到 GitHub Pages 的 `/ArchPrecept/` 專案路徑。同一 PR 的新執行可取消舊建置，`main` 的自動與手動部署共用獨立佇列。[文件工作流程](../../.github/workflows/documentation.yml)
+4. 從公開首頁實際開啟安裝指南、Price 範例與 DBA1018 修正說明。確認部署來源、套件版本、站內連結與靜態資源。首個正式版發布時，由首頁開啟 `/ArchPrecept/stable/`，再檢查 `/ArchPrecept/versions/0.1.0/` 的固定手冊及 `/ArchPrecept/versions/0.1.0/getting-started.html` 的 NuGet.org 安裝說明。需要回復根手冊時，在 `main` 恢復已知正確的 `docs/` 內容並觸發重新部署。

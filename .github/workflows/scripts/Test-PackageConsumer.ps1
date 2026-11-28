@@ -370,6 +370,36 @@ namespace Fake
     $global:LASTEXITCODE = 0
     Remove-Item -LiteralPath (Join-Path $work 'Products/Api/Violation.cs')
     dotnet build 'Products/Api/Products.Api.csproj' -c Release --no-restore "-p:ArchPreceptVersion=$version" "-p:SampleTargetFramework=net$SdkMajor.0"
+
+    # A missing or incomplete XML file can still yield a successful consumer build.
+    $documentedApi = @{
+        'ArchPrecept.Analyzers.Core' = @(
+            'T:ArchPrecept.Analyzers.Core.RepositoryQueryMethodAnalyzer'
+            'M:ArchPrecept.Analyzers.Core.RepositoryQueryMethodAnalyzer.Initialize(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)'
+        )
+        'ArchPrecept.Contracts.Domain' = @(
+            'T:ArchPrecept.Contracts.Domain.IAggregateRoot`1'
+            'P:ArchPrecept.Contracts.Domain.IAggregateRoot`1.Version'
+        )
+        'ArchPrecept.Contracts.Application' = @(
+            'T:ArchPrecept.Contracts.Application.Result`1'
+            'M:ArchPrecept.Contracts.Application.Result`1.Success(`0)'
+        )
+        'ArchPrecept.Contracts.Domain.EventSourcing' = @(
+            'T:ArchPrecept.Contracts.Domain.EventSourcing.EsAggregateRoot`1'
+            'P:ArchPrecept.Contracts.Domain.EventSourcing.EsAggregateRoot`1.Version'
+            'P:ArchPrecept.Contracts.Domain.EventSourcing.EsAggregateRoot`1.DomainEvents'
+            'M:ArchPrecept.Contracts.Domain.EventSourcing.EsAggregateRoot`1.MarkChangesAsCommitted(System.Int32)'
+        )
+        'ArchPrecept.Contracts.Messaging' = @(
+            'T:ArchPrecept.Contracts.Messaging.IIntegrationEvent'
+            'P:ArchPrecept.Contracts.Messaging.IIntegrationEvent.OccurredOn'
+        )
+        'ArchPrecept.Contracts.Application.Messaging' = @(
+            'T:ArchPrecept.Contracts.Application.Messaging.IIntegrationEventPublisher'
+            'M:ArchPrecept.Contracts.Application.Messaging.IIntegrationEventPublisher.PublishAsync(ArchPrecept.Contracts.Messaging.IIntegrationEvent,ArchPrecept.Contracts.Application.Messaging.IntegrationMessageDelivery)'
+        )
+    }
     foreach ($id in $packageIds) {
         $lowerId = $id.ToLowerInvariant()
         $cacheFolder = Join-Path $env:NUGET_PACKAGES "$lowerId/$cacheVersion"
@@ -401,6 +431,21 @@ namespace Fake
             } elseif ((Get-FileHash $cached -Algorithm SHA256).Hash -ne (Get-FileHash $expected -Algorithm SHA256).Hash) {
                 throw "Restored bytes differ from tested artifact: $id"
             }
+        }
+        if ($documentedApi.ContainsKey($id)) {
+            $assetDirectory = if ($id -eq 'ArchPrecept.Analyzers.Core') { 'analyzers/dotnet/cs' } else { 'lib/net8.0' }
+            $documentationPath = Join-Path $cacheFolder "$assetDirectory/$id.xml"
+            $documentation = [xml](Get-Content -LiteralPath $documentationPath -Raw)
+            if ($documentation.doc.assembly.name -cne $id) {
+                throw "Restored API XML assembly name does not match $id in $documentationPath"
+            }
+            foreach ($memberId in $documentedApi[$id]) {
+                $summary = $documentation.SelectSingleNode("/doc/members/member[@name='$memberId']/summary")
+                if ([string]::IsNullOrWhiteSpace($summary.InnerText)) {
+                    throw "Restored API XML is missing a summary for $memberId in $documentationPath"
+                }
+            }
+            Write-Host "Restored API XML contains type and member documentation: $id ($assetDirectory/$id.xml)"
         }
     }
     if ($ExpectedSourceCommit) {

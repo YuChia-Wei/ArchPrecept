@@ -1,6 +1,6 @@
 # CT-004：Messaging 責任、相依與使用
 
-本文件定義 ArchPrecept 的訊息契約與 Application 發布 port。將訊息資料、應用需求及傳輸機制分開，可讓接收端只依賴資料契約，並讓 Application 不依賴特定 broker。設計理由見[規則設計依據](rule-design-rationale.md)，本版套件取得方式見[發布紀錄](../releases/0.1.0-preview.1.md#取得套件)。
+本文件定義 ArchPrecept 0.1.0 的訊息契約與 Application 發布 port。分開訊息資料、應用需求及傳輸機制後，接收端可獨立使用資料契約，Application 可透過 port 發布。[規則設計依據](rule-design-rationale.md) · [本版套件來源](../releases/0.1.0.md#取得套件)
 
 ## 套件與型別歸屬
 
@@ -53,9 +53,36 @@ Host 範例使用以下設定鍵：`Messaging:Profile`、
 4. Host 擁有傳輸設定、DI 與 Configuration 套件相依；Contracts 不傳遞提供這些機制。
 5. 以實際 broker 驗證連線、持久化、重試、去重及分區等有宣告的行為，不能以介面呼叫成功替代。
 
-Central Package Management、NuGet source mapping、lock file 與容器還原設定應涵蓋實際採用的 Package ID 及傳遞相依。Host 範例直接參考 `Microsoft.Extensions.Configuration` 與 `Microsoft.Extensions.Configuration.Abstractions` 8.0.0；使用者應按自己的 host 版本選擇相依。設定詳見 [NuGet Package Source Mapping](https://learn.microsoft.com/en-us/nuget/consume-packages/package-source-mapping)。
+Central Package Management、NuGet source mapping、lock file 與容器還原設定應涵蓋實際採用的 Package ID 及傳遞相依。Host 範例直接參考 `Microsoft.Extensions.Configuration` 8.0.0，由 NuGet 引入對應的 abstractions。實際專案應按自己的 host 版本選擇相依。[NuGet Package Source Mapping](https://learn.microsoft.com/en-us/nuget/consume-packages/package-source-mapping)
 
-具體訊息 schema、serializer 的 assembly-qualified type mapping 及歷史資料由訊息產品維護；ArchPrecept 不提供資料遷移或型別轉接層。首個 non-preview 公開版本前的套件政策見[版本政策](../releases/version-policy.md)。
+具體訊息 schema、serializer 的 assembly-qualified type mapping、歷史資料及資料遷移由採用端維護。[版本政策](../releases/version-policy.md)
+
+### 執行訊息與發布範例
+
+每一列使用獨立的 Console 專案。請在 checkout 外的空目錄操作，放入 [NuGet.Config](../getting-started.md#選擇還原來源)。下例用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
+
+```sh
+dotnet new console --framework net8.0 --no-restore
+```
+
+選一列，把來源複製成該專案的 `Program.cs`，依需要複製額外的設定類別。在 csproj 的 `<ItemGroup>` 內加入所列參考。
+
+| 練習 | 來源 | 直接套件參考 |
+|---|---|---|
+| 訊息 JSON 往返 | [Messages.cs](../../samples/Messaging/Messages.cs) | `<PackageReference Include="ArchPrecept.Contracts.Messaging" Version="[0.1.0]" />` |
+| 發布 port 與失敗傳遞 | [Publisher.cs](../../samples/Messaging/Publisher.cs) | `<PackageReference Include="ArchPrecept.Contracts.Application.Messaging" Version="[0.1.0]" />` |
+| Host 設定 | [Host/Program.cs](../../samples/Messaging/Host/Program.cs) 與額外的 [MessagingTransportOptions.cs](../../samples/Messaging/Host/MessagingTransportOptions.cs) | `<PackageReference Include="Microsoft.Extensions.Configuration" Version="[8.0.0]" />` |
+
+```sh
+dotnet restore --configfile NuGet.Config
+dotnet run --no-restore
+```
+
+- 訊息範例輸出 `Standalone message contracts and JSON round trips passed.`，驗證具體事件（含 `OccurredOn`）及 request 的 JSON 往返。
+- 發布範例輸出 `Publisher overloads, metadata and failure propagation passed.`。僅實作單參數的 adapter 收到原事件一次。實作兩參數的 adapter 保留 `MessageId`／`PartitionKey`。失敗的 adapter 讓呼叫端收到 `IOException`。
+- Host 範例輸出 `Host-owned messaging configuration valid/invalid cases passed; no broker connection attempted.`。範例讀取合成的 InMemory、Kafka、RabbitMQ 設定，拒絕未知 profile、缺少的設定及非 AMQP／AMQPS 的 RabbitMQ URI。
+
+若 JSON 欄位或型別配對失敗，核對具體型別及收發兩端的 serializer 選項。若兩參數呼叫未處理 metadata，確認 adapter 自行實作該 overload，並以 transport 的驗收測試核對映射。Host 設定驗證失敗時，檢查所選 profile 及其必填設定鍵。
 
 ## 可驗證行為
 

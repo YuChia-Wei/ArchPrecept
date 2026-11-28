@@ -22,7 +22,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DocumentationLinks.For("docs/diagnostics/DBA0002.md"));
 
     /// <summary>取得設定與覆蓋狀態診斷。</summary>
-    /// <value>此分析器可回報的描述項；是否啟用及有效嚴重性由本次設定決定。</value>
+    /// <value>DBA0001 為不可設定的錯誤。DBA0002 預設為資訊，嚴重性可透過 Roslyn 設定。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(InvalidConfiguration, Coverage);
 
     /// <summary>註冊編譯結束回報，不因沒有來源符號而遺漏無效設定。</summary>

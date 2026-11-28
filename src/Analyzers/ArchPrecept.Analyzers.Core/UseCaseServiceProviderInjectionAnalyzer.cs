@@ -33,7 +33,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
             RuleDescriptors.DispatchHandlerBoundary);
 
     /// <summary>
-    /// 初始化分析器並註冊具名型別及物件建立運算式的分析。
+    /// 註冊具名型別、物件建立運算式及方法呼叫操作的分析。
     /// </summary>
     /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
     public override void Initialize(AnalysisContext context)

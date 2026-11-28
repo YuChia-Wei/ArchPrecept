@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 驗證 Mapper 類別的靜態性與相依性是否維持純轉換邊界。
+/// 檢查已辨識 Mapper 的靜態宣告與禁止的型別相依性。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MapperComplianceAnalyzer : DiagnosticAnalyzer
@@ -27,7 +27,7 @@ public sealed class MapperComplianceAnalyzer : DiagnosticAnalyzer
             RuleDescriptors.MapperForbiddenDependency);
 
     /// <summary>
-    /// 初始化分析器並註冊類別宣告的語法節點分析。
+    /// 註冊 class、struct、record class 與 record struct 宣告的語法節點分析。
     /// </summary>
     /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
     public override void Initialize(AnalysisContext context)

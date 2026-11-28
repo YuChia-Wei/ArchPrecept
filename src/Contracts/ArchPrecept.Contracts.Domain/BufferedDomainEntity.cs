@@ -9,6 +9,7 @@ public abstract class BufferedDomainEntity<TId> : DomainEntity<TId>, IDomainEven
 
     /// <summary>建立已指派 identity、尚無事件的實體。</summary>
     /// <param name="id">非 null 的領域識別碼。</param>
+    /// <exception cref="ArgumentNullException"><paramref name="id"/> 為 null。</exception>
     protected BufferedDomainEntity(TId id) : base(id) { }
 
     /// <summary>建立尚未指派 identity 的實體，供重建程序指派後使用。</summary>

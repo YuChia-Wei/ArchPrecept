@@ -1,6 +1,6 @@
 # Analyzer 設定、角色與評估契約
 
-此頁說明 [0.1.0-preview.1 預覽版](../releases/0.1.0-preview.1.md)的 Analyzer 設定、角色辨識及診斷範圍。規則的設計理由及方法論支持範圍見[規則設計依據](rule-design-rationale.md)與[方法論來源](methodology-references.md)。
+此頁說明 0.1.0 的 Analyzer 設定、角色辨識及診斷範圍。[當版說明](../releases/0.1.0.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
 
 ## 目前預設與選用
 
@@ -55,7 +55,7 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 
 ## 宣告的評估範圍
 
-只有 `Expected` 指定的型別／角色要求覆蓋回報，不掃描所有普通 helper 當作缺口。DBA0002 的 properties 區分 `applicable`、`not-evaluated`、`disabled`、`not-applicable`；`applicable` 只表示角色、設定與宣告形狀符合適用條件，並不驗證規則執行，通過仍須合併該次編譯所有診斷、設定錯誤與載入狀態判讀。不得將它稱為完整架構合格。
+`Expected` 指定要逐規則回報覆蓋情形的型別與角色。DBA0002 的狀態包括 `applicable`、`not-evaluated`、`disabled` 與 `not-applicable`。另有一種成員層級的回報：已啟用的 Value Object 規則遇到無法分析的狀態，例如 `object` 成員，即使省略 `Expected`，仍會針對該成員回報 `not-evaluated`。判讀時應合併同次編譯的範圍摘要、成員回報、實際違規、設定錯誤與載入狀態。`applicable` 僅表示宣告符合適用條件。[DBA0002 的觸發條件與判讀](../diagnostics/DBA0002.md#適用範圍與觸發條件)
 
 一般規則診斷 properties 包含 Rule／DBA ID、角色、證據、信心、型別與狀態；可由 `dotnet build -p:ErrorLog=diagnostics.sarif` 擷取。Generated code 不執行規則；明確預期的 generated 型別回報 not-evaluated。未涵蓋的語法／宣告位置、找不到型別或角色不足會給理由。Analyzer 載入錯誤與 AD0001 必須由 consumer／CI 另外當成失敗。
 

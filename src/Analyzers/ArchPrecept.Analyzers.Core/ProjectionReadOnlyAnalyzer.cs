@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 驗證 Projection 類別不會呼叫 EF Core 的持久化寫入作業。
+/// 檢查讀取端 Projection 對選定持久化契約之寫入 API 的直接呼叫。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ProjectionReadOnlyAnalyzer : DiagnosticAnalyzer

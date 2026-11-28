@@ -3,11 +3,11 @@
 namespace ArchPrecept.Contracts.Application;
 
 /// <summary>
-/// 領域事件發布者
+/// 定義將領域事件分派給同一程序內 Handler 的應用程式連接埠。
 /// </summary>
 /// <remarks>
-/// Dispatch 強調「路由 / 分派」到同步或極低延遲的本地 Handler；多半走 Mediator 或類似模式，行為接近函式呼叫。
-/// 不代表 broker、Outbox、exactly-once 或資料庫交易；事件的清除、重試與失敗處理由應用及 adapter 定義。
+/// Handler 的呼叫方式由實作決定。事件的清除、重試與失敗處理由應用程式及 adapter 定義。
+/// 此契約不保證 broker 交付、Outbox、exactly-once 或資料庫交易。
 /// </remarks>
 public interface IDomainEventDispatcher
 {
