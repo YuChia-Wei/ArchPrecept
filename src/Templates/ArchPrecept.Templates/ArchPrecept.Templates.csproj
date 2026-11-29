@@ -4,26 +4,30 @@
     <IsPackable>true</IsPackable>
     <PackageType>Template</PackageType>
     <PackageTags>dotnet-new;templates;csharp;architecture</PackageTags>
-    <Description>ArchPrecept starter, domain and application items, delivery adapters, architecture tests, and use-case method snippets for the .NET SDK.</Description>
+    <Description>ArchPrecept SDK templates for repository-wide analyzer configuration, a starter project, domain and application items, delivery adapters, architecture tests, and use-case method snippets.</Description>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <EnableDefaultItems>false</EnableDefaultItems>
     <NoDefaultExcludes>true</NoDefaultExcludes>
-    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackStarterProject</TargetsForTfmSpecificContentInPackage>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackVersionedTemplates</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="content/**/*" Exclude="**/bin/**;**/obj/**;content/starter/SampleShop.csproj" Pack="true"
+    <None Include="content/**/*" Exclude="**/bin/**;**/obj/**;content/starter/SampleShop.csproj;content/repo-config/Directory.Build.props" Pack="true"
           PackagePath="content/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
-  <Target Name="PackStarterProject">
+  <Target Name="PackVersionedTemplates">
     <PropertyGroup>
       <StarterProject>$(IntermediateOutputPath)SampleShop.csproj</StarterProject>
+      <RepoProps>$(IntermediateOutputPath)repo-config/Directory.Build.props</RepoProps>
     </PropertyGroup>
     <Copy SourceFiles="content/starter/SampleShop.csproj" DestinationFiles="$(StarterProject)" />
+    <Copy SourceFiles="content/repo-config/Directory.Build.props" DestinationFiles="$(RepoProps)" />
+    <XmlPoke XmlInputPath="$(RepoProps)" Query="/Project/PropertyGroup/ArchPreceptVersion" Value="$(PackageVersion)" />
     <XmlPoke XmlInputPath="$(StarterProject)" Query="/Project/ItemGroup/PackageReference[starts-with(@Include, 'ArchPrecept.')]/@Version"
              Value="[$(PackageVersion)]" />
     <ItemGroup>
       <TfmSpecificPackageFile Include="$(StarterProject)" PackagePath="content/starter/SampleShop.csproj" />
+      <TfmSpecificPackageFile Include="$(RepoProps)" PackagePath="content/repo-config/Directory.Build.props" />
     </ItemGroup>
   </Target>
 </Project>

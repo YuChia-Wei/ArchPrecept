@@ -37,6 +37,13 @@ ArchPrecept 選擇 Aggregate Root 專用、依識別碼載入及保存的最小�
 
 [APDDD1013](../diagnostics/APDDD1013.md)保護讀取 Port，不得呼叫所辨識持久化契約宣告的寫入 API，含真正 override 與介面實作；無關同名方法不能單憑繼承型別就成為該 API。本文的 `projection` 是讀取端 Port／Service；消費事件並更新自己 Read Store 的 Projector 是不同責任。[Event Sourcing 平台模式](methodology-references.md#s8)支持後者可以更新物化檢視。使用同一個英文詞不能把兩種角色合併，也不能把合法 Projector 的寫入套成全面禁令。目前沒有 store ownership 模型，不因 Projector 沒有 APDDD1013 就宣稱它只寫自己的 Read Store，或沒有 command-store／對外副作用。
 
+<a id="outbound-adapter"></a>
+## Outbound Adapter 的持久化與封裝邊界
+
+[Clean Architecture](methodology-references.md#s2)與 [Hexagonal Architecture](methodology-references.md#s3)支持 Application 透過 Port 使用外部能力，由 Adapter 管理具體技術。針對 Repository 與事件分派、發布、Outbox Port 的具體實作，[APDDD1020](../diagnostics/APDDD1020.md)限制 Adapter 的公開欄位、屬性及非 Port 一般方法直接暴露已辨識的 ORM 型別；建構式仍可接收這些相依供 Composition Root 組裝。這讓呼叫端可沿 Port 互動，必要資料轉由 Adapter 轉換。代價是增加映射程式或額外的中立資料表示。
+
+[APDDD1021](../diagnostics/APDDD1021.md)另採用可對外公開的具體 Adapter 為 `sealed` 或縮小可見性的慣例。組件內封裝可透過公開註冊方法提供組裝入口；跨組件的具體型別若需保持公開，可禁止繼承。此取捨可能影響依賴子類別的代理機制、繼承式測試及組裝方式，因此由採用者明選 `framework` 或個別規則。兩項檢查均以宣告角色與型別形狀為證據，應另驗證 DI 註冊、資料庫交易、Outbox 寫入原子性及訊息遞送行為。
+
 <a id="application"></a>
 ## 應用流程、入口與組裝
 
@@ -60,6 +67,15 @@ Controller 處理 HTTP 輸入、呼叫應用邊界及轉換結果。[APDDD1005](
 只有明確選定的純查詢入口，可以直接使用窄 Query Repository／Service；此例外允許但不鼓勵。當版 `PureQuery` 以精確 controller type＋assembly＋enabled 明選整個 Controller，不是 action／endpoint method selector，也不自動繼承至 derived Controller。相依仍須通過共用 query-only 實際 Port 視圖；同時暴露 Aggregate／寫入能力的混合介面或 concrete Adapter 不因具有 query 角色放行。明選只記錄採用決定，靜態可見方法集合也不證明無副作用；是否為純查詢仍須驗證實際行為。
 
 [APDDD1004](../diagnostics/APDDD1004.md)則選擇 ASP.NET Core Controller 使用真正 `ApiControllerAttribute` 的 API 行為，依據是 [Microsoft API 文件](methodology-references.md#s9)。當版核對精確 framework symbol 的直接、繼承與 assembly 層級屬性，不再接受無關同名 Attribute。此平台採用慣例與應用分層理由不同；現有 controller 角色仍可能涵蓋一般 MVC，不宣稱已縮限為 API-only，也不涵蓋 Minimal API 的完整入口判定。Attribute 存在並不驗證路由、模型驗證組態及實際 HTTP 執行結果。
+
+<a id="delivery"></a>
+## gRPC 與背景交付入口的責任
+
+gRPC 服務管理傳輸資料、取消訊號與回應，背景服務管理觸發時機與停止訊號，兩者都透過同一應用邊界執行業務流程。依照 Clean Architecture 的相依方向及 Hexagonal Architecture 的入口分工，Use Case 擁有流程編排，持久化由下游 Port 與 Adapter 負責。維持共同邊界需要額外的資料轉換與依賴組裝，也讓其他宿主及測試能共用同一流程。 [Clean Architecture](methodology-references.md#s2) · [Hexagonal Architecture](methodology-references.md#s3)
+
+選用 `delivery` 時，APDDD1022 限制入口使用已辨識的 DbContext 與持久化寫入 API，APDDD1023 限制直接建立 Handler／Use Case，APDDD1024 限制繞過 Use Case 的建構式相依。三項規則共用 HTTP 的邊界判定，`PureQuery` 由 HTTP Controller 的規則處理。語意檢查以入口宣告與直接使用為範圍，路由與註冊、交易結果、服務生命週期、重試和背景排程仍需執行期證據。 [APDDD1022](../diagnostics/APDDD1022.md) · [APDDD1023](../diagnostics/APDDD1023.md) · [APDDD1024](../diagnostics/APDDD1024.md)
+
+gRPC 服務透過基底上的 `BindServiceMethodAttribute` 辨識，背景服務透過 `BackgroundService` 繼承辨識。可用明確角色映射納入自有入口。APDDD1015／APDDD1016 也檢查其各自範圍內 `Grpc.Core.Api` 組件的 `Grpc.Core` 型別，例如 `ServerCallContext`。入口應抽取 Use Case 需要的資料與取消參數，讓內層維持傳輸中立。 [gRPC 繫結屬性](https://github.com/grpc/grpc-dotnet/blob/master/src/Grpc.Core.Api/BindServiceMethodAttribute.cs) · [Microsoft BackgroundService 文件](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.backgroundservice)
 
 <a id="mapper"></a>
 ## 純物件 Mapper 與資料完整性
@@ -86,7 +102,7 @@ ArchPrecept 的 `mapper` 指資料表示之間的純物件轉換：不持有執�
 <a id="evidence"></a>
 ## 設定、覆蓋與結論的證據責任
 
-[APDDD0001](../diagnostics/APDDD0001.md)回報無效或有歧義的設定，避免設定讀取失敗後被當成合規。[APDDD0002](../diagnostics/APDDD0002.md)區分適用、停用、不適用及未評估，使角色辨識或靜態分析的界線可追查。兩項診斷共同說明本產品在什麼條件下能提供有效的分析結果。
+[APDDD0001](../diagnostics/APDDD0001.md)回報無效或有歧義的設定，避免設定讀取失敗後被當成合規。[APDDD0002](../diagnostics/APDDD0002.md)說明編譯組件的設定狀態及角色辨識結果，並在指定型別上區分適用、停用、不適用及未評估。即使外圍組件沒有命中角色，也可確認 Analyzer 在該次編譯中處理了其設定。
 
 代價是設定錯誤會阻擋有效評估，而需要完整證據的團隊必須安排適當的輸出留存。磁碟上有設定檔不代表編譯器收到 AdditionalFiles；零 Diagnostic、`applicable` 或建置成功也不表示全部規則已執行並通過。判讀應合併實際編譯輸入、Analyzer 載入、違規、suppression、未評估路徑及所需執行期證據。局部 suppression 表示縮小檢查，不表示原規則已修復。
 

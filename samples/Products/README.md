@@ -2,14 +2,14 @@
 
 建立及讀取產品的一個小流程。HTTP Controller 將 request 轉為 Input，UseCase 建立 Product 並呼叫 Repository port；Domain 要求名稱不可空白、價格不可為負。`ProductPrice` 是不可變 VO。`InMemoryProductRepository` 只提供程序內儲存，重啟會遺失資料，沒有交易、持久化、跨程序一致性、Outbox 或 broker 保證。
 
-API 透過 NuGet 精確引用 Contracts.Application 與 Analyzers.Core，並取得 Application 的 Domain 傳遞相依。預設版號為 `0.1.0`，`ArchPreceptVersion` 可指定另一版。測試專案以 ProjectReference 引用範例 API。
+API 透過 NuGet 精確引用 Contracts.Application 與 Analyzers.Core，並取得 Application 的 Domain 傳遞相依。預設版號為 `0.1.0-preview.2`，`ArchPreceptVersion` 可指定另一版。測試專案以 ProjectReference 引用範例 API。
 
 ## 還原與執行
 
-將整個 `samples/Products` 複製到 checkout 外的練習目錄。進入複本的根目錄，準備 .NET SDK 8 或 10，並依安裝指南建立 `NuGet.Config`。可使用同版的本機成品，或確認 `0.1.0` 已可從選定的公開 feed 還原。NuGet.org 仍提供 xUnit 等外部相依。[選擇還原來源與認證](../../docs/getting-started.md#選擇還原來源) · [0.1.0 套件來源](../../docs/releases/0.1.0.md#取得套件) · [0.1.0-preview.1 範例與命令](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/samples/Products/README.md)
+將整個 `samples/Products` 複製到 checkout 外的練習目錄。進入複本的根目錄，準備 .NET SDK 8 或 10，並依安裝指南建立 `NuGet.Config`。可使用同版的本機成品，或確認 `0.1.0-preview.2` 已可從選定的公開 feed 還原。NuGet.org 仍提供 xUnit 等外部相依。[選擇還原來源與認證](../../docs/getting-started.md#選擇還原來源) · [0.1.0-preview.2 套件來源](../../docs/releases/0.1.0-preview.2.md#取得套件) · [0.1.0-preview.1 範例與命令](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/samples/Products/README.md)
 
 ```powershell
-$version = '0.1.0'
+$version = '0.1.0-preview.2'
 $tfm = 'net8.0'
 dotnet restore Tests/Products.Tests.csproj "-p:ArchPreceptVersion=$version" "-p:SampleTargetFramework=$tfm" --configfile NuGet.Config
 dotnet test Tests/Products.Tests.csproj "-p:ArchPreceptVersion=$version" "-p:SampleTargetFramework=$tfm" --no-restore

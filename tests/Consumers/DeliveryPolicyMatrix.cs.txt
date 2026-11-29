@@ -1,0 +1,10 @@
+public sealed class PolicyMatrixWorker
+{
+    public PolicyMatrixWorker(IMessageBus bus) { }
+
+    public void Run(DbContext store)
+    {
+        store.SaveChanges();
+        _ = new SomeHandler();
+    }
+}

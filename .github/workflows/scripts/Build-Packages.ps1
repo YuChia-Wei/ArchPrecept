@@ -29,6 +29,8 @@ try {
     if (Compare-Object @($ids) $releaseIds -CaseSensitive) { throw 'The release inventory must include each tested package ID exactly once.' }
     $packages = @(Get-ChildItem $OutputDirectory -Filter *.nupkg)
     if ($packages.Count -ne $ids.Count) { throw "Expected exactly $($ids.Count) packages; use a fresh output directory." }
+    $manualSampleSources = @('samples/EventSourcing/Program.cs', 'samples/Messaging/Messages.cs', 'samples/Messaging/Publisher.cs',
+        'samples/Messaging/Host/Program.cs', 'samples/Messaging/Host/MessagingTransportOptions.cs')
     foreach ($id in $ids) {
         $file = Join-Path $OutputDirectory "$id.$version.nupkg"
         $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $file))
@@ -39,13 +41,18 @@ try {
                 if (!($entries -match '^content/.*/\.template\.config/template\.json$') -or ($entries -match '^(lib|analyzers)/')) {
                     throw "Invalid template package layout: $id"
                 }
+                $propsReader = [IO.StreamReader]::new($zip.GetEntry('content/repo-config/Directory.Build.props').Open())
+                try { [xml]$repoProps = $propsReader.ReadToEnd() } finally { $propsReader.Dispose() }
+                if ($version -cnotin @($repoProps.Project.PropertyGroup.ArchPreceptVersion)) {
+                    throw "Repository template must reference the packaged Analyzer version $version."
+                }
             } else {
                 $expectedDll = if ($id -eq 'ArchPrecept.Analyzers.Core') { "analyzers/dotnet/cs/$id.dll" } else { "lib/net8.0/$id.dll" }
                 if ($expectedDll -notin $entries) { throw "Invalid package layout: $id" }
                 $documents += [IO.Path]::ChangeExtension($expectedDll, '.xml')
             }
-            foreach ($document in $documents) {
-                if ($zip.GetEntry($document).Length -le 0) { throw "Missing or empty package document: $id / $document" }
+            foreach ($document in ($documents + $manualSampleSources)) {
+                if ($zip.GetEntry($document).Length -le 0) { throw "Missing or empty package file: $id / $document" }
             }
             $catalogReader = [IO.StreamReader]::new($zip.GetEntry('rules/catalog.xml').Open())
             try { [xml]$catalog = $catalogReader.ReadToEnd() } finally { $catalogReader.Dispose() }

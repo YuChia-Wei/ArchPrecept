@@ -1,27 +1,27 @@
-# 建立 starter 與新增 Domain、Application 程式碼
+# 建立 starter、集中掛載 Analyzer 與新增程式碼
 
-`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.1.0**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。從公開來源安裝前，請確認來源有該版套件。可從取得的本機候選 `.nupkg` 試裝。GitHub Packages 需要具讀取權的憑證。[0.1.0 套件來源](releases/0.1.0.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/templates.md)
+`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.1.0-preview.2**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。從公開來源安裝前，請確認來源有該版套件。可從取得的本機候選 `.nupkg` 試裝。GitHub Packages 需要具讀取權的憑證。[0.1.0-preview.2 套件來源](releases/0.1.0-preview.2.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/templates.md)
 
 ## 安裝範本
 
-`ap-starter` 會產生專案，其他 item 範本可加入既有專案。範本套件本身是 SDK 內容套件。產生的 starter 以精確版號引用同版 Analyzer，選用 reference 模式時也會引用同版 Domain。請在練習目錄放入已選定來源的 `NuGet.Config`，先安裝範本，之後在該目錄下產生及還原 starter。
+`ap-starter` 會產生專案，`ap-repo-config` 生成多專案共用設定，其他 item 範本可加入既有專案。產生的 starter 以精確版號引用同版 Analyzer，選用 reference 模式時也會引用同版 Domain。請在練習目錄放入已選定來源的 `NuGet.Config`，先安裝範本，之後在該目錄下生成及還原。
 
 若已選定的 feed 有此版，SDK 8 使用雙冒號語法。
 
 ```sh
-dotnet new install ArchPrecept.Templates::0.1.0
+dotnet new install ArchPrecept.Templates::0.1.0-preview.2
 ```
 
 SDK 10 使用下列語法。
 
 ```sh
-dotnet new install ArchPrecept.Templates@0.1.0
+dotnet new install ArchPrecept.Templates@0.1.0-preview.2
 ```
 
 本機試裝時，從已取得的成品直接安裝。請替換成實際路徑，並在 `NuGet.Config` 指向同一次建置的套件目錄，以供 starter 還原。
 
 ```sh
-dotnet new install "./packages/ArchPrecept.Templates.0.1.0.nupkg"
+dotnet new install "./packages/ArchPrecept.Templates.0.1.0-preview.2.nupkg"
 ```
 
 安裝後確認 SDK 可找到範本，並查看參數。
@@ -29,10 +29,46 @@ dotnet new install "./packages/ArchPrecept.Templates.0.1.0.nupkg"
 ```sh
 dotnet new list ap-
 dotnet new ap-starter --help
+dotnet new ap-repo-config --help
 dotnet new ap-vo --help
 ```
 
-若 SDK 已安裝其他版本，先以 `dotnet new uninstall ArchPrecept.Templates` 移除，再安裝所選版本。starter 原始檔中的套件版號是佔位符，封裝時才將精確版號寫入套件內的 `SampleShop.csproj`。若產出的 csproj 仍含 `ARCHPRECEPT_PACKAGE_VERSION`，移除直接從原始目錄安裝的範本，改用正確的 `.nupkg`，再生成至空目錄。若生成成功卻找不到 Analyzer／Domain 的精確版號，檢查 starter 繼承的 `NuGet.Config` 是否指向同版成品。
+若 SDK 已安裝其他版本，先以 `dotnet new uninstall ArchPrecept.Templates` 移除，再安裝所選版本。封裝時會將精確套件版號寫入 starter 的 `SampleShop.csproj` 與 `ap-repo-config` 的 `Directory.Build.props`。產出的檔案若仍含 `ARCHPRECEPT_PACKAGE_VERSION`，請移除直接從原始目錄安裝的範本，改用正確的 `.nupkg` 並生成至空目錄。若還原找不到精確版號，檢查練習目錄的 `NuGet.Config` 是否指向同版成品。
+
+## 產生儲存庫共用設定
+
+`ap-repo-config` 從 **0.1.0-preview.2** 提供。選擇所有受檢查專案的共同目錄，在該目錄執行下列命令，或以 `-o src` 指定只在 `src/` 子樹掛載。先以 `--dry-run` 列出將寫入的檔案。
+
+```sh
+dotnet new ap-repo-config --help
+dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-conventions false --dry-run
+dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-conventions false
+```
+
+| 項目 | 預設與用途 |
+|---|---|
+| `--profiles` | `core`。傳入逗號分隔的 Profile，例如上例同時啟用外圍檢查。可選值及規則見 [Analyzer 設定](product/analyzer-policy.md)。 |
+| `--naming-conventions` | `false`。允許 `true` 或 `false`，適用於辨識角色的名稱推測。 |
+| `Directory.Build.props` | 以同版 `ArchPreceptVersion` 與 `PrivateAssets="all"` 掛載 Analyzer，將 CS8032／CS9057／AD0001 視為錯誤，載入共用 XML 和存在的專案 XML。 |
+| `archprecept.repository.xml` | 寫入選定的 Profile 與命名慣例，套用到匯入共用 props 的專案。分層與專案特有角色放在各自的 `archprecept.project.xml`。 |
+
+不用 XML 時，Analyzer 自身預設 `legacy` 並開啟命名慣例。使用範本後，其生成的 repository XML 以選定參數為準。`ap-repo-config` 的 props 預設啟用 `.csproj`，排除名稱以 `.Tests` 或 `.Analyzers` 結尾的專案。依 repository 命名方式修改 `ArchPreceptEnabled` 的 `Condition` 後，再核對應受檢查的專案。[四層方案、編譯及 SARIF 範例](getting-started.md#多專案方案的集中掛載)
+
+### 合併現有組建與設定
+
+目標已有同名檔案時，範本預設拒絕覆寫。先在另一個空目錄生成，保留現有 props、套件版本管理與 XML，逐項併入這次採用所需的內容。
+
+```sh
+dotnet new ap-repo-config -o ./repo-config-example
+```
+
+1. 將生成的屬性與項目合併到現有 `<Project>`。保留自訂 import 與 `WarningsAsErrors`，並調整專案排除規則。每個受檢專案只保留一個 Analyzer `PackageReference` 與各一份共用、專案 AdditionalFile。若 `.csproj` 已經加入同一份套件或設定，確認集中匯入生效後移除重複項目。
+2. 將選定的 Profile 與其他共享規則合併到現有 `archprecept.repository.xml`，保留單一 `<ArchPrecept>` 根元素。將 `layer`、只在特定組件能解析的角色 mapping 及其 `Expected` 放在該專案 XML 內。依設定鍵合併已有項目，避免同檔重複宣告。[設定合併與優先序](product/analyzer-policy.md#設定合併)
+3. 若子目錄已有自己的 `Directory.Build.props`，MSBuild 從每個專案向上找到最近的檔案後就停止。讓需要共同掛載的子層 props 顯式匯入上一層，保留各自的本機屬性。例如 `src/Directory.Build.props` 可加入 `<Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />` 匯入根目錄設定。依實際層級調整路徑，讓任何受檢專案只匯入一次共享設定。[MSBuild 階層式 props 說明](https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory#use-case-multi-level-merging)
+4. 使用 NuGet Central Package Management 時，將 `[0.1.0-preview.2]` 放進有效的 `Directory.Packages.props`，並從生成的 `PackageReference` 移除 `Version`，保留 `PrivateAssets="all"`。若各子樹有自己的 `Directory.Packages.props`，核對它匯入的上層及有效版本。[CPM XML 範例](package-usage.md#多專案共用安裝) · [NuGet 中央版本管理](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)
+
+合併後可用 `dotnet msbuild path/to/Project.csproj '-getItem:PackageReference,AdditionalFiles'` 查看實際項目，再執行 restore 與 build。檢查每個受檢專案的有效設定與 APDDD0002。[MSBuild 項目查詢](https://learn.microsoft.com/en-us/visualstudio/msbuild/evaluate-items-and-properties) · [組件紀錄判讀](diagnostics/APDDD0002.md)
+
 
 ## 參考契約
 

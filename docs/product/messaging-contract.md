@@ -1,6 +1,6 @@
 # CT-004：Messaging 責任、相依與使用
 
-本文件定義 ArchPrecept 0.1.0 的訊息契約與 Application 發布 port。分開訊息資料、應用需求及傳輸機制後，接收端可獨立使用資料契約，Application 可透過 port 發布。[規則設計依據](rule-design-rationale.md) · [本版套件來源](../releases/0.1.0.md#取得套件)
+本文件定義 ArchPrecept 0.1.0-preview.2 的訊息契約與 Application 發布 port。分開訊息資料、應用需求及傳輸機制後，接收端可獨立使用資料契約，Application 可透過 port 發布。[規則設計依據](rule-design-rationale.md) · [本版套件來源](../releases/0.1.0-preview.2.md#取得套件)
 
 ## 套件與型別歸屬
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | `ArchPrecept.Contracts.Messaging` | `IIntegrationEvent`、`IRequestContract` | 生產端與消費端共用的訊息契約 |
 | `ArchPrecept.Contracts.Application.Messaging` | `IIntegrationEventPublisher`、`IntegrationMessageDelivery` | Application 向外發布訊息的 port 與其傳遞參數 |
-| `samples/Messaging/Host`，不發布 | `MessagingTransportOptions`、`MessagingTransportProfile` | 由實際 host／adapter 擁有的組態讀取與傳輸選擇範例 |
+| `samples/Messaging/Host` 隨包原始碼 | `MessagingTransportOptions`、`MessagingTransportProfile` | 由實際 host／adapter 擁有的組態讀取與傳輸選擇範例 |
 
 套件相依只有 `Contracts.Application.Messaging → Contracts.Messaging`。
 前者不因命名階層而依賴 `Contracts.Application`；訊息接收端也不需要安裝發布 port。
@@ -59,7 +59,7 @@ Central Package Management、NuGet source mapping、lock file 與容器還原設
 
 ### 執行訊息與發布範例
 
-每一列使用獨立的 Console 專案。請在 checkout 外的空目錄操作，放入 [NuGet.Config](../getting-started.md#選擇還原來源)。下例用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
+從同版 `.nupkg` 解壓縮後，可在 `samples/Messaging/` 取得下列原始碼。每一列使用獨立的 Console 專案，請在與來源檔分開的空目錄操作，放入 [NuGet.Config](../getting-started.md#選擇還原來源)。下例用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
 
 ```sh
 dotnet new console --framework net8.0 --no-restore
@@ -69,8 +69,8 @@ dotnet new console --framework net8.0 --no-restore
 
 | 練習 | 來源 | 直接套件參考 |
 |---|---|---|
-| 訊息 JSON 往返 | [Messages.cs](../../samples/Messaging/Messages.cs) | `<PackageReference Include="ArchPrecept.Contracts.Messaging" Version="[0.1.0]" />` |
-| 發布 port 與失敗傳遞 | [Publisher.cs](../../samples/Messaging/Publisher.cs) | `<PackageReference Include="ArchPrecept.Contracts.Application.Messaging" Version="[0.1.0]" />` |
+| 訊息 JSON 往返 | [Messages.cs](../../samples/Messaging/Messages.cs) | `<PackageReference Include="ArchPrecept.Contracts.Messaging" Version="[0.1.0-preview.2]" />` |
+| 發布 port 與失敗傳遞 | [Publisher.cs](../../samples/Messaging/Publisher.cs) | `<PackageReference Include="ArchPrecept.Contracts.Application.Messaging" Version="[0.1.0-preview.2]" />` |
 | Host 設定 | [Host/Program.cs](../../samples/Messaging/Host/Program.cs) 與額外的 [MessagingTransportOptions.cs](../../samples/Messaging/Host/MessagingTransportOptions.cs) | `<PackageReference Include="Microsoft.Extensions.Configuration" Version="[8.0.0]" />` |
 
 ```sh

@@ -107,14 +107,27 @@ internal sealed class RoleClassifier
     internal bool AllowsPureQuery(INamedTypeSymbol controller) =>
         Configuration.Errors.Count == 0 && pureQueryControllers.Contains(controller);
 
-    /// <summary>依明確 mapping、內建契約、繼承與可選慣例的順序分類。</summary>
-    private RoleMatch Classify(ITypeSymbol type, string role)
+    /// <summary>為組件摘要列出角色，共用型別鏈且不快取整個組件的未命中組合。</summary>
+    internal IEnumerable<string> MatchedRoles(INamedTypeSymbol type)
     {
         var chain = TypeClosure(type).ToArray();
+        foreach (var role in AnalyzerConfiguration.Roles)
+            if (Classify(type, role, chain).Matched)
+                yield return role;
+    }
+
+    /// <summary>依明確 mapping、內建契約、繼承與可選慣例的順序分類。</summary>
+    private RoleMatch Classify(ITypeSymbol type, string role) => Classify(type, role, TypeClosure(type).ToArray());
+
+    /// <summary>沿已展開的型別階層查找角色證據，供個別查詢和組件摘要共用。</summary>
+    private RoleMatch Classify(ITypeSymbol type, string role, ITypeSymbol[] chain)
+    {
         if (role == "transport" && chain.Any(candidate =>
                 (InNamespace(candidate, "Microsoft.AspNetCore") && candidate.ContainingAssembly?.Identity.Name.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal) == true)
                 || (InNamespace(candidate, "Wolverine") && candidate.ContainingAssembly?.Identity.Name == "Wolverine")
-                || (InNamespace(candidate, "MediatR") && candidate.ContainingAssembly?.Identity.Name == "MediatR")))
+                || (InNamespace(candidate, "MediatR") && candidate.ContainingAssembly?.Identity.Name == "MediatR")
+                || (InNamespace(candidate, "Grpc.Core") && candidate.ContainingAssembly?.Identity.Name == "Grpc.Core.Api"
+                    && !SymbolEqualityComparer.Default.Equals(candidate.ContainingAssembly, compilation.Assembly))))
             return new RoleMatch(role, "built-in-contract", "high", "platform assembly/namespace");
         if (configured.TryGetValue(role, out var contract))
         {
@@ -127,23 +140,38 @@ internal sealed class RoleClassifier
             if (match is not null)
                 return new RoleMatch(role, SameDefinition(type, match) ? "built-in-contract" : "inherited-contract", "high", match.ToDisplayString());
         }
+        if (role == "grpc-service")
+        {
+            var match = chain.FirstOrDefault(candidate => candidate.TypeKind == TypeKind.Class && !SameDefinition(candidate, type)
+                && candidate.GetAttributes().Any(attribute => attribute.AttributeClass is { Name: "BindServiceMethodAttribute" } attributeType
+                    && KnownSymbols.IsPlatform(attributeType, compilation, "Grpc.Core.BindServiceMethodAttribute", "Grpc.Core.Api")));
+            if (match is not null) return new RoleMatch(role, "inherited-contract", "high", match.ToDisplayString());
+        }
+        if (role == "background-service")
+        {
+            var match = chain.FirstOrDefault(candidate => candidate.Name == "BackgroundService"
+                && KnownSymbols.IsPlatform(candidate, compilation, "Microsoft.Extensions.Hosting.BackgroundService",
+                    "Microsoft.Extensions.Hosting.Abstractions"));
+            if (match is not null)
+                return new RoleMatch(role, SameDefinition(type, match) ? "built-in-contract" : "inherited-contract", "high", match.ToDisplayString());
+        }
         // Repository is the union of its precise subroles; it has no required runtime marker.
         if (role == "repository")
         {
             foreach (var subrole in new[] { "aggregate-repository", "compatibility-repository", "query-repository", "generic-repository" })
             {
-                var match = Classify(type, subrole);
+                var match = Classify(type, subrole, chain);
                 if (match.Matched) return new RoleMatch(role, match.Evidence, match.Confidence, match.Contract);
             }
         }
         if (role == "entity")
         {
-            var aggregate = Classify(type, "aggregate");
+            var aggregate = Classify(type, "aggregate", chain);
             if (aggregate.Matched) return new RoleMatch(role, aggregate.Evidence, aggregate.Confidence, aggregate.Contract);
         }
         if (role == "handler")
         {
-            var dispatch = Classify(type, "dispatch-handler");
+            var dispatch = Classify(type, "dispatch-handler", chain);
             if (dispatch.Matched) return new RoleMatch(role, dispatch.Evidence, dispatch.Confidence, dispatch.Contract);
         }
         if (Configuration.Conventions.TryGetValue(role, out var convention))

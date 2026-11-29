@@ -1,6 +1,6 @@
 # CT-005：Event Sourcing 核心契約與套件邊界
 
-本文件定義 ArchPrecept 0.1.0 的記憶體內事件生命週期及公開 API。[本版套件來源](../releases/0.1.0.md#取得套件) · [事件重播與副作用隔離的規則設計理由](rule-design-rationale.md)
+本文件定義 ArchPrecept 0.1.0-preview.2 的記憶體內事件生命週期及公開 API。[本版套件來源](../releases/0.1.0-preview.2.md#取得套件) · [事件重播與副作用隔離的規則設計理由](rule-design-rationale.md)
 
 ## 責任與相依
 
@@ -91,7 +91,7 @@ APDDD1009 辨識提供 When 的 ES 參考基底或精確映射的自有根。單
 
 ### 執行 Basket 範例
 
-在 checkout 外的空目錄建立 Console 專案，並放入 [NuGet.Config](../getting-started.md#選擇還原來源)。下例使用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
+從同版 `.nupkg` 解壓縮後，可在 `samples/EventSourcing/Program.cs` 取得 Basket 原始碼。在與來源檔分開的空目錄建立 Console 專案，並放入 [NuGet.Config](../getting-started.md#選擇還原來源)。下例使用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
 
 ```sh
 dotnet new console --framework net8.0 --no-restore
@@ -100,7 +100,7 @@ dotnet new console --framework net8.0 --no-restore
 把下列參考放入 csproj 的 `<ItemGroup>`，再用 [Basket 的 Program.cs](../../samples/EventSourcing/Program.cs) 取代產生的 `Program.cs`。Domain 由套件相依引入，此練習可單獨使用契約。
 
 ```xml
-<PackageReference Include="ArchPrecept.Contracts.Domain.EventSourcing" Version="[0.1.0]" />
+<PackageReference Include="ArchPrecept.Contracts.Domain.EventSourcing" Version="[0.1.0-preview.2]" />
 ```
 
 ```sh

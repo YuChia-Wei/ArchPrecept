@@ -8,10 +8,10 @@
 - [唯一 Rule Catalog](../../../rules/catalog.xml)
 - [Products Web API 套件 sample](../../../samples/Products/README.md)
 
-APDDD1001–APDDD1017 採 legacy 預設。啟用 ddd Profile 後，APDDD1018／APDDD1019 預設回報 Warning。APDDD0001 表示無效設定，APDDD0002 提供明確宣告範圍與部分未評估狀態。每項規則的實際 Profile／角色／severity 由 Catalog 提供，Descriptor 直接讀取同一份資料。
+APDDD1001–APDDD1017 採 legacy 預設。選用 ddd 時，APDDD1018／APDDD1019 檢查 Value Object。adapters 與 framework 分別啟用 APDDD1020／APDDD1021，檢查 Outbound Adapter。delivery 啟用 APDDD1022–APDDD1024，檢查 gRPC／背景服務入口。APDDD0001 表示無效設定，APDDD0002 提供組件角色摘要和型別評估範圍。每項規則的 Profile、角色及 severity 由 Catalog 提供。
 
 ```xml
-<PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />
+<PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0-preview.2]" PrivateAssets="all" />
 ```
 
 需要精確自有契約時，用 AdditionalFiles 的 repository／project XML 設定完整 metadata 與 assembly；不需要安裝產品 Contracts。命名慣例仍可選用，但診斷會標示低信心。規則沒有聲稱覆蓋未辨識的全部型別；用 Expected 取得特定範圍的狀態。
@@ -22,4 +22,4 @@ APDDD1001–APDDD1017 採 legacy 預設。啟用 ddd Profile 後，APDDD1018／A
 dotnet test tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ArchPrecept.Analyzers.Core.Tests.csproj
 ```
 
-此套件直接由編譯器載入，使用開發環境提供的 Roslyn。請將套件來源設為本機封裝目錄或已提供所選版本的 registry。[0.1.0 安裝與版本說明](../../../docs/releases/0.1.0.md) · [已發布的預覽版](../../../docs/releases/0.1.0-preview.1.md)
+此套件直接由編譯器載入，使用開發環境提供的 Roslyn。請將套件來源設為本機封裝目錄或已提供所選版本的 registry。[0.1.0-preview.2 安裝與版本說明](../../../docs/releases/0.1.0-preview.2.md) · [已發布的預覽版](../../../docs/releases/0.1.0-preview.1.md)

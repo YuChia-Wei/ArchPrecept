@@ -23,4 +23,9 @@ internal static class RuleDescriptors
     internal static readonly DiagnosticDescriptor DispatchHandlerBoundary = RuleCatalog.Descriptor("APDDD1017");
     internal static readonly DiagnosticDescriptor ValueObjectMutableState = RuleCatalog.Descriptor("APDDD1018");
     internal static readonly DiagnosticDescriptor ValueObjectEntityReference = RuleCatalog.Descriptor("APDDD1019");
+    internal static readonly DiagnosticDescriptor AdapterPersistenceExposure = RuleCatalog.Descriptor("APDDD1020");
+    internal static readonly DiagnosticDescriptor AdapterEncapsulation = RuleCatalog.Descriptor("APDDD1021");
+    internal static readonly DiagnosticDescriptor DeliveryPersistenceAccess = RuleCatalog.Descriptor("APDDD1022");
+    internal static readonly DiagnosticDescriptor DeliveryDirectConstruction = RuleCatalog.Descriptor("APDDD1023");
+    internal static readonly DiagnosticDescriptor DeliveryForbiddenDependency = RuleCatalog.Descriptor("APDDD1024");
 }

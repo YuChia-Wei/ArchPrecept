@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <ArchPreceptVersion>ARCHPRECEPT_PACKAGE_VERSION</ArchPreceptVersion>
+    <!-- Adjust these suffixes to select the product projects in this repository. -->
+    <ArchPreceptEnabled Condition="'$(MSBuildProjectExtension)' == '.csproj' and !$(MSBuildProjectName.EndsWith('.Tests')) and !$(MSBuildProjectName.EndsWith('.Analyzers'))">true</ArchPreceptEnabled>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(ArchPreceptEnabled)' == 'true'">
+    <WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ArchPreceptEnabled)' == 'true'">
+    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[$(ArchPreceptVersion)]" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)archprecept.repository.xml" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/archprecept.project.xml" Condition="Exists('$(MSBuildProjectDirectory)/archprecept.project.xml')" />
+  </ItemGroup>
+</Project>

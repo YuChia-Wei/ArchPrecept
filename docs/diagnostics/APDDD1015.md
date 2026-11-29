@@ -34,6 +34,8 @@ canonical_path: docs/diagnostics/APDDD1015.md
 
 角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
 
+gRPC 傳輸型別按 `Grpc.Core.Api` 編譯參考與 `Grpc.Core` 命名空間辨識，例如 `ServerCallContext`。gRPC 服務應將傳輸資料轉為應用 Input／Output，在交付邊界傳遞取消參數。 [非 HTTP 交付入口](../product/rule-design-rationale.md#delivery)
+
 ## 違規範例
 
 ```csharp
@@ -91,7 +93,7 @@ public sealed class PlaceOrderUseCase : IPlaceOrderUseCase
 1. 將 Use Case 的操作統一為唯一的 `ExecuteAsync`，移除或搬遷 `Handle`／
    `HandleAsync` 入口點。
 2. 將最後一個參數改為非選擇性的 `CancellationToken`；不要提供 `= default`。
-3. 將多個業務輸入封裝為單一 `*Input` 型別，並將 HTTP、Broker 或 CQRS
+3. 將多個業務輸入封裝為單一 `*Input` 型別，並將 HTTP、gRPC、Broker 或 CQRS
    Command／Query 訊息轉換留在傳輸／Handler 邊界。
 4. 回傳 `Task` 或 `Task<TOutput>`；由 Controller 或 Handler 把 Use Case 輸出轉為
    `IActionResult`、訊息確認或框架 Envelope。

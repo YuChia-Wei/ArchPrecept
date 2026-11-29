@@ -19,9 +19,9 @@ canonical_path: docs/diagnostics/README.md
 
 Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`DDD` 是 Domain-Driven Design，代表這套分析器支援 DDD 的產品方向。個別規則的設計可依據 DDD、Clean Architecture、ASP.NET Core 平台慣例或 ArchPrecept 的產品政策。[方法論與平台來源](../product/methodology-references.md)
 
-建置訊息、IDE、`.editorconfig`、XML 的 `<Rule id>` 與 suppression 都使用完整的 Roslyn 診斷 ID，例如 `APDDD1001`。同一條產品規則在 Catalog 裡有架構規則 ID，例如 `AP-REPOSITORY-001`。`APDDD0001` 與 `APDDD0002` 分別回報設定及評估範圍，`APDDD1001` 到 `APDDD1019` 對應 Catalog 的 19 條產品規則。
+建置訊息、IDE、`.editorconfig`、XML 的 `<Rule id>` 與 suppression 都使用完整的 Roslyn 診斷 ID，例如 `APDDD1001`。同一條產品規則在 Catalog 裡有架構規則 ID，例如 `AP-REPOSITORY-001`。`APDDD0001` 與 `APDDD0002` 分別回報設定及評估範圍，`APDDD1001` 到 `APDDD1024` 對應 Catalog 的 24 條產品規則。
 
-早期預覽版的 `DBA` 前綴源自 Dotnet Backend Analyzers。升級至 `0.1.0` 時，新 ID 沿用原來的四位數字，例如 `DBA1001` 對應 `APDDD1001`。若仍使用 `0.1.0-preview.1`，請查該版固定手冊。[原始 Dotnet Backend Analyzers](https://github.com/YuChia-Wei/ai-collaboration-framework/blob/v0.0.2/tools/DotnetBackendAnalyzers/README.md#L1-L9) · [升級診斷設定與報告](../package-usage.md#從預覽版升級-diagnostic-id) · [0.1.0-preview.1 診斷手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/diagnostics/README.md)
+早期預覽版的 `DBA` 前綴源自 Dotnet Backend Analyzers。升級至 `0.1.0-preview.2` 時，新 ID 沿用原來的四位數字，例如 `DBA1001` 對應 `APDDD1001`。若仍使用 `0.1.0-preview.1`，請查該版固定手冊。[原始 Dotnet Backend Analyzers](https://github.com/YuChia-Wei/ai-collaboration-framework/blob/v0.0.2/tools/DotnetBackendAnalyzers/README.md#L1-L9) · [升級診斷設定與報告](../package-usage.md#從預覽版升級-diagnostic-id) · [0.1.0-preview.1 診斷手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/diagnostics/README.md)
 
 1. 從下表選取建置或 IDE 回報的 `APDDD` ID。
 2. 先確認「適用範圍與觸發條件」與「已知限制與例外」是否適用於目標程式碼。
@@ -34,7 +34,7 @@ Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`
 | Diagnostic ID | 摘要 | 預設嚴重性 |
 |---|---|---|
 | [APDDD0001](APDDD0001.md) | 無效設定／無法解析的明確 mapping，不能當成零診斷通過。 | `error` |
-| [APDDD0002](APDDD0002.md) | 明確宣告範圍與部分未評估狀態。 | `info` |
+| [APDDD0002](APDDD0002.md) | 組件角色摘要、明確宣告的型別範圍及部分未評估狀態。 | `info` |
 | [APDDD1001](APDDD1001.md) | 維持 Aggregate、Query 與相容性 Repository 合約的語意邊界。 | `error` |
 | [APDDD1002](APDDD1002.md) | 禁止 Use Case 或 Handler 注入 `IServiceProvider`。 | `error` |
 | [APDDD1003](APDDD1003.md) | 禁止 Aggregate／Entity 相依已辨識 DbContext。 | `warning` |
@@ -54,5 +54,10 @@ Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`
 | [APDDD1017](APDDD1017.md) | 要求派送 Handler 宣告剛好一個不同 Use Case 相依型別。 | `error` |
 | [APDDD1018](APDDD1018.md) | VO 不得包含一般 setter、mutable field 或已知可變集合。 | `warning`，ddd opt-in |
 | [APDDD1019](APDDD1019.md) | VO 不得直接或經已知容器參考 Entity。 | `warning`，ddd opt-in |
+| [APDDD1020](APDDD1020.md) | Outbound Adapter 的公開欄位、屬性與非 Port 方法不得直接暴露已辨識的持久化型別。 | `warning`，adapters |
+| [APDDD1021](APDDD1021.md) | 對外公開的具體 Outbound Adapter 應宣告為 sealed 或縮小可見性。 | `warning`，framework |
+| [APDDD1022](APDDD1022.md) | 禁止已辨識的 gRPC／背景服務入口直接存取持久化。 | `error`，delivery |
+| [APDDD1023](APDDD1023.md) | 禁止 gRPC／背景服務入口直接建立 Handler 或 Use Case。 | `error`，delivery |
+| [APDDD1024](APDDD1024.md) | 限制 gRPC／背景服務入口可透過建構式注入的相依。 | `error`，delivery |
 
 目前未提供設定時採 `legacy`，啟用 APDDD1001–APDDD1017；VO 規則不自動啟用。這是現版預設，不構成保留 preview 行為的義務；首個無後綴公開版本之前不要求向後相容，詳見[版本邊界](../product/rule-design-rationale.md#版本邊界)。一般規則診斷提供 Rule ID、角色、證據、信心與 HelpLink；可透過 `dotnet build -p:ErrorLog=diagnostics.sarif` 取回。Info 狀態與零診斷都不是完整架構合格證明。

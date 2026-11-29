@@ -1,6 +1,6 @@
 # Samples
 
-These samples use ArchPrecept **0.1.0**. For a local candidate, use the matching
+These samples use ArchPrecept **0.1.0-preview.2**. For a local candidate, use the matching
 packed assets. For a feed, confirm the exact version is available and configure
 its source and credentials. The published preview has its own instructions.
 [Configure package sources](../docs/getting-started.md#選擇還原來源) ·

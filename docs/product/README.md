@@ -14,7 +14,7 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 |---|---|
 | Rule Catalog 與 Analyzer | 共用角色辨識、可組合的 Profile 及 Roslyn 語意檢查。適用的角色、Diagnostic 與 severity 見 [Rule Catalog](../../rules/catalog.xml)，用法與已知限制見 [Analyzer 設定](analyzer-policy.md)和[診斷目錄](../diagnostics/README.md)。 |
 | Reference Contracts | 選配的 Domain、Application、Event Sourcing、Messaging 與 Application Messaging。各套件的 API、最低框架及相依見[套件使用說明](../package-usage.md)。 |
-| Templates 與架構測試 | `dotnet new` starter、項目範本，以及用 xUnit 檢查指定組件間的直接相依。[範本指南](../templates.md) · [架構測試](../architecture-testing.md) |
+| Templates 與架構測試 | `dotnet new` 提供 starter、項目範本及多專案共用 Analyzer 設定。xUnit 範本可檢查指定組件間的直接相依。[範本指南](../templates.md) · [架構測試](../architecture-testing.md) |
 | Repository 符合性工具 | 規劃中的 CI 結果彙整與覆蓋報告。目前可用能力與後續目標見[下節](#後續目標)。 |
 
 現行版本與可取得成品見[套件使用手冊](../README.md)的版本索引。五個契約套件、核心 Analyzer 與 Templates 各有獨立 Package ID，共用產品版號。[版本與支援政策](../releases/version-policy.md)

@@ -34,6 +34,8 @@ Application-owned 的 Domain Event Dispatcher、Publisher／Outbox 能力應按�
 
 角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
 
+`Grpc.Core.Api` 編譯參考中 `Grpc.Core` 命名空間的型別也具 `transport` 角色。Use Case 若注入 `ServerCallContext` 會觸發本規則。 [非 HTTP 交付入口](../product/rule-design-rationale.md#delivery)
+
 ## 違規範例
 
 ```csharp
@@ -80,7 +82,7 @@ public sealed class PlaceOrderUseCase
 1. 將 Vendor Bus、Mediator 或傳輸派送器的使用留在外部 Adapter；Use Case 接收並回傳傳輸中立的資料。應用若需要發布能力，使用 Application-owned 的窄 Port，不能把 Vendor API 換名後直接帶入。
 2. 不要由一個 Use Case 直接注入另一個 Use Case。將共用業務行為抽取為適當的
    領域服務、Port 或由上層協調的流程。
-3. 將 ASP.NET Core、Wolverine 或 MediatR 型別轉換為應用層自己的契約後再進入
+3. 將 ASP.NET Core、gRPC、Wolverine 或 MediatR 型別轉換為應用層自己的契約後再進入
    Use Case。
 4. 每次移除一個禁止的建構函式參數後重新建置；本規則對每個參數獨立回報。
 

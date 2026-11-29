@@ -20,8 +20,14 @@ internal static class DiagnosticReporting
     /// <summary>回報符號分析結果，保留共同的規則與角色 metadata。</summary>
     internal static void Report(SymbolAnalysisContext context, DiagnosticDescriptor descriptor, Location location, params object[] arguments)
     {
+        Report(context, descriptor, location, null, arguments);
+    }
+
+    /// <summary>回報符號診斷，可沿用規則選用的精確角色證據。</summary>
+    internal static void Report(SymbolAnalysisContext context, DiagnosticDescriptor descriptor, Location location, RoleMatch? evidence, params object[] arguments)
+    {
         var subject = context.Symbol as INamedTypeSymbol ?? context.Symbol.ContainingType;
-        var diagnostic = Create(RoleClassifier.For(context.Compilation, context.Options), descriptor, location, subject, arguments);
+        var diagnostic = Create(RoleClassifier.For(context.Compilation, context.Options), descriptor, location, subject, arguments, evidence);
         if (diagnostic is not null) context.ReportDiagnostic(diagnostic);
     }
 
@@ -37,11 +43,11 @@ internal static class DiagnosticReporting
 
     /// <summary>建立已套用啟用與自訂 severity 的診斷；編譯器會再套用標準 severity 設定。</summary>
     private static Diagnostic? Create(RoleClassifier classifier, DiagnosticDescriptor descriptor, Location location,
-        INamedTypeSymbol? subject, object[] arguments)
+        INamedTypeSymbol? subject, object[] arguments, RoleMatch? roleEvidence = null)
     {
         var config = classifier.Configuration;
         if (!config.IsEnabled(descriptor.Id) || config.Severity(descriptor.Id) == "none") return null;
-        var evidence = RuleCatalog.GetRoles(descriptor.Id).Select(role => classifier.Match(subject, role))
+        var evidence = roleEvidence ?? RuleCatalog.GetRoles(descriptor.Id).Select(role => classifier.Match(subject, role))
             .FirstOrDefault(match => match.Matched) ?? RoleMatch.None;
         var properties = ImmutableDictionary<string, string?>.Empty
             .Add("ruleId", RuleCatalog.Value(descriptor.Id, "id"))

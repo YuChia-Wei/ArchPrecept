@@ -1,0 +1,6 @@
+public interface IAdapterPort { }
+
+public class OpenStoreAdapter(DbContext storage) : IAdapterPort
+{
+    public DbContext Storage { get; } = storage;
+}

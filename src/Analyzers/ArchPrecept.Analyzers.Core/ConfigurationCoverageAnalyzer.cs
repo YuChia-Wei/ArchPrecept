@@ -1,12 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>回報無效設定及採用者明確宣告型別的有界評估狀態。</summary>
+/// <summary>回報無效設定、組件評估範圍及採用者明確宣告型別的適用狀態。</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
 {
@@ -42,6 +45,8 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         var config = classifier.Configuration;
         foreach (var error in config.Errors)
             context.ReportDiagnostic(Diagnostic.Create(InvalidConfiguration, Location.None, error));
+        if (config.HasConfigurationFile)
+            context.ReportDiagnostic(AssemblyStatus(context, classifier));
         foreach (var expected in config.Expected)
         {
             var type = context.Compilation.GetTypeByMetadataName(expected.Key);
@@ -68,9 +73,58 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
                 { state = "not-evaluated"; reason = "ValueObject rules require an explicit or built-in contract, not a naming convention"; }
                 else if (!Supports(type, id))
                 { state = "not-applicable"; reason = "this rule does not analyze this declaration kind or abstract shape"; }
+                else if (id is "APDDD1020" or "APDDD1021" && match.Confidence != "high")
+                { state = "not-evaluated"; reason = "outbound adapter rules require an explicit or built-in contract"; }
                 context.ReportDiagnostic(Status(location, expected.Key, expected.Value, id, state, reason, match));
             }
         }
+    }
+
+    /// <summary>摘要只包含設定有效時，本次來源組件辨識到的角色。</summary>
+    private static Diagnostic AssemblyStatus(CompilationAnalysisContext context, RoleClassifier classifier)
+    {
+        var config = classifier.Configuration;
+        var valid = config.Errors.Count == 0;
+        var assembly = context.Compilation.Assembly.Identity.Name;
+        var roles = valid ? SummarizeRoles(context, classifier) : "";
+        var status = !valid ? "not-evaluated" : roles.Length == 0 ? "no-recognized-roles" : "configured";
+        var reason = !valid ? "invalid configuration; see APDDD0001"
+            : roles.Length == 0 ? "configuration loaded; no recognized roles in source types"
+            : "configuration loaded; role counts do not attest rule execution or conformance";
+        var properties = ImmutableDictionary<string, string?>.Empty.Add("scopeKind", "assembly")
+            .Add("assembly", assembly).Add("layer", valid ? config.Layer ?? "" : "")
+            .Add("profiles", valid ? string.Join(",", config.Profiles.OrderBy(profile => profile, StringComparer.Ordinal)) : "")
+            .Add("roles", roles).Add("status", status).Add("reason", reason);
+        return Diagnostic.Create(Coverage, Location.None, properties, assembly, status, reason);
+    }
+
+    /// <summary>統計本組件非生成的具名型別及其角色，每個 partial 型別只計一次。</summary>
+    private static string SummarizeRoles(CompilationAnalysisContext context, RoleClassifier classifier)
+    {
+        var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var generatedTrees = new Dictionary<SyntaxTree, bool>();
+        var pending = new Stack<INamespaceOrTypeSymbol>();
+        pending.Push(context.Compilation.SourceModule.GlobalNamespace);
+        while (pending.Count > 0)
+        {
+            context.CancellationToken.ThrowIfCancellationRequested();
+            var current = pending.Pop();
+            foreach (var member in current.GetTypeMembers()) pending.Push(member);
+            if (current is INamespaceSymbol ns)
+            {
+                foreach (var member in ns.GetNamespaceMembers()) pending.Push(member);
+            }
+            else if (current is INamedTypeSymbol type && !type.IsImplicitlyDeclared && type.DeclaringSyntaxReferences.Length != 0
+                && !IsGenerated(type, generatedTrees, context.CancellationToken))
+            {
+                foreach (var role in classifier.MatchedRoles(type))
+                {
+                    counts.TryGetValue(role, out var count);
+                    counts[role] = count + 1;
+                }
+            }
+        }
+        return string.Join(",", counts.Select(entry => entry.Key + ":" + entry.Value.ToString(CultureInfo.InvariantCulture)));
     }
 
     /// <summary>檢查標準 Roslyn 對檔案或 compilation 的停用設定。</summary>
@@ -91,28 +145,45 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         if (id == "APDDD1015") return type.TypeKind == TypeKind.Interface || !type.IsAbstract;
         if (id == "APDDD1016") return type.TypeKind is TypeKind.Class or TypeKind.Struct;
         if (id is "APDDD1001" or "APDDD1018" or "APDDD1019") return true;
-        if (id is "APDDD1004" or "APDDD1005" or "APDDD1006" or "APDDD1014")
+        if (id is "APDDD1020" or "APDDD1021") return OutboundAdapterAnalyzer.IsConcreteClass(type);
+        if (id is "APDDD1004" or "APDDD1005" or "APDDD1006" or "APDDD1014" or "APDDD1022" or "APDDD1023" or "APDDD1024")
             return type.TypeKind == TypeKind.Class && !type.IsAbstract;
         return type.TypeKind is TypeKind.Class or TypeKind.Struct;
     }
 
     /// <summary>辨識來源產生器與工具產生的型別，維持規則略過 generated code 的契約。</summary>
-    internal static bool IsGenerated(INamedTypeSymbol type) =>
+    internal static bool IsGenerated(INamedTypeSymbol type) => IsGenerated(type, null, default);
+
+    /// <summary>以型別屬性及全部宣告來源判斷生成碼，容許混合手寫與生成的 partial 型別。</summary>
+    private static bool IsGenerated(INamedTypeSymbol type, Dictionary<SyntaxTree, bool>? generatedTrees, CancellationToken cancellationToken) =>
         type.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() is
             "System.CodeDom.Compiler.GeneratedCodeAttribute" or "System.Runtime.CompilerServices.CompilerGeneratedAttribute")
         || (type.DeclaringSyntaxReferences.Length > 0 && type.DeclaringSyntaxReferences.All(reference =>
+            IsGeneratedTree(reference.SyntaxTree, generatedTrees, cancellationToken)));
+
+    private static readonly string[] GeneratedFileSuffixes = { ".g.cs", ".g.i.cs", ".generated.cs", ".designer.cs" };
+
+    /// <summary>辨識生成檔名及檔頭，組件巡覽時重用同一語法樹的判定。</summary>
+    private static bool IsGeneratedTree(SyntaxTree tree, Dictionary<SyntaxTree, bool>? generatedTrees, CancellationToken cancellationToken)
+    {
+        if (generatedTrees is not null && generatedTrees.TryGetValue(tree, out var known)) return known;
+
+        var generated = GeneratedFileSuffixes.Any(suffix => tree.FilePath.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+        if (!generated)
         {
-            var path = reference.SyntaxTree.FilePath;
-            if (new[] { ".g.cs", ".g.i.cs", ".generated.cs", ".designer.cs" }.Any(suffix => path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))) return true;
-            var text = reference.SyntaxTree.GetText();
-            return text.ToString(new Microsoft.CodeAnalysis.Text.TextSpan(0, Math.Min(text.Length, 2048)))
+            var text = tree.GetText(cancellationToken);
+            generated = text.ToString(new Microsoft.CodeAnalysis.Text.TextSpan(0, Math.Min(text.Length, 2048)))
                 .IndexOf("<auto-generated", StringComparison.OrdinalIgnoreCase) >= 0;
-        }));
+        }
+        generatedTrees?.Add(tree, generated);
+        return generated;
+    }
 
     /// <summary>建立含機器可讀狀態與角色證據的覆蓋診斷。</summary>
-    internal static Diagnostic Status(Location location, string type, string role, string id, string status, string reason, RoleMatch match)
+    internal static Diagnostic Status(Location location, string type, string role, string id, string status, string reason, RoleMatch match,
+        string scopeKind = "type")
     {
-        var properties = ImmutableDictionary<string, string?>.Empty.Add("type", type).Add("role", role)
+        var properties = ImmutableDictionary<string, string?>.Empty.Add("scopeKind", scopeKind).Add("type", type).Add("role", role)
             .Add("diagnosticId", id).Add("ruleId", RuleCatalog.Contains(id) ? RuleCatalog.Value(id, "id") : "")
             .Add("status", status).Add("reason", reason).Add("roleEvidence", match.Evidence).Add("confidence", match.Confidence);
         return Diagnostic.Create(Coverage, location, properties, type + (id.Length == 0 ? "" : " / " + id), status, reason);

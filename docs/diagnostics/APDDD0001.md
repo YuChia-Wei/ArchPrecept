@@ -21,7 +21,7 @@ ArchPrecept 的[設定與證據契約](../product/rule-design-rationale.md#evide
 
 ## 適用範圍與觸發條件
 
-AdditionalFiles 的 repository／project 設定重複、不能讀取、違反 Schema、含未知欄位／Profile／角色／Diagnostic、無效 severity，或明確 mapping 無法唯一解析時回報。外部 XML entity／DTD 禁止使用。
+AdditionalFiles 的 repository／project 設定重複、不能讀取、違反 Schema、含未知欄位／Profile／角色／Diagnostic、無效 severity，或明確 mapping 無法唯一解析時回報。`layer` 僅允許在 `archprecept.project.xml` 宣告，空值和列舉以外的值均無效。外部 XML entity／DTD 禁止使用。
 
 共同設定、權威與角色優先序見 [Analyzer 採用政策](../product/analyzer-policy.md)。
 

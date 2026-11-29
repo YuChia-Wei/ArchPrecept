@@ -100,7 +100,8 @@ dotnet_diagnostic.APDDD1014.severity = error
 
 ## 對應實作與測試
 
-- 實作：[ControllerComplianceAnalyzer.cs](../../src/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs)。
+- HTTP 分析器與共用建構式相依判定。 [ControllerComplianceAnalyzer.cs](../../src/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs) · [DeliveryBoundaryChecks.cs](../../src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryBoundaryChecks.cs)
+- gRPC 與背景服務的對應規則。 [APDDD1024](APDDD1024.md)
 - 角色／設定：[RoleClassifier.cs](../../src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](../../src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
 - 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
 - 語意案例：`ControllerComplianceAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。

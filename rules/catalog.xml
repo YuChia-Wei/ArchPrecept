@@ -76,4 +76,24 @@
     severity="Warning" profiles="ddd" roles="value-object" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
     document="docs/diagnostics/APDDD1019.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/ValueObjectAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ValueObjectAnalyzerTests.cs"
     description="Opt-in DDD policy checks declared instance state and known container paths; it does not infer arbitrary wrapper storage." />
+  <Rule id="AP-ADAPTER-001" diagnostic="APDDD1020" title="Outbound adapter must hide persistence mechanisms" message="Outbound adapter '{0}' exposes persistence type '{2}' at '{1}'; keep that type inside the adapter"
+    severity="Warning" profiles="adapters" roles="repository,aggregate-repository,query-repository,compatibility-repository,generic-repository,domain-event-dispatcher,integration-event-publisher,outbox-port" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1020.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/OutboundAdapterAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OutboundAdapterAnalyzerTests.cs"
+    description="Concrete outbound adapter public fields, properties and non-port methods must not directly expose a recognized DbContext or DbSet. Constructor injection is allowed." />
+  <Rule id="AP-ADAPTER-002" diagnostic="APDDD1021" title="Outbound adapter should be internal or sealed" message="Outbound adapter '{0}' is public and unsealed; declare it internal or sealed"
+    severity="Warning" profiles="framework" roles="repository,aggregate-repository,query-repository,compatibility-repository,generic-repository,domain-event-dispatcher,integration-event-publisher,outbox-port" kind="convention" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1021.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/OutboundAdapterAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OutboundAdapterAnalyzerTests.cs"
+    description="An externally public concrete outbound adapter should be sealed or have its visibility reduced. Port interfaces and abstract classes are excluded." />
+  <Rule id="AP-DELIVERY-001" diagnostic="APDDD1022" title="Delivery entry point must not access persistence directly" message="Delivery entry point '{0}' accesses persistence directly through '{1}'"
+    severity="Error" profiles="delivery" roles="grpc-service,background-service" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1022.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs"
+    description="gRPC services and background services must not reference a recognized DbContext or directly invoke recognized persistence write APIs." />
+  <Rule id="AP-DELIVERY-002" diagnostic="APDDD1023" title="Delivery entry point must not construct handlers or Use Cases" message="Delivery entry point '{0}' directly constructs '{1}'; inject a Use Case interface instead"
+    severity="Error" profiles="delivery" roles="grpc-service,background-service" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1023.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs"
+    description="gRPC services and background services should receive explicit Use Case interfaces through dependency injection." />
+  <Rule id="AP-DELIVERY-003" diagnostic="APDDD1024" title="Delivery entry point must depend on a Use Case boundary" message="Delivery entry point '{0}' injects forbidden dependency '{1}'; inject a Use Case interface instead"
+    severity="Error" profiles="delivery" roles="grpc-service,background-service" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1024.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs"
+    description="gRPC services and background services must not inject handlers, buses, domain event dispatchers, Domain services, repositories or query services. The HTTP PureQuery exception does not apply." />
 </RuleCatalog>

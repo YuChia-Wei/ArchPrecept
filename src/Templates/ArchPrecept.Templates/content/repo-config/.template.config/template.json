@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "YuChia-Wei",
+  "classifications": ["ArchPrecept", "Configuration"],
+  "identity": "ArchPrecept.Templates.RepositoryConfiguration",
+  "name": "ArchPrecept repository analyzer configuration",
+  "shortName": "ap-repo-config",
+  "description": "Configure analyzer installation and shared policies for C# projects below this directory.",
+  "tags": { "language": "C#", "type": "item" },
+  "preferNameDirectory": false,
+  "symbols": {
+    "profiles": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "core",
+      "replaces": "ARCHPRECEPT_PROFILES",
+      "description": "Comma-separated analyzer profiles, for example core,adapters,delivery."
+    },
+    "naming-conventions": {
+      "type": "parameter",
+      "datatype": "choice",
+      "choices": [{ "choice": "true" }, { "choice": "false" }],
+      "defaultValue": "false",
+      "replaces": "ARCHPRECEPT_NAMING",
+      "description": "Enable role inference from type names."
+    }
+  }
+}

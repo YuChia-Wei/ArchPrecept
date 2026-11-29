@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <ArchPreceptVersion Condition="'$(ArchPreceptVersion)' == ''">0.1.0</ArchPreceptVersion>
+    <ArchPreceptVersion Condition="'$(ArchPreceptVersion)' == ''">0.1.0-preview.2</ArchPreceptVersion>
     <SampleTargetFramework Condition="'$(SampleTargetFramework)' == ''">net8.0</SampleTargetFramework>
     <TargetFramework>$(SampleTargetFramework)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -141,6 +141,25 @@ public sealed class UnrelatedPortUseCase(Other.IDomainEventDispatcher dispatcher
             if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1016' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Mixed port bypass regression: $diagnostics" }
             if ($diagnostics -notmatch "APDDD1016.*MixedUseCase" -or $diagnostics -notmatch "APDDD1016.*UnrelatedPortUseCase") { throw "Mixed or unrelated same-name port was incorrectly exempted: $diagnostics" }
             $global:LASTEXITCODE = 0
+            '<Project><ItemGroup><AdditionalFiles Include="archprecept.project.xml" /></ItemGroup></Project>' | Set-Content "$mode/Directory.Build.targets"
+            '<ArchPrecept version="1" profiles="framework" namingConventions="false" />' | Set-Content "$mode/archprecept.project.xml"
+            $dispatcher = @'
+using ArchPrecept.Contracts.Application;
+using ArchPrecept.Contracts.Domain;
+public class LocalDispatcher : IDomainEventDispatcher
+{
+    public Task DispatchAsync(IEnumerable<IDomainEvent> events, CancellationToken ct = default) => Task.CompletedTask;
+}
+'@
+            $dispatcher | Set-Content "$mode/Violation.cs"
+            $PSNativeCommandUseErrorActionPreference = $false
+            $result = dotnet build "$mode/Consumer.csproj" -c Release --no-restore -warnaserror:APDDD1021 2>&1 | Out-String
+            $code = $LASTEXITCODE
+            $PSNativeCommandUseErrorActionPreference = $true
+            if ($code -eq 0 -or $result -notmatch 'error APDDD1021' -or $result -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Missing reference adapter convention: $result" }
+            $global:LASTEXITCODE = 0
+            $dispatcher.Replace('public class LocalDispatcher', 'public sealed class LocalDispatcher') | Set-Content "$mode/Violation.cs"
+            dotnet build "$mode/Consumer.csproj" -c Release --no-restore -warnaserror:APDDD1021
         }
         if ($mode -eq 'event-sourcing') {
             @'
@@ -287,18 +306,21 @@ namespace Fake
 <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net$SdkMajor.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><WarningsAsErrors>CS8032;CS9057;AD0001</WarningsAsErrors></PropertyGroup><ItemGroup><PackageReference Include="ArchPrecept.Analyzers.Core" Version="[$version]" PrivateAssets="all" /><AdditionalFiles Include="archprecept.project.xml" /></ItemGroup></Project>
 "@ | Set-Content 'policy/Consumer.csproj'
     $policyConfiguration = @'
-<ArchPrecept version="1" profiles="legacy,ddd">
+<ArchPrecept version="1" profiles="legacy,ddd,adapters,delivery,framework">
   <Role name="value-object" metadataName="IValue" assembly="Consumer" />
   <Role name="entity" metadataName="IEntity" assembly="Consumer" />
   <Role name="domain-event-dispatcher" metadataName="ILocalEvents" assembly="Consumer" />
   <Role name="service-locator" metadataName="ServiceLocator" assembly="Consumer" />
+  <Role name="outbox-port" metadataName="IAdapterPort" assembly="Consumer" />
+  <Role name="db-context" metadataName="DbContext" assembly="Consumer" />
+  <Role name="background-service" metadataName="PolicyMatrixWorker" assembly="Consumer" />
   <Expected type="Money" role="value-object" />
   <Expected type="MissingExpectedType" role="use-case" />
 </ArchPrecept>
 '@
     $policyConfiguration | Set-Content 'policy/archprecept.project.xml'
-    $policySource = Get-Content (Join-Path $root 'tests/Consumers/PolicyMatrix.cs.txt') -Raw
-    $policySource | Set-Content 'policy/Cases.cs'
+    Get-Content -LiteralPath "$root/tests/Consumers/PolicyMatrix.cs.txt", "$root/tests/Consumers/AdapterPolicyMatrix.cs.txt", "$root/tests/Consumers/DeliveryPolicyMatrix.cs.txt" |
+        Set-Content 'policy/Cases.cs'
     dotnet restore 'policy/Consumer.csproj'
     $policyAssets = Get-Content 'policy/obj/project.assets.json' -Raw | ConvertFrom-Json
     if ($policyAssets.libraries.PSObject.Properties.Name -match '^ArchPrecept.Contracts\.') { throw 'Analyzer-only policy consumer gained Contracts runtime dependency.' }
@@ -323,10 +345,10 @@ namespace Fake
         $global:LASTEXITCODE = 0
     }
     # Core profile excludes framework, web API, ES and opt-in DDD rules.
-    $policyConfiguration.Replace('legacy,ddd', 'core') | Set-Content 'policy/archprecept.project.xml'
+    $policyConfiguration.Replace('legacy,ddd,adapters,delivery,framework', 'core') | Set-Content 'policy/archprecept.project.xml'
     (@('root = true', '[*.cs]', 'dotnet_diagnostic.APDDD0002.severity = warning') + @($ruleIds | ForEach-Object { "dotnet_diagnostic.$_.severity = warning" })) | Set-Content 'policy/.editorconfig'
     $diagnostics = dotnet build 'policy/Consumer.csproj' -c Release --no-restore -t:Rebuild 2>&1 | Out-String
-    if ($diagnostics -notmatch 'warning APDDD1002' -or $diagnostics -match 'warning APDDD100[4679]|warning APDDD101[1456789]|CS8032|CS9057|AD0001') { throw "Profile selection regression: $diagnostics" }
+    if ($diagnostics -notmatch 'warning APDDD1002' -or $diagnostics -match 'warning APDDD100[4679]|warning APDDD101[1456789]|warning APDDD102[0-4]|CS8032|CS9057|AD0001') { throw "Profile selection regression: $diagnostics" }
     # Generated declarations remain excluded, while explicit coverage reports the exclusion.
     $policyConfiguration | Set-Content 'policy/archprecept.project.xml'
     Move-Item -LiteralPath 'policy/Cases.cs' -Destination 'policy/Cases.g.cs'
@@ -457,7 +479,7 @@ namespace Fake
     if ($expectedFeed) {
         Write-Host "All $($packageIds.Count) restored nupkg hashes and cache sources match the tested artifact and selected feed."
     }
-    Write-Host "Package consumers passed on SDK $selected (net$SdkMajor.0): A1 templates (reference and custom), seven adoption modes, all 19 rules/severities, explicit mapping, profiles, coverage, generated exclusions, invalid settings, Products HTTP/use-case tests and repair; no AI dependency."
+    Write-Host "Package consumers passed on SDK $selected (net$SdkMajor.0): reference and custom templates, seven adoption modes, $($ruleIds.Count) rules with severity overrides, assembly coverage, layered consumers, and Products HTTP/use-case tests and repair."
 } finally {
     Pop-Location
     $env:NUGET_PACKAGES = $previousPackages

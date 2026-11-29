@@ -3,7 +3,7 @@
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
 
-    <Version>0.1.0</Version>
+    <Version>0.1.0-preview.2</Version>
     <!-- Only explicitly opted-in product projects ship. -->
     <IsPackable>false</IsPackable>
     <Authors>YuChia-Wei</Authors>
@@ -24,6 +24,9 @@
     <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" />
     <!-- Ship the same authored sources, preserving relative links without a second rule catalog. -->
     <None Include="$(MSBuildThisFileDirectory)docs/**/*.md" Pack="true" PackagePath="docs/" />
+    <None Include="$(MSBuildThisFileDirectory)samples/EventSourcing/Program.cs" Pack="true" PackagePath="samples/EventSourcing/" />
+    <None Include="$(MSBuildThisFileDirectory)samples/Messaging/Messages.cs;$(MSBuildThisFileDirectory)samples/Messaging/Publisher.cs" Pack="true" PackagePath="samples/Messaging/" />
+    <None Include="$(MSBuildThisFileDirectory)samples/Messaging/Host/Program.cs;$(MSBuildThisFileDirectory)samples/Messaging/Host/MessagingTransportOptions.cs" Pack="true" PackagePath="samples/Messaging/Host/" />
     <None Include="$(MSBuildThisFileDirectory)rules/catalog.xml" Pack="true" PackagePath="rules/" Condition="'$(MSBuildProjectName)' != 'ArchPrecept.Analyzers.Core'" />
     <None Include="$(MSBuildThisFileDirectory)rules/configuration.xsd" Pack="true" PackagePath="rules/" />
     <None Include="$(MSBuildThisFileDirectory)rules/catalog.xsd" Pack="true" PackagePath="rules/" />

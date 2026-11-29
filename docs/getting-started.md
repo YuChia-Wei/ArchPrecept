@@ -1,6 +1,6 @@
 # 安裝與使用 ArchPrecept
 
-本指南使用七個套件共用的精確版號 **0.1.0**。使用公開 feed 前，先確認選定來源有該版套件。取得本機候選成品後，可直接由檔案來源試裝。已發布的 `0.1.0-preview.1` 可從 NuGet.org 匿名還原，請依對應版本的說明操作。[0.1.0 套件來源](releases/0.1.0.md#取得套件) · [0.1.0-preview.1 發布紀錄](releases/0.1.0-preview.1.md#取得套件) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/getting-started.md)
+本指南使用七個套件共用的精確版號 **0.1.0-preview.2**。使用公開 feed 前，先確認選定來源有該版套件。取得本機候選成品後，可直接由檔案來源試裝。已發布的 `0.1.0-preview.1` 可從 NuGet.org 匿名還原，請依對應版本的說明操作。[0.1.0-preview.2 套件來源](releases/0.1.0-preview.2.md#取得套件) · [0.1.0-preview.1 發布紀錄](releases/0.1.0-preview.1.md#取得套件) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/getting-started.md)
 
 ## 選擇還原來源
 
@@ -51,7 +51,7 @@
     <WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />
+    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0-preview.2]" PrivateAssets="all" />
   </ItemGroup>
 </Project>
 ```
@@ -81,7 +81,7 @@ dotnet build QuickStart.csproj --no-restore
 
 | 套件 | 用途與必要相依 |
 |---|---|
-| ArchPrecept.Templates | 安裝至 .NET SDK 的 [starter／item 範本](templates.md)與[組件邊界測試](architecture-testing.md) |
+| ArchPrecept.Templates | 安裝至 .NET SDK 的 [starter、儲存庫設定與 item 範本](templates.md)以及[組件邊界測試](architecture-testing.md) |
 | ArchPrecept.Analyzers.Core | 編譯期檢查；無 Contracts runtime 相依 |
 | ArchPrecept.Contracts.Domain | 選配的 Entity／Aggregate／VO／Domain Event 契約 |
 | ArchPrecept.Contracts.Application | Repository、Result、程序內領域事件 port；依賴 Domain |
@@ -124,9 +124,102 @@ public interface IOrderQueries : IReadPort
 </ItemGroup>
 ```
 
-再次建置會得到 **error APDDD1001**。移除 `Delete` 後，建置應成功。此例的型別與組件名稱對應前述檔案。移入其他專案時請替換實際名稱，泛型 metadata name 須含 arity，例如 ``Shop.IReadPort`1``。找不到明確 mapping 會回報 APDDD0001。跨專案可在 Directory.Build.props 明確加入一份 `archprecept.repository.xml`，各 Project 可再加入自己的 override。可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd` 聯集。[設定契約、Profile、角色、合併與例外](product/analyzer-policy.md)
+再次建置會得到 **error APDDD1001**。移除 `Delete` 後，建置應成功。此例的型別與組件名稱對應前述檔案。移入其他專案時請替換實際名稱，泛型 metadata name 須含 arity，例如 ``Shop.IReadPort`1``。找不到明確 mapping 會回報 APDDD0001。Profile 可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd`、`adapters`、`delivery` 的聯集。[設定契約、Profile、角色、合併與例外](product/analyzer-policy.md)
 
 `framework` 是規則慣例 Profile。VO 採嚴格不可變政策，private setter 亦受檢查。APDDD1018 與 APDDD1019 預設 Warning，選用 `ddd` 或個別設定 `enabled="true"` 才會啟用。
+
+## 多專案方案的集中掛載
+
+每個要檢查的 C# 專案都需要在自己的編譯載入 Analyzer。`ArchPrecept.Analyzers.Core` 採 `PrivateAssets="all"`，Domain 或 Application 專案上的套件參考不會透過 ProjectReference 傳給外層。`ArchPrecept.Contracts.*` 提供選配契約，Analyzer 的掛載由編譯端獨立設定。將 `Directory.Build.props` 放在所有目標專案的共同上層目錄，例如 repository 根目錄或 `src/`，即可讓每個符合條件的專案評估同一套件參考與 AdditionalFiles。
+
+### 建立四層練習方案
+
+先在全新練習目錄配置 [NuGet.Config](#選擇還原來源)，並依目前 SDK [安裝同版範本](templates.md#安裝範本)。下例使用 PowerShell 7。產生器會把 `0.1.0-preview.2` 精確版號、載入錯誤閘門與兩層 AdditionalFiles 接線放入共用 props。若目錄已有組建或 XML 設定，先按[合併步驟](templates.md#合併現有組建與設定)處理。
+
+```powershell
+dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-conventions false --dry-run
+dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-conventions false
+dotnet new sln -n Adoption
+$solution = (Get-ChildItem -File -Filter 'Adoption.sln*').FullName
+$tfm = 'net8.0' # 用 SDK 10 驗證時可改為 net10.0
+$projects = @('Domain', 'Application', 'Infrastructure', 'Delivery')
+foreach ($project in $projects) {
+    New-Item -ItemType Directory -Path $project | Out-Null
+    $references = switch ($project) {
+        Application { '<ProjectReference Include="../Domain/Domain.csproj" />' }
+        Infrastructure { '<ProjectReference Include="../Application/Application.csproj" />' }
+        Delivery { '<ProjectReference Include="../Application/Application.csproj" /><FrameworkReference Include="Microsoft.AspNetCore.App" />' }
+    }
+    "<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>$tfm</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup>$references</ItemGroup></Project>" |
+        Set-Content "$project/$project.csproj"
+    dotnet sln $solution add "$project/$project.csproj"
+}
+```
+
+根目錄的 `archprecept.repository.xml` 選用上面指定的 Profile 並關閉名稱推測。每個專案的 `archprecept.project.xml` 可只宣告分層，或同時放入該專案能解析的角色 mapping。下例以自有介面及型別觸發外圍規則，四個專案都只安裝 Analyzer。
+
+```powershell
+'<ArchPrecept version="1" layer="domain" />' | Set-Content Domain/archprecept.project.xml
+'<ArchPrecept version="1" layer="application" />' | Set-Content Application/archprecept.project.xml
+'namespace Shop; public interface IOutbox { } public interface IPricing { }' | Set-Content Application/Ports.cs
+@'
+<ArchPrecept version="1" layer="infrastructure">
+  <Role name="outbox-port" metadataName="Shop.IOutbox" assembly="Application" />
+  <Role name="db-context" metadataName="Shop.StorageContext" assembly="Infrastructure" />
+</ArchPrecept>
+'@ | Set-Content Infrastructure/archprecept.project.xml
+@'
+<ArchPrecept version="1" layer="delivery">
+  <Role name="domain-service" metadataName="Shop.IPricing" assembly="Application" />
+</ArchPrecept>
+'@ | Set-Content Delivery/archprecept.project.xml
+```
+
+### 觀察違規與組件範圍
+
+先加入兩個故意的外圍違規，將 APDDD1020 與 APDDD1024 提升為 Error，並為組件範圍 APDDD0002 設定全域 Warning。
+
+```powershell
+@('is_global = true', 'dotnet_diagnostic.APDDD0002.severity = warning') | Set-Content .globalconfig
+@'
+root = true
+[*.cs]
+dotnet_diagnostic.APDDD1020.severity = error
+dotnet_diagnostic.APDDD1024.severity = error
+'@ | Set-Content .editorconfig
+$adapter = 'namespace Shop; public sealed class StorageContext { } public sealed class Store : IOutbox { public StorageContext Context => new(); }'
+$worker = @'
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting;
+namespace Shop;
+[ApiController] public sealed class PricesController : ControllerBase { }
+public sealed class PriceWorker : BackgroundService {
+    public PriceWorker(IPricing pricing) { }
+    protected override Task ExecuteAsync(CancellationToken ct) => Task.CompletedTask;
+}
+'@
+$adapter | Set-Content Infrastructure/Store.cs
+$worker | Set-Content Delivery/Worker.cs
+dotnet restore $solution --configfile NuGet.Config
+dotnet build $solution --no-restore -p:ErrorLog=scope.sarif
+```
+
+第一次建置預期因 Infrastructure 將 storage context 暴露在 Outbox adapter 的公開成員，以及 Delivery worker 依賴 Domain Service 而失敗。讓 context 保持私有並移除 worker 的 Domain Service 相依，再重新建置。實際應用的 worker 可依其行為注入 Application UseCase。[APDDD1020](diagnostics/APDDD1020.md) · [APDDD1024](diagnostics/APDDD1024.md)
+
+```powershell
+$adapter.Replace('public StorageContext Context', 'private StorageContext Context') | Set-Content Infrastructure/Store.cs
+$worker.Replace('    public PriceWorker(IPricing pricing) { }', '') | Set-Content Delivery/Worker.cs
+dotnet build $solution --no-restore -t:Rebuild -p:ErrorLog=scope.sarif
+foreach ($project in $projects) {
+    (Get-Content "$project/scope.sarif" -Raw | ConvertFrom-Json).runs[0].results |
+        Where-Object ruleId -eq 'APDDD0002' |
+        ForEach-Object { $_.properties.customProperties } |
+        Where-Object scopeKind -eq 'assembly' |
+        Select-Object assembly, layer, profiles, roles, status
+}
+```
+
+修正後預期建置成功，各專案目錄的 `scope.sarif` 都有一筆對應 `assembly`、`layer` 和有效 `profiles` 的紀錄。Domain 與 Application 的有效設定可以呈現 `no-recognized-roles`，Infrastructure 與 Delivery 則會顯示命中的角色。若出現 `not-evaluated`，檢查 APDDD0001；若整筆缺席，檢查套件參考、AdditionalFiles、全域 severity 與 CI 這次是否實際編譯該專案。組件記錄提供設定與角色辨識證據，組件引用方向可另外用[組件相依測試](architecture-testing.md)驗證。[APDDD0002 狀態與 SARIF 欄位](diagnostics/APDDD0002.md)
 
 ## 3. 執行、讀懂並修正
 
@@ -143,13 +236,13 @@ Error 會使 build 非零退出；Warning 預設不阻擋，除非採用端設�
 dotnet_diagnostic.APDDD1018.severity = error
 ```
 
-標準 severity 最後套用，但不會啟用被 Profile 排除的規則。IDE HelpLink 或 [Diagnostic 索引](diagnostics/README.md) 說明修正方向；SARIF 可讀到 Rule ID、roleEvidence、confidence、status。命令列建置可能省略 APDDD0002 的 Info（包含 SARIF）；需要範圍報告時設定 `dotnet_diagnostic.APDDD0002.severity = warning`。applicable 僅代表適用，不是執行證明；not-evaluated、disabled 與不適用也不可視為通過。
+標準 severity 最後套用，但不會啟用被 Profile 排除的規則。IDE HelpLink 或 [Diagnostic 索引](diagnostics/README.md) 說明修正方向。SARIF 可讀到規則 ID、角色證據、信心及狀態。命令列建置可能省略 APDDD0002 的 Info，需要保留組件及型別範圍時，請用全域 severity 將它提升為 Warning。`applicable` 僅表示宣告符合適用條件。[APDDD0002 的 `.globalconfig` 範例與狀態說明](diagnostics/APDDD0002.md#設定與-suppression)
 
 採用端 CI 應將 CS8032／CS9057／AD0001 當作 Analyzer 載入／執行失敗，例如 csproj 設定 `<WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>`。NuGet 安裝本身不會替整個 repository 建立 CI gate，仍需 CI 實際執行受檢查的 project。
 
 ## 4. 從小範例開始
 
-[Products Web API](../samples/Products/README.md) 使用實際套件、無外部服務的 adapter 與 HTTP／UseCase 測試，包含隔離的故意違規與修正。Event Sourcing 手冊示範重播與確認提交。Messaging 手冊示範 JSON 往返、發布 port 與傳遞參數。[Event Sourcing 範例](product/event-sourcing-contract.md#執行-basket-範例) · [Messaging 範例](product/messaging-contract.md#執行訊息與發布範例)
+Repository 中的 `samples/Products/README.md` 說明如何執行 Products Web API、無外部服務的 adapter、HTTP／UseCase 測試及故意違規。從 `.nupkg` 開始時，可用 `.nuspec` 的 repository commit 取得完整方案。Event Sourcing 與 Messaging 練習的可複製原始碼位於解壓後的 `samples/`。[Event Sourcing 範例](product/event-sourcing-contract.md#執行-basket-範例) · [Messaging 範例](product/messaging-contract.md#執行訊息與發布範例)
 
 ## 5. 理解規則與版本範圍
 
@@ -157,7 +250,7 @@ dotnet_diagnostic.APDDD1018.severity = error
 
 例如 Aggregate Repository 的 criteria 查詢應由 query port 找候選 ID，再由命令端載入 Aggregate 並驗證目前狀態；純 Mapper 不負責查詢資料；UseCase 的 Input 不直接承載 HTTP 或 broker 型別。這些都是具體採用政策，其方法論支持與適用條件在各規則說明中列出。
 
-`0.1.0` 是首個穩定版號。升級預覽版時，請依當版手冊逐項核對採用的 API、設定及規則。相容更新與破壞性變更的版號安排見[版本政策](releases/version-policy.md)。
+`0.1.0-preview.2` 是預覽版。升級預覽版時，請依當版手冊逐項核對採用的 API、設定及規則。相容更新與破壞性變更的版號安排見[版本政策](releases/version-policy.md)。
 
 Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的對應 DLL/XML 在 `analyzers/dotnet/cs/`，不作為 runtime reference。每包的 `docs/` 直接封裝同一份原創說明，`rules/catalog.xml` 保持唯一機器來源。編譯器／IDE 從 DLL 旁 XML 讀 tooltip，AI 或人工可直接讀 XML 的 member ID、summary／param／returns／value／remarks。此版的 HelpLink／SARIF 指向組件 informational version 的來源 SHA；無 Git source revision 的開發 build 不符合文件交付驗收。
 

@@ -14,17 +14,22 @@ namespace ArchPrecept.Analyzers.Core;
 /// <summary>保存依固定優先序合併的 Analyzer 設定；錯誤不會當作正常零診斷。</summary>
 internal sealed class AnalyzerConfiguration
 {
+    private const string RepositoryFileName = "archprecept.repository.xml";
+    private const string ProjectFileName = "archprecept.project.xml";
+
     internal static readonly ImmutableHashSet<string> Roles = ImmutableHashSet.Create(StringComparer.Ordinal,
         "aggregate", "entity", "value-object", "aggregate-repository", "query-repository", "repository",
         "compatibility-repository", "generic-repository", "use-case", "handler", "dispatch-handler", "controller",
         "mapper", "projection", "event-sourced-aggregate", "command", "query", "domain-service",
         "domain-event-dispatcher", "integration-event-publisher", "outbox-port", "query-service", "service-locator",
-        "bus", "transport", "db-context", "db-set");
+        "bus", "transport", "db-context", "db-set", "grpc-service", "background-service");
     internal static readonly ImmutableHashSet<string> ProfileNames = ImmutableHashSet.Create(StringComparer.Ordinal,
-        "legacy", "core", "web-api", "messaging", "event-sourcing", "framework", "ddd");
+        "legacy", "core", "web-api", "messaging", "event-sourcing", "framework", "ddd", "adapters", "delivery");
 
     internal ImmutableHashSet<string> Profiles { get; private set; } = ImmutableHashSet.Create("legacy");
     internal bool NamingConventions { get; private set; } = true;
+    internal bool HasConfigurationFile { get; private set; }
+    internal string? Layer { get; private set; }
     internal Dictionary<string, ContractMapping> Mappings { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, NamingConvention> Conventions { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> Expected { get; } = new(StringComparer.Ordinal);
@@ -36,23 +41,22 @@ internal sealed class AnalyzerConfiguration
     internal static AnalyzerConfiguration Load(AnalyzerOptions options)
     {
         var result = new AnalyzerConfiguration();
-        foreach (var name in new[] { "archprecept.repository.xml", "archprecept.project.xml" })
+        foreach (var name in new[] { RepositoryFileName, ProjectFileName })
         {
             var files = options.AdditionalFiles.Where(file =>
                 string.Equals(Path.GetFileName(file.Path), name, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (files.Length == 0) continue;
+            result.HasConfigurationFile = true;
             if (files.Length > 1)
             {
                 result.Errors.Add($"{name}: expected one AdditionalFile, found {files.Length}.");
                 continue;
             }
-            if (files.Length == 1)
-            {
-                var content = files[0].GetText();
-                if (content is null)
-                    result.Errors.Add($"{name}: cannot read AdditionalFile.");
-                else
-                    result.Merge(content.ToString(), name);
-            }
+            var content = files[0].GetText();
+            if (content is null)
+                result.Errors.Add($"{name}: cannot read AdditionalFile.");
+            else
+                result.Merge(content.ToString(), name);
         }
         return result;
     }
@@ -75,16 +79,19 @@ internal sealed class AnalyzerConfiguration
             schema.Add(null, schemaReader);
             var errors = new List<string>();
             document.Validate(schema, (_, args) => errors.Add(args.Message));
+            var root = document.Root!;
+            var layer = (string?)root.Attribute("layer");
+            if (layer is not null && source == RepositoryFileName)
+                errors.Add($"layer is only allowed in {ProjectFileName}.");
             if (errors.Count != 0)
             {
                 Errors.AddRange(errors.Select(error => $"{source}: {error}"));
                 return;
             }
-            var root = document.Root!;
             var profiles = root.Attribute("profiles")?.Value;
             var selected = profiles?.Split(',').Select(value => value.Trim()).ToImmutableHashSet(StringComparer.Ordinal);
             if (selected is not null && selected.Any(profile => !ProfileNames.Contains(profile)))
-                errors.Add("profiles: use legacy, core, web-api, messaging, event-sourcing, framework or ddd.");
+                errors.Add("profiles: use " + string.Join(", ", ProfileNames.OrderBy(profile => profile, StringComparer.Ordinal)) + ".");
             foreach (var group in root.Elements().GroupBy(element => element.Name.LocalName + ":" +
                          (string?)(element.Attribute("name") ?? element.Attribute("type") ?? element.Attribute("role") ?? element.Attribute("id"))
                          + (element.Name == "PureQuery" ? "," + (string?)element.Attribute("assembly") : "")))
@@ -105,6 +112,7 @@ internal sealed class AnalyzerConfiguration
             }
             if (selected is not null) Profiles = selected;
             if (root.Attribute("namingConventions") is { } naming) NamingConventions = (bool)naming;
+            if (layer is not null) Layer = layer;
             foreach (var element in root.Elements())
             {
                 switch (element.Name.LocalName)

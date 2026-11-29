@@ -75,7 +75,7 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         }
         else if (result.Kind == "not-evaluated")
             context.ReportDiagnostic(ConfigurationCoverageAnalyzer.Status(location, owner.ToDisplayString(), "value-object", id,
-                "not-evaluated", result.Path + ": " + result.Reason, match));
+                "not-evaluated", result.Path + ": " + result.Reason, match, scopeKind: "member"));
     }
 
     /// <summary>分析實際宣告的狀態、已知容器與限制；以 visited set 及深度上限避免循環。</summary>

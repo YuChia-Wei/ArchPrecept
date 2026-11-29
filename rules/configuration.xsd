@@ -4,6 +4,10 @@
   <xs:simpleType name="severity"><xs:restriction base="xs:string">
     <xs:enumeration value="error" /><xs:enumeration value="warning" /><xs:enumeration value="suggestion" /><xs:enumeration value="silent" /><xs:enumeration value="none" />
   </xs:restriction></xs:simpleType>
+  <xs:simpleType name="layer"><xs:restriction base="xs:string">
+    <xs:enumeration value="domain" /><xs:enumeration value="application" /><xs:enumeration value="infrastructure" />
+    <xs:enumeration value="persistence" /><xs:enumeration value="delivery" /><xs:enumeration value="composition-root" />
+  </xs:restriction></xs:simpleType>
   <xs:element name="ArchPrecept">
     <xs:complexType>
       <xs:choice minOccurs="0" maxOccurs="unbounded">
@@ -32,6 +36,7 @@
       <xs:attribute name="version" use="required" fixed="1" />
       <xs:attribute name="profiles" type="nonempty" />
       <xs:attribute name="namingConventions" type="xs:boolean" />
+      <xs:attribute name="layer" type="layer" />
     </xs:complexType>
   </xs:element>
 </xs:schema>

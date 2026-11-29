@@ -1,12 +1,12 @@
 # Analyzer 設定、角色與評估契約
 
-此頁說明 0.1.0 的 Analyzer 設定、角色辨識及診斷範圍。[當版說明](../releases/0.1.0.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
+此頁說明 0.1.0-preview.2 的 Analyzer 設定、角色辨識及診斷範圍。[當版說明](../releases/0.1.0-preview.2.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
 
 ## 目前預設與選用
 
 未提供設定時採 `legacy`，啟用 APDDD1001–APDDD1017 及名稱慣例；各規則的 severity 依 Catalog。名稱證據標為低信心，不代表精確契約。`legacy` 是本版已存在的設定名稱，不構成後續版本的相容承諾。
 
-提供設定時可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd` 的聯集。`framework` 表示本產品明列的 ExecuteAsync／static Mapper／薄 Handler 等慣例，不表示已安裝或驗收協作 Framework。APDDD1018 與 APDDD1019 包含於 `ddd`，預設 Warning；也可由個別 Rule 明確啟用。實際規則清單、預設值、角色與來源統一由 [Catalog](../../rules/catalog.xml) 提供。
+提供設定時可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd`、`adapters`、`delivery` 的聯集。`framework` 表示本產品明列的 ExecuteAsync／static Mapper／薄 Handler 等慣例，不表示已安裝或驗收協作 Framework。APDDD1018 與 APDDD1019 包含於 `ddd`，預設 Warning；也可由個別 Rule 明確啟用。實際規則清單、預設值、角色與來源統一由 [Catalog](../../rules/catalog.xml) 提供。
 
 首個不含任何 prerelease 後綴的公開版本發布前，不承諾保留舊版 API、Rule ID、Profile、schema、severity 或 suppression 語意，也不要求維護平行舊模式或遷移層。後續可直接改善契約，但同一版本的 Catalog、實作、設定、文件與套件必須一致。現有行為仍依本節如實記載；文件更新本身不改變 Analyzer。詳見[版本與發布準備政策](../releases/version-policy.md)。
 
@@ -28,6 +28,8 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 採用者透過 MSBuild `AdditionalFiles` 明確加入 `archprecept.repository.xml` 與／或 `archprecept.project.xml`。檔案必須唯一且符合 `rules/configuration.xsd`。已傳入但無法讀取的檔案、重複、未知鍵／角色／Profile、無效值、無法解析的明確 mapping 均回報 APDDD0001；此狀態不算合規。未加入 AdditionalFiles 的設定檔不會被 Analyzer 看見，不能依沒有 APDDD0001 就推論設定已載入。
 
 固定優先序：本版預設 → repository 設定 → project 設定 → 個別 Rule 的 enabled／severity → 標準 Roslyn `dotnet_diagnostic.APDDDxxxx.severity`／命令列設定。Project 只覆寫明確提供的項目；Profile 集合整組替換，Role mapping／Convention 依 role、Expected 依 type、Rule 依 id 覆寫。`<Rule id>` 使用 Catalog 中的 Roslyn 診斷 ID，例如 `APDDD1018`。選定 Profile 後，個別 Rule 的 enabled 可明確啟用／停用。標準 severity 不會自行啟用被 Profile 排除的規則。
+
+`layer` 是 `archprecept.project.xml` 專用的選填屬性，接受 `domain`、`application`、`infrastructure`、`persistence`、`delivery` 和 `composition-root`。在 repository 設定填寫 `layer`、填入空值或未知值均會觸發 [APDDD0001](../diagnostics/APDDD0001.md)。省略時分層維持未指定，仍可沿用 repository 設定與預設 Profile。分層描述專案所屬的架構層，個別規則依其規則契約判斷適用性。
 
 `PureQuery` 以完整 `type` metadata name 與 `assembly` 為鍵，`enabled` 必填；project 同鍵值覆寫 repository。只對該 Controller 生效，不隱含衍生 Controller 或某個方法也獲選。無法唯一解析或選到非 Controller 時回報 APDDD0001，不放寬整個 query role。
 
@@ -55,7 +57,9 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 
 ## 宣告的評估範圍
 
-`Expected` 指定要逐規則回報覆蓋情形的型別與角色。APDDD0002 的狀態包括 `applicable`、`not-evaluated`、`disabled` 與 `not-applicable`。另有一種成員層級的回報：已啟用的 Value Object 規則遇到無法分析的狀態，例如 `object` 成員，即使省略 `Expected`，仍會針對該成員回報 `not-evaluated`。判讀時應合併同次編譯的範圍摘要、成員回報、實際違規、設定錯誤與載入狀態。`applicable` 僅表示宣告符合適用條件。[APDDD0002 的觸發條件與判讀](../diagnostics/APDDD0002.md#適用範圍與觸發條件)
+編譯透過 AdditionalFiles 收到 repository 或 project 設定時，APDDD0002 回報 `scopeKind=assembly` 並提供組件名稱、選填分層、有效 Profile 及本次來源組件命中的角色計數。即使省略 `Expected`，有效但沒有已辨識角色的外圍組件仍會回報 `no-recognized-roles`。無效設定回報 `not-evaluated`，詳細錯誤由 APDDD0001 提供。組件摘要聚焦設定與角色辨識，跨組件依賴及執行期驗收仍須另取證據。
+
+`Expected` 指定要逐規則回報覆蓋情形的型別與角色。型別狀態包括 `applicable`、`not-evaluated`、`disabled` 與 `not-applicable`。已啟用的 Value Object 規則遇到無法分析的狀態，例如 `object` 成員，即使省略 `Expected`，仍會針對該成員回報 `not-evaluated`。判讀時應合併同次編譯的範圍摘要、成員回報、實際違規、設定錯誤與載入狀態。`applicable` 僅表示宣告符合適用條件。[APDDD0002 的觸發條件與判讀](../diagnostics/APDDD0002.md#適用範圍與觸發條件)
 
 一般規則診斷 properties 包含 Catalog 規則 ID（`ruleId`）、Roslyn 診斷 ID（`diagnosticId`）、角色、證據、信心、型別與狀態，可由 `dotnet build -p:ErrorLog=diagnostics.sarif` 擷取。Generated code 不執行規則；明確預期的 generated 型別回報 not-evaluated。未涵蓋的語法／宣告位置、找不到型別或角色不足會給理由。Analyzer 載入錯誤與 AD0001 必須由 consumer／CI 另外當成失敗。
 
@@ -64,6 +68,23 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 真正 `ArchPrecept.Contracts.Application.IDomainEventDispatcher`，或明確映射的自有 `domain-event-dispatcher`，可以注入 Use Case。其責任是程序內領域事件分派；不提供 Outbox、交易原子性、持久化或可靠傳遞。衍生 port 若混入禁止的 bus／mediator／transport／另一 Use Case，禁止角色優先，仍產生 APDDD1016。只靠同名或改名不得取得合法 port 豁免。
 
 `ArchPrecept.Contracts.Application.Messaging.IIntegrationEventPublisher` 與明確映射的 `integration-event-publisher`／`outbox-port` 同樣是 Application-owned 能力；不由名稱推定 Outbox 原子性。合法 port 只排除自身的低信心 bus 名稱，混入精確 bus／transport／UseCase 仍禁止。`service-locator` 亦可明確映射；內建辨識 CommonServiceLocator 的實際契約，普通名稱尾碼不再構成該能力證據。
+
+## Outbound Adapter 的本版語意
+
+明選 `adapters` 的 [APDDD1020](../diagnostics/APDDD1020.md) 與明選 `framework` 的 [APDDD1021](../diagnostics/APDDD1021.md) 各自可由單一 Rule 啟用，預設均為 Warning。共同以內建或明確映射辨識非抽象的 Repository、Domain Event Dispatcher、Integration Event Publisher 或 Outbox Port 具體實作。APDDD1020 檢查具體類別宣告的公開欄位、屬性、索引子與非 Port 一般方法是否直接暴露已辨識的 ORM 型別，允許建構式注入。APDDD1021 檢查對外公開的具體類別是否具 `sealed` 宣告。手冊列出適用範圍與設定方式。
+
+## 非 HTTP 交付入口
+
+選用 `delivery` 會為具體 `grpc-service` 與 `background-service` 類別啟用 APDDD1022～APDDD1024。內建 gRPC 判定確認基底型別具編譯參考 `Grpc.Core.Api` 中的 `Grpc.Core.BindServiceMethodAttribute`，背景服務判定確認繼承 `Microsoft.Extensions.Hosting.Abstractions` 中的 `Microsoft.Extensions.Hosting.BackgroundService`。Analyzer 可獨立使用，依 consumer 編譯參考辨識平台身分。自有入口可用精確 `Role` 映射，並以 `Expected` 取得適用狀態。
+
+```xml
+<ArchPrecept version="1" profiles="delivery,framework" namingConventions="false">
+  <Role name="background-service" metadataName="Sample.Host.IJobEntry" assembly="Sample.Host" />
+  <Expected type="Sample.Host.OrderJob" role="background-service" />
+</ArchPrecept>
+```
+
+上述例子要求 `OrderJob` 實作 `IJobEntry`。實作中的自有 Use Case、Handler、持久化等角色可依需要另行精確映射。`framework` 啟用既有 Use Case 規則，涵蓋 `Grpc.Core.Api` 組件中 `Grpc.Core` 命名空間及子命名空間的傳輸型別。生成的 gRPC stub 沿用標準 generated code 排除。 [交付入口理由](rule-design-rationale.md#delivery)
 
 ## ValueObject 規則的本版語意
 

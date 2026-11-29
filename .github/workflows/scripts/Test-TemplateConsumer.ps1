@@ -83,6 +83,7 @@ try {
     $sdk = dotnet --version
     if ($sdk -notlike "$SdkMajor.*") { throw "Unexpected SDK $sdk." }
     dotnet new install $package @hive
+    & "$PSScriptRoot/Test-RepositoryConsumer.ps1" -Hive $hive -SdkMajor $SdkMajor -Version $version
     dotnet new ap-starter --help @hive | Out-Host
     dotnet new ap-vo --help @hive | Out-Host
 
