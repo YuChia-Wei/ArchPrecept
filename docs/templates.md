@@ -1,12 +1,12 @@
 # 建立 starter、集中掛載 Analyzer 與新增程式碼
 
-`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.1.0-preview.2**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。從公開來源安裝前，請確認來源有該版套件。可從取得的本機候選 `.nupkg` 試裝。GitHub Packages 需要具讀取權的憑證。[0.1.0-preview.2 套件來源](releases/0.1.0-preview.2.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/templates.md)
+`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.1.0-preview.2**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。可從 NuGet.org 匿名安裝，或從 GitHub Packages 使用具讀取權的憑證安裝。也可從本機 `.nupkg` 試裝。[0.1.0-preview.2 套件來源](releases/0.1.0-preview.2.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/templates.md)
 
 ## 安裝範本
 
 `ap-starter` 會產生專案，`ap-repo-config` 生成多專案共用設定，其他 item 範本可加入既有專案。產生的 starter 以精確版號引用同版 Analyzer，選用 reference 模式時也會引用同版 Domain。請在練習目錄放入已選定來源的 `NuGet.Config`，先安裝範本，之後在該目錄下生成及還原。
 
-若已選定的 feed 有此版，SDK 8 使用雙冒號語法。
+從選定的 feed 安裝時，SDK 8 使用雙冒號語法。
 
 ```sh
 dotnet new install ArchPrecept.Templates::0.1.0-preview.2

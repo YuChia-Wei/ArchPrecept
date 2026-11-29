@@ -1,6 +1,6 @@
 # 安裝與使用 ArchPrecept
 
-本指南使用七個套件共用的精確版號 **0.1.0-preview.2**。使用公開 feed 前，先確認選定來源有該版套件。取得本機候選成品後，可直接由檔案來源試裝。已發布的 `0.1.0-preview.1` 可從 NuGet.org 匿名還原，請依對應版本的說明操作。[0.1.0-preview.2 套件來源](releases/0.1.0-preview.2.md#取得套件) · [0.1.0-preview.1 發布紀錄](releases/0.1.0-preview.1.md#取得套件) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/getting-started.md)
+本指南使用七個套件共用的精確版號 **0.1.0-preview.2**。可從 NuGet.org 匿名還原，或使用具讀取權限的憑證從 GitHub Packages 還原。兩個來源均已通過 SDK 8 與 10 的安裝驗收。[0.1.0-preview.2 套件來源](releases/0.1.0-preview.2.md#取得套件) · [0.1.0-preview.1 發布紀錄](releases/0.1.0-preview.1.md#取得套件) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/getting-started.md)
 
 ## 選擇還原來源
 
