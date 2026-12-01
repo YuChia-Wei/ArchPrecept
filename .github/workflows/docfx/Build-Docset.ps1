@@ -38,8 +38,13 @@ try {
         $config | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $configPath
     }
 
-    # The nupkg and GitHub views keep their own relative links. On Pages,
-    # targets outside docs/ point back to the exact source used for this build.
+    # Packages link to the release tag for files they do not ship. Pages links
+    # to this docset's source commit, while keeping links to older releases.
+    $sourceBase = 'https://github.com/YuChia-Wei/ArchPrecept/blob'
+    $manualVersion = if ($SiteVersion) { $SiteVersion } else {
+        ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+    }
+    $taggedSource = '(?<=\]\()' + [regex]::Escape("$sourceBase/v$manualVersion/") + '(?=(?:src|tests|eng|samples/Products)/)'
     foreach ($file in Get-ChildItem -LiteralPath $docs -File -Recurse) {
         $relative = [IO.Path]::GetRelativePath($docs, $file.FullName)
         if ($relative -ceq 'README.md') { $relative = 'index.md' }
@@ -50,6 +55,7 @@ try {
             continue
         }
         $markdown = [IO.File]::ReadAllText($file.FullName)
+        $markdown = $markdown -creplace $taggedSource, "$sourceBase/$SourceCommit/"
         $markdown = [regex]::Replace($markdown, '(?<=\]\()(?<path>(?:\.\./)+[^\s#)]+)', {
             param($match)
             $path = [IO.Path]::GetFullPath($match.Value, $file.DirectoryName)
@@ -59,7 +65,7 @@ try {
                 return $match.Value
             }
             $repoPath = [IO.Path]::GetRelativePath($repo, $path).Replace('\', '/')
-            return "https://github.com/YuChia-Wei/ArchPrecept/blob/$SourceCommit/$repoPath"
+            return "$sourceBase/$SourceCommit/$repoPath"
         })
         if ($relative -ceq 'index.md') {
             if ($notice) {

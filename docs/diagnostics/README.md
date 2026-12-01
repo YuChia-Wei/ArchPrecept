@@ -27,7 +27,7 @@ Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`
 2. 先確認「適用範圍與觸發條件」與「已知限制與例外」是否適用於目標程式碼。
 3. 依「修正指引」調整程式碼；若例外是經過刻意核准的架構選擇，依「設定與 Suppression」留下可追溯的 suppression。
 
-分析器專案也提供 [severity 範本](../../src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)；接線與建置方式請見其 [README](../../src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
+分析器專案也提供 [severity 範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)；接線與建置方式請見其 [README](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
 
 ## Diagnostic 目錄
 
