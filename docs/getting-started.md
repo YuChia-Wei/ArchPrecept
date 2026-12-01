@@ -177,7 +177,7 @@ foreach ($project in $projects) {
 
 ### 觀察違規與組件範圍
 
-先加入兩個故意的外圍違規，將 APDDD1020 與 APDDD1024 提升為 Error，並為組件範圍 APDDD0002 設定全域 Warning。
+下列命令會在全新練習目錄寫入兩份設定檔，再加入兩個故意的外圍違規。APDDD1020 與 APDDD1024 會提升為 Error，組件範圍 APDDD0002 會提升為 Warning。已有設定檔的方案請先依套件指南合併需要的鍵。[在既有方案調整診斷嚴重性](package-usage.md#在既有方案調整診斷嚴重性) · [在 CI 核對各專案的組件摘要](package-usage.md#在-ci-核對各專案的組件摘要)
 
 ```powershell
 @('is_global = true', 'dotnet_diagnostic.APDDD0002.severity = warning') | Set-Content .globalconfig

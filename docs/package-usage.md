@@ -71,7 +71,34 @@ dotnet build --no-restore
 </ItemGroup>
 ```
 
-選好套件來源後執行 `dotnet restore`，並在 `.globalconfig` 將 APDDD0002 提升為 Warning。完整建置後，須核對所有預期受檢組件的本次摘要。CI 可套用[逐專案比對範例](getting-started.md#讓-ci-指出漏掛-analyzer-的專案)，明列採用及刻意排除的專案。已有子目錄 props 的方案，先核對每個受檢專案的 import 鏈與 AdditionalFiles。[四層實作與違規驗證](getting-started.md#多專案方案的集中掛載) · [既有設定合併](templates.md#合併現有組建與設定) · [APDDD0002 全域 severity](diagnostics/APDDD0002.md#設定與-suppression)
+選好套件來源後執行 `dotnet restore`。已有子目錄 props 的方案，先核對每個受檢專案的 import 鏈與 AdditionalFiles。[四層實作與違規驗證](getting-started.md#多專案方案的集中掛載) · [合併既有組建設定](templates.md#合併現有組建與設定)
+
+### 在既有方案調整診斷嚴重性
+
+以 Infrastructure 專案的一個 Adapter 來源檔為例。從該 `.cs` 檔所在目錄往上找適用的 `.editorconfig`，遇到 `root = true` 即停止。找到涵蓋該檔案的既有 `[*.cs]` 區段，核對同一 diagnostic 是否在同檔後面的相符區段或更靠近來源檔的子目錄另有設定。這些設定會覆寫上層或前面的同名鍵。
+
+假設 ArchPrecept XML 已選用 `adapters` Profile。當 Analyzer 辨識出 Outbound Adapter，發現其公開屬性暴露了 `DbContext` 時，APDDD1020 預設回報 Warning。若團隊希望這項違規使建置失敗，在適用的既有 `[*.cs]` 區段只加入下一行。若已有同名鍵，直接更新其值，保留原有的 `root`、格式與團隊風格設定。
+
+```ini
+dotnet_diagnostic.APDDD1020.severity = error
+```
+
+ArchPrecept 的 Profile 選擇啟用的規則，角色辨識決定哪些型別適用。Roslyn 的 severity 調整已啟用規則回報違規時的等級。[APDDD1020 適用範圍](diagnostics/APDDD1020.md#適用範圍與觸發條件) · [Analyzer 設定優先序](product/analyzer-policy.md)
+
+團隊可保留自己的 C# 風格，例如 `dotnet-webapi-lab` 以 `csharp_style_prefer_primary_constructors = false:suggestion` 關閉改用 primary constructor 的建議，相依是否逐一存入 `private readonly` 欄位仍須另行檢查。[採用端的風格設定](https://github.com/YuChia-Wei/dotnet-webapi-lab/blob/f3800c1bb7217b40e18d1efa29cd45fad5415b3f/.editorconfig)
+
+### 在 CI 核對各專案的組件摘要
+
+APDDD0002 的組件摘要屬於整次編譯，沒有可供 `[*.cs]` 比對的來源位置。日常開發可維持預設 Info。需要在 CLI 建置日誌或 SARIF 留下範圍證據時，將下列設定放在 `.globalconfig` 的頂層，省略 `[*.cs]`。若已有此檔，確認 `is_global = true` 並合併 severity 鍵。
+
+```ini
+is_global = true
+dotnet_diagnostic.APDDD0002.severity = warning
+```
+
+把 `.globalconfig` 放在所有受檢專案來源檔的共同上層，例如 repository 根目錄，讓 .NET SDK 在各專案編譯時自動載入。若要把檔案集中放在其他位置，可在各受檢專案都會匯入的 `Directory.Build.props` 透過 `GlobalAnalyzerConfigFiles` 指定路徑。[.NET 全域 Analyzer 設定檔](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/configuration-files#naming)
+
+完整重建後，逐一比對預期受檢組件與本次的 `scopeKind=assembly` 摘要。例如 `dotnet-webapi-lab` 的 9 個專案中有 7 個受檢，各有一筆組件摘要。Observability 的 `no-recognized-roles` 表示該次編譯已載入有效的 ArchPrecept 設定，來源型別沒有命中角色。若預期受檢的組件缺少摘要，請核對該專案的 Analyzer、XML AdditionalFiles 與全域 severity。[採用端的組件摘要說明](https://github.com/YuChia-Wei/dotnet-webapi-lab/blob/f3800c1bb7217b40e18d1efa29cd45fad5415b3f/README.md#L69-L73) · [逐專案比對的 CI 範例](getting-started.md#讓-ci-指出漏掛-analyzer-的專案) · [APDDD0002 狀態說明](diagnostics/APDDD0002.md#適用範圍與觸發條件)
 
 ### 從預覽版升級 Diagnostic ID
 
