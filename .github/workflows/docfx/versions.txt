@@ -1,2 +1,3 @@
 # Append stable versions after NuGet.org installation acceptance.
 # One version per line, in release order.
+0.1.0
