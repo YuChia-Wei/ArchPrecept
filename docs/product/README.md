@@ -27,15 +27,16 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 - **應用責任與設計取捨。** Aggregate Repository 專注於依身分載入及儲存，查詢由讀取端負責。純 Mapper 使用 `static`，讓轉換責任維持於資料映射。薄 Handler 將請求交給 Use Case，讓 HTTP、訊息等入口共用同一應用流程。[規則設計理由](rule-design-rationale.md)
 - **契約的執行責任。** Event Sourcing 核心可獨立採用，提供記憶體內的重播、待提交事件與版本語意，其 Analyzer 規則仍由核心套件提供。Messaging 分為共用訊息契約與 Application 發布 port。採用端擁有儲存交易、序列化、傳輸、重試及其設定。[Event Sourcing 契約](event-sourcing-contract.md) · [Messaging 契約](messaging-contract.md)
 - **文件與規則來源。** `docs/` 保存對外產品語意，`rules/` 保存機器規則與設定結構，`.dev/` 保存需求與開發治理。Markdown 是正式文件來源，Word 與 PDF 由正式文件衍生。規則、需求、執行機制、實作與驗證應可雙向追溯。
-- **發布與相容。** 套件依版本 tag 各自發布到支援的 registry，說明網站依網站內容部署。首個無後綴公開版本之前允許破壞性變更，已發布成品內容固定。首個正式版須具備逐規則設計依據、完整套件使用說明及隨包可讀的公開 API XML。[版本與支援政策](../releases/version-policy.md)
+- **發布與相容。** 套件依版本 tag 各自發布到支援的 registry，說明網站依網站內容部署。已發布成品內容固定。`0.1.x` 修補版與 `0.1.0` 保持相容，破壞性變更使用下一條 `0.y.0` 版本線。穩定版提供逐規則設計依據、套件使用說明及隨包可讀的公開 API XML。[版本與支援政策](../releases/version-policy.md)
 
 規則的設計與交付由 ArchPrecept 維護。採用團隊管理自己的 role mapping、Profile、例外與執行結果，也可以獨立使用 AI Collaboration Framework 的工程知識與審查方法。ArchPrecept 的執行與設定無須安裝該 Framework。
+
+本版交付範圍、套件內容與升級步驟見 [0.1.0 版本說明](../releases/0.1.0.md)。
 
 ## 後續目標
 
 | 方向 | 目標與狀態 |
 |---|---|
-| 0.1.0 正式版 | 交付可安裝的套件、完整使用與公開 API 說明，以及支援平台上的實際成品驗收。各預覽版本的發布狀態各見當版說明。[版本與支援政策](../releases/version-policy.md) |
 | 判定精確度與效能 | 持續改進角色及語意證據、評估範圍與誤判，並為大型 solution 建立可重複的效能基線。尚待定義理由及適用條件的規則見[規則設計理由](rule-design-rationale.md#尚未定義的政策)。 |
 | 架構測試 | 現行範本支援直接組件相依。獨立測試類別庫、傳遞相依圖、Project 或 namespace 粒度留待評估。[目前的判定範圍](../architecture-testing.md) |
 | Repository Conformance | 規劃使用既有建置、Analyzer 與測試結果，彙整適用範圍、覆蓋、未評估原因及機器可讀結果。CLI、報告格式與套件身分尚待交付。 |

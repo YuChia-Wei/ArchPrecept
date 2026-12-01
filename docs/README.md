@@ -2,7 +2,7 @@
 
 ArchPrecept 在 C# 編譯期間檢查 Repository、Use Case、Controller 與 Value Object 等角色的架構規則。你可以在既有模型上安裝 Analyzer 並映射自有契約，也可以按需採用參考契約或用 `dotnet new` 建立範例專案。
 
-本手冊的套件版號與取得方式見 [0.1.0-preview.2 版本說明](releases/0.1.0-preview.2.md)。其他版本與驗收記錄見下方的版本表。[支援平台與相容政策](releases/version-policy.md)
+本手冊的套件版號與取得方式見 [0.1.0 版本說明](releases/0.1.0.md)。其他版本與驗收記錄見下方的版本表。[支援平台與相容政策](releases/version-policy.md)
 
 ## 開始使用
 
@@ -32,6 +32,7 @@ ArchPrecept 在 C# 編譯期間檢查 Repository、Use Case、Controller 與 Val
 
 | 套件版本 | 當版文件 | 發布紀錄 |
 |---|---|---|
+| 0.1.0 | [當版安裝指南](getting-started.md) | [套件內容與 Preview 升級方式](releases/0.1.0.md) |
 | 0.1.0-preview.2 | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0-preview.2/docs) | [七個套件於 NuGet.org 與 GitHub Packages 發布](releases/0.1.0-preview.2.md) |
 | 0.1.0-preview.1 | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0-preview.1/docs) | [七個套件於 NuGet.org 與 GitHub Packages 發布](releases/0.1.0-preview.1.md) |
 | 0.0.6-preview | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.0.6-preview/docs) | [Domain／Event Sourcing 升級與發布說明](releases/0.0.6-preview.md) |

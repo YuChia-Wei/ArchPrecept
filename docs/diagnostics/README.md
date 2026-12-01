@@ -11,7 +11,7 @@ canonical_path: docs/diagnostics/README.md
 
 本目錄是 `ArchPrecept.Analyzers.Core` 目前所有 Roslyn Diagnostic 的可閱讀正式說明來源。每份手冊說明實際觸發條件、違規與合規範例、修正方式、已知限制、設定／suppression 選項，以及對應的實作與測試。
 
-這些手冊說明各規則的有界行為；唯一機器可讀 Rule／Diagnostic／Profile 對照在 [Catalog](../../rules/catalog.xml)。Descriptor 由同一份 Catalog 建立；共同設定與角色證據見 [Analyzer 採用政策](../product/analyzer-policy.md)。
+產品規則的 Rule ID、Diagnostic ID、Profile 與診斷描述項由同一份 [Catalog](../../rules/catalog.xml) 提供。設定錯誤與評估範圍另由 `APDDD0001` 和 `APDDD0002` 回報。共同設定與角色證據見 [Analyzer 採用政策](../product/analyzer-policy.md)。
 
 [規則設計理由](../product/rule-design-rationale.md)說明共同架構責任及產品取捨，[方法論與平台來源](../product/methodology-references.md)限定作者原則與具體產品政策的關係。每份手冊的「設計理由與取捨」說明該項限制為何存在；「適用範圍與觸發條件」及「已知限制與例外」則描述目前已實作的子集。合規範例只表示符合該項展示的檢查條件，不表示完整架構或執行期行為已通過。
 
@@ -60,4 +60,4 @@ Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`
 | [APDDD1023](APDDD1023.md) | 禁止 gRPC／背景服務入口直接建立 Handler 或 Use Case。 | `error`，delivery |
 | [APDDD1024](APDDD1024.md) | 限制 gRPC／背景服務入口可透過建構式注入的相依。 | `error`，delivery |
 
-目前未提供設定時採 `legacy`，啟用 APDDD1001–APDDD1017；VO 規則不自動啟用。這是現版預設，不構成保留 preview 行為的義務；首個無後綴公開版本之前不要求向後相容，詳見[版本邊界](../product/rule-design-rationale.md#版本邊界)。一般規則診斷提供 Rule ID、角色、證據、信心與 HelpLink；可透過 `dotnet build -p:ErrorLog=diagnostics.sarif` 取回。Info 狀態與零診斷都不是完整架構合格證明。
+`0.1.0` 未提供設定時使用 `legacy`，啟用 APDDD1001–APDDD1017。其餘規則可選用對應 Profile 或逐條啟用。一般規則診斷提供 Rule ID、角色、證據、信心與 HelpLink，可透過 `dotnet build -p:ErrorLog=diagnostics.sarif` 取回。判讀時請一併核對規則涵蓋的條件及實際編譯範圍。[評估範圍](APDDD0002.md) · [穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)

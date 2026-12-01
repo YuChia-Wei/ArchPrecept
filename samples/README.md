@@ -1,10 +1,10 @@
 # Samples
 
-These samples use ArchPrecept **0.1.0-preview.2**. For a local candidate, use the matching
+These samples use ArchPrecept **0.1.0**. For a local candidate, use the matching
 packed assets. For a feed, confirm the exact version is available and configure
-its source and credentials. The published preview has its own instructions.
+its source and credentials. Preview.2 has its own versioned examples.
 [Configure package sources](../docs/getting-started.md#選擇還原來源) ·
-[0.1.0-preview.1 samples](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0-preview.1/samples)
+[Preview.2 samples](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0-preview.2/samples)
 
 - The Products Web API has a create/read flow with a process-local repository,
   HTTP and use-case tests, and isolated Value Object diagnostic examples.

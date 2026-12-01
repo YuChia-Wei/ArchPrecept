@@ -1,6 +1,6 @@
 # CT-005：Event Sourcing 核心契約與套件邊界
 
-本文件定義 ArchPrecept 0.1.0-preview.2 的記憶體內事件生命週期及公開 API。[本版套件來源](../releases/0.1.0-preview.2.md#取得套件) · [事件重播與副作用隔離的規則設計理由](rule-design-rationale.md)
+本文件定義 ArchPrecept 0.1.0 的記憶體內事件生命週期及公開 API。[本版套件來源](../releases/0.1.0.md#取得套件) · [事件重播與副作用隔離的規則設計理由](rule-design-rationale.md)
 
 ## 責任與相依
 
@@ -100,7 +100,7 @@ dotnet new console --framework net8.0 --no-restore
 把下列參考放入 csproj 的 `<ItemGroup>`，再用 [Basket 的 Program.cs](../../samples/EventSourcing/Program.cs) 取代產生的 `Program.cs`。Domain 由套件相依引入，此練習可單獨使用契約。
 
 ```xml
-<PackageReference Include="ArchPrecept.Contracts.Domain.EventSourcing" Version="[0.1.0-preview.2]" />
+<PackageReference Include="ArchPrecept.Contracts.Domain.EventSourcing" Version="[0.1.0]" />
 ```
 
 ```sh

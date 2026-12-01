@@ -1,14 +1,14 @@
 # Analyzer 設定、角色與評估契約
 
-此頁說明 0.1.0-preview.2 的 Analyzer 設定、角色辨識及診斷範圍。[當版說明](../releases/0.1.0-preview.2.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
+此頁說明 0.1.0 的 Analyzer 設定、角色辨識及診斷範圍。[當版說明](../releases/0.1.0.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
 
 ## 目前預設與選用
 
-未提供設定時採 `legacy`，啟用 APDDD1001–APDDD1017 及名稱慣例；各規則的 severity 依 Catalog。名稱證據標為低信心，不代表精確契約。`legacy` 是本版已存在的設定名稱，不構成後續版本的相容承諾。
+未提供設定時採 `legacy`，啟用 APDDD1001–APDDD1017 及名稱慣例；各規則的 severity 依 Catalog。名稱證據標為低信心，不代表精確契約。
 
 提供設定時可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd`、`adapters`、`delivery` 的聯集。`framework` 表示本產品明列的 ExecuteAsync／static Mapper／薄 Handler 等慣例，不表示已安裝或驗收協作 Framework。APDDD1018 與 APDDD1019 包含於 `ddd`，預設 Warning；也可由個別 Rule 明確啟用。實際規則清單、預設值、角色與來源統一由 [Catalog](../../rules/catalog.xml) 提供。
 
-首個不含任何 prerelease 後綴的公開版本發布前，不承諾保留舊版 API、Rule ID、Profile、schema、severity 或 suppression 語意，也不要求維護平行舊模式或遷移層。後續可直接改善契約，但同一版本的 Catalog、實作、設定、文件與套件必須一致。現有行為仍依本節如實記載；文件更新本身不改變 Analyzer。詳見[版本與發布準備政策](../releases/version-policy.md)。
+自 `0.1.0` 起，`0.1.x` 修補版維持同一穩定線相容，涵蓋 Diagnostic ID、判定語意、預設 Profile 與 severity、設定 schema 及公開報告欄位。會使既有受支援建置失敗的變更使用下一條不相容版本線。各版的 Catalog、實作、設定、文件與套件須一致。[穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)
 
 ## 選定政策與精確度改進
 

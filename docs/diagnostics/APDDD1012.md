@@ -21,7 +21,7 @@ Use Case 與 Handler 應依賴 Repository Port，而非直接決定具體持久�
 
 [Dependency Rule 及 Port／Adapter 分工](../product/rule-design-rationale.md#application)支持 Application 表達所需能力、由外部組裝具體實作。產品禁止 Use Case／Handler 自行建立 Repository，避免把 Provider、連線與生命週期決策寫進應用流程。
 
-代價是需要明確 Port 與組裝設定，以換取測試及儲存 Adapter 的可替換性。限制不禁止建立領域物件或 Input；現版只檢查明示物件建立，未涵蓋 Factory、反射或間接建立。
+明確的 Port 與組裝設定讓測試及儲存 Adapter 可以替換協作者。規則檢查 `new Repository(...)` 與可推斷 Repository 型別的 `new(...)`。建立領域物件或 Input 不在此限制內，Factory、反射及其他間接建立方式也在檢查範圍之外。
 
 ## 適用範圍與觸發條件
 

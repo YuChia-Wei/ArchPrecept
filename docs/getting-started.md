@@ -1,6 +1,6 @@
 # 安裝與使用 ArchPrecept
 
-本指南使用七個套件共用的精確版號 **0.1.0-preview.2**。可從 NuGet.org 匿名還原，或使用具讀取權限的憑證從 GitHub Packages 還原。兩個來源均已通過 SDK 8 與 10 的安裝驗收。[0.1.0-preview.2 套件來源](releases/0.1.0-preview.2.md#取得套件) · [0.1.0-preview.1 發布紀錄](releases/0.1.0-preview.1.md#取得套件) · [0.1.0-preview.1 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/getting-started.md)
+本指南使用七個套件共用的精確版號 **0.1.0**。NuGet.org 支援匿名還原，GitHub Packages 需要具套件讀取權的憑證。本機試裝請使用同一次封裝的套件。[0.1.0 套件來源與升級](releases/0.1.0.md) · [Preview.2 發布與驗收紀錄](releases/0.1.0-preview.2.md#取得套件)
 
 ## 選擇還原來源
 
@@ -51,7 +51,7 @@
     <WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0-preview.2]" PrivateAssets="all" />
+    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />
   </ItemGroup>
 </Project>
 ```
@@ -134,7 +134,7 @@ public interface IOrderQueries : IReadPort
 
 ### 建立四層練習方案
 
-先在全新練習目錄配置 [NuGet.Config](#選擇還原來源)，並依目前 SDK [安裝同版範本](templates.md#安裝範本)。下例使用 PowerShell 7。產生器會把 `0.1.0-preview.2` 精確版號、載入錯誤閘門與兩層 AdditionalFiles 接線放入共用 props。若目錄已有組建或 XML 設定，先按[合併步驟](templates.md#合併現有組建與設定)處理。
+先在全新練習目錄配置 [NuGet.Config](#選擇還原來源)，並依目前 SDK [安裝同版範本](templates.md#安裝範本)。下例使用 PowerShell 7。產生器會把 `0.1.0` 精確版號、載入錯誤閘門與兩層 AdditionalFiles 接線放入共用 props。若目錄已有組建或 XML 設定，先按[合併步驟](templates.md#合併現有組建與設定)處理。
 
 ```powershell
 dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-conventions false --dry-run
@@ -209,17 +209,86 @@ dotnet build $solution --no-restore -p:ErrorLog=scope.sarif
 ```powershell
 $adapter.Replace('public StorageContext Context', 'private StorageContext Context') | Set-Content Infrastructure/Store.cs
 $worker.Replace('    public PriceWorker(IPricing pricing) { }', '') | Set-Content Delivery/Worker.cs
-dotnet build $solution --no-restore -t:Rebuild -p:ErrorLog=scope.sarif
-foreach ($project in $projects) {
-    (Get-Content "$project/scope.sarif" -Raw | ConvertFrom-Json).runs[0].results |
-        Where-Object ruleId -eq 'APDDD0002' |
-        ForEach-Object { $_.properties.customProperties } |
-        Where-Object scopeKind -eq 'assembly' |
-        Select-Object assembly, layer, profiles, roles, status
-}
 ```
 
-修正後預期建置成功，各專案目錄的 `scope.sarif` 都有一筆對應 `assembly`、`layer` 和有效 `profiles` 的紀錄。Domain 與 Application 的有效設定可以呈現 `no-recognized-roles`，Infrastructure 與 Delivery 則會顯示命中的角色。若出現 `not-evaluated`，檢查 APDDD0001；若整筆缺席，檢查套件參考、AdditionalFiles、全域 severity 與 CI 這次是否實際編譯該專案。組件記錄提供設定與角色辨識證據，組件引用方向可另外用[組件相依測試](architecture-testing.md)驗證。[APDDD0002 狀態與 SARIF 欄位](diagnostics/APDDD0002.md)
+### 讓 CI 指出漏掛 Analyzer 的專案
+
+將下面的 PowerShell 7 腳本存成方案根目錄的 `Test-AnalyzerScope.ps1`，在該目錄執行。由採用端在表內逐一列出專案路徑及其組件名稱。刻意排除的專案可填 `$null` 並註明理由。這份清單獨立於 Analyzer 的掛載條件，因此某個專案退出掛載時，CI 仍會尋找它。
+
+```powershell
+param([Parameter(Mandatory)][string]$Solution)
+
+$assemblies = [ordered]@{
+    'Domain/Domain.csproj'                 = 'Domain'
+    'Application/Application.csproj'       = 'Application'
+    'Infrastructure/Infrastructure.csproj' = 'Infrastructure'
+    'Delivery/Delivery.csproj'             = 'Delivery'
+    # 方案若有測試宿主，可明列排除，因為本次只檢查產品組件：
+    # 'tests/Shop.Tests/Shop.Tests.csproj' = $null
+}
+
+# 此練習每個專案編譯一個 TFM。相同的檔名會分別寫在各專案目錄內。
+$reportName = "scope-$([guid]::NewGuid().ToString('N')).sarif"
+dotnet build $Solution --no-restore -t:Rebuild "-p:ErrorLog=$reportName"
+$buildExit = $LASTEXITCODE
+$failures = @()
+foreach ($project in $assemblies.Keys) {
+    $assembly = $assemblies[$project]
+    if ($null -eq $assembly) {
+        Write-Output "$project — 刻意排除"
+        continue
+    }
+    $report = Join-Path (Split-Path "./$project" -Parent) $reportName
+    if (-not (Test-Path -LiteralPath $report -PathType Leaf)) {
+        $failures += "$project — 缺少本次編譯的 SARIF ($report)"
+        continue
+    }
+    try {
+        $sarif = Get-Content -LiteralPath $report -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    } catch {
+        $failures += "$project — 無法讀取 SARIF ($report)：$_"
+        continue
+    }
+    $summaries = @(foreach ($run in $sarif.runs) {
+        foreach ($result in $run.results) {
+            $scope = $result.properties.customProperties
+            if ($result.ruleId -eq 'APDDD0002' -and $scope.scopeKind -eq 'assembly' -and $scope.assembly -ceq $assembly) {
+                $scope
+            }
+        }
+    })
+    if ($summaries.Count -eq 0) {
+        $failures += "$project — 缺少 $assembly 的 APDDD0002 組件摘要"
+        continue
+    }
+    foreach ($summary in $summaries) {
+        if ($summary.status -in 'configured', 'no-recognized-roles') {
+            Write-Output "$project — $assembly $($summary.status)"
+        } else {
+            $failures += "$project — $assembly 狀態 '$($summary.status)' $($summary.reason)"
+        }
+    }
+}
+$failures | ForEach-Object { Write-Output $_ }
+Write-Output "建置退出碼 $buildExit；組件納管檢查失敗 $($failures.Count) 項"
+if ($buildExit -ne 0 -or $failures.Count -gt 0) { exit 1 }
+```
+
+```powershell
+pwsh -NoProfile -File ./Test-AnalyzerScope.ps1 -Solution $solution
+```
+
+修正違規後預期建置成功、四個組件均通過納管檢查。Domain 與 Application 可以回報 `no-recognized-roles`，Infrastructure 與 Delivery 的角色命中會回報 `configured`。每次完整重建都使用新的 SARIF 檔名，先前成功的輸出可以留在原地。組件狀態為 `not-evaluated` 時，檢查 APDDD0001。缺少摘要時，檢查套件參考、AdditionalFiles、全域 severity 及本次實際編譯的專案。[APDDD0002 狀態與 SARIF 欄位](diagnostics/APDDD0002.md)
+
+在練習複本的 `Infrastructure/Infrastructure.csproj` 內加入以下項目，模擬產品專案退出掛載。保留上一輪的 SARIF，重新執行 `dotnet restore $solution --configfile NuGet.Config`，再跑同一個腳本。預期建置退出碼為 0，納管檢查指出 `Infrastructure/Infrastructure.csproj` 缺少組件摘要，腳本退出碼為 1。移除此項目、重新 restore 並執行腳本即可恢復。
+
+```xml
+<ItemGroup>
+  <PackageReference Remove="ArchPrecept.Analyzers.Core" />
+</ItemGroup>
+```
+
+組件摘要能證明本次編譯載入了設定、辨識了哪些角色。APDDD1020、APDDD1024 等規則違規由各自的診斷及 severity 判讀，設為 Error 時會讓腳本回傳失敗，即使組件納管檢查全數通過。組件引用方向可另用[組件相依測試](architecture-testing.md)驗證。
 
 ## 3. 執行、讀懂並修正
 
@@ -250,7 +319,7 @@ Repository 中的 `samples/Products/README.md` 說明如何執行 Products Web A
 
 例如 Aggregate Repository 的 criteria 查詢應由 query port 找候選 ID，再由命令端載入 Aggregate 並驗證目前狀態；純 Mapper 不負責查詢資料；UseCase 的 Input 不直接承載 HTTP 或 broker 型別。這些都是具體採用政策，其方法論支持與適用條件在各規則說明中列出。
 
-`0.1.0-preview.2` 是預覽版。升級預覽版時，請依當版手冊逐項核對採用的 API、設定及規則。相容更新與破壞性變更的版號安排見[版本政策](releases/version-policy.md)。
+從 Preview 升級請核對採用的套件版號、Diagnostic ID 與 CI 設定。[升級步驟](releases/0.1.0.md#從-preview-升級) · [穩定線相容政策](releases/version-policy.md#穩定版相容與維護)
 
 Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的對應 DLL/XML 在 `analyzers/dotnet/cs/`，不作為 runtime reference。每包的 `docs/` 直接封裝同一份原創說明，`rules/catalog.xml` 保持唯一機器來源。編譯器／IDE 從 DLL 旁 XML 讀 tooltip，AI 或人工可直接讀 XML 的 member ID、summary／param／returns／value／remarks。此版的 HelpLink／SARIF 指向組件 informational version 的來源 SHA；無 Git source revision 的開發 build 不符合文件交付驗收。
 

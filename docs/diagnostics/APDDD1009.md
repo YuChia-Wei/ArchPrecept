@@ -82,7 +82,7 @@ public sealed class OrderConfirmed : IDomainEvent
 
 ## 修正指引
 
-1. 在公開命令方法中建立並發佈代表狀態變更的領域事件。
+1. 在公開命令方法中建立代表狀態變更的領域事件。使用 `EsAggregateRoot<TId>` 時，呼叫 `Apply` 套用事件並將它加入待提交集合。
 2. 將欄位或屬性的直接指派移入實際 override 的 <code>When</code> transition；不要只把普通 helper 改名。
 3. 保持事件重播與即時處理都走同一個狀態轉換路徑。
 4. 若 Aggregate 並非事件溯源模型，請確認它不會因基底類別名稱誤被辨識為 <code>EsAggregateRoot</code>。
