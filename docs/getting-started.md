@@ -1,5 +1,7 @@
 # 安裝與使用 ArchPrecept
 
+Entity／Aggregate Root 新規則的試用方式與升級影響見 [0.2.0-preview.1 版本說明](releases/0.2.0-preview.1.md)。
+
 本指南使用七個套件共用的精確版號 **0.1.0**。NuGet.org 支援匿名還原，GitHub Packages 需要具套件讀取權的憑證。本機試裝請使用同一次封裝的套件。[0.1.0 套件來源與升級](releases/0.1.0.md) · [Preview.2 發布與驗收紀錄](releases/0.1.0-preview.2.md#取得套件)
 
 ## 選擇還原來源

@@ -6,6 +6,8 @@ lang: zh-TW
 
 # ArchPrecept 產品範圍與方向
 
+Entity／Aggregate Root 新規則的試用方式與升級影響見 [0.2.0-preview.1 版本說明](../releases/0.2.0-preview.1.md)。
+
 ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執行、且能解釋結果的檢查。產品維護規則的適用範圍、設計理由與取捨。Aggregate 邊界、業務不變條件、是否採用 Event Sourcing 等設計判斷仍由採用團隊負責。[規則設計理由](rule-design-rationale.md) · [方法論與平台來源](methodology-references.md)
 
 ## 產品範圍

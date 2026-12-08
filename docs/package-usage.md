@@ -1,5 +1,7 @@
 # 各套件的最小使用與責任
 
+Entity／Aggregate Root 新規則的試用方式與升級影響見 [0.2.0-preview.1 版本說明](releases/0.2.0-preview.1.md)。
+
 本頁使用 **0.1.0**。套件來源、認證、SDK 8／10 與 AdditionalFiles 接線見[安裝指南](getting-started.md)。[0.1.0 套件來源](releases/0.1.0.md#取得套件) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/package-usage.md)
 
 以下五個 Contracts 套件都提供 `lib/net8.0/` 資產，可用 `net8.0` 或 `net10.0` 練習。每個範例使用獨立專案。建立專案並在 csproj 的 `<ItemGroup>` 內加入該節的 `PackageReference`。Domain 與 Application 範例可直接放進 Class Library 建置，Event Sourcing 與 Messaging 的執行例使用 Console 專案。下列範例使用一般 SDK implicit usings。

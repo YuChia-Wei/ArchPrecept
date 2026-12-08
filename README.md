@@ -2,7 +2,7 @@
 
 ArchPrecept provides a standalone .NET architecture analyzer and optional reference contracts. The analyzer checks aggregate and query responsibilities, application and delivery boundaries, explicit dependencies, event-sourced state transitions, and value object state at compile time. Explicit role mappings let you use your own interfaces and base types. Consumer projects can use .NET SDK 8 or 10. [Platform support and version policy](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/docs/releases/version-policy.md)
 
-This manual covers **0.1.0**. The seven packages share a version and can be installed individually. The release notes cover package sources and upgrades from both previews. [0.1.0 release notes](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/docs/releases/0.1.0.md) · [Preview.2 installation results](https://yuchia-wei.github.io/ArchPrecept/releases/0.1.0-preview.2.html) · [Documentation in Traditional Chinese](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/docs/README.md)
+For the Entity rules in the 0.2.0 preview, see the [preview installation and upgrade notes](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.2.0-preview.1/docs/releases/0.2.0-preview.1.md). The stable manual covers **0.1.0**. The seven packages share a version and can be installed individually. The release notes cover package sources and upgrades from both previews. [0.1.0 release notes](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/docs/releases/0.1.0.md) · [Preview.2 installation results](https://yuchia-wei.github.io/ArchPrecept/releases/0.1.0-preview.2.html) · [Documentation in Traditional Chinese](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/docs/README.md)
 
 ## Getting started
 
