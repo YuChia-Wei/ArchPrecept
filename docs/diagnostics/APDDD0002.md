@@ -35,7 +35,7 @@ ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)�
 
 `Expected` 指定的型別無法唯一解析、角色未辨識或設定無效時，Analyzer 對該宣告回報 `not-evaluated` 及原因，Rule ID 留空。型別與角色可辨識、但沒有規則適用於該角色時，則回報 `not-applicable`。
 
-有對應規則時，Analyzer 逐條回報狀態。規則停用時回報 `disabled`。規則已啟用，但型別來自產生碼或只有 metadata 時，回報 `not-evaluated`。宣告形狀不適用時回報 `not-applicable`，符合適用條件時回報 `applicable`。
+有對應規則時，Analyzer 逐條回報狀態。規則停用時回報 `disabled`。針對型別宣告的規則在宣告來自產生碼或只有 metadata 時回報 `not-evaluated`。宣告形狀不適用時回報 `not-applicable`，符合適用條件時回報 `applicable`。開發版的 APDDD1027／APDDD1028 檢查手寫呼叫端，因此參考組件中的 Entity 也可成為寫入或建立的目標。此處的 `applicable` 只表示該目標可受檢查。
 
 已啟用的 Value Object 檢查遇到 `object`、`dynamic`、未知 metadata wrapper、無約束泛型、循環或深度上限時，會對無法判定的成員回報 `not-evaluated`。
 

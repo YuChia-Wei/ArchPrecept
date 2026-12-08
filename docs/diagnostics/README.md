@@ -1,7 +1,7 @@
 ---
 title: "ArchPrecept 分析器 Diagnostic 說明書"
 document_id: DOC-DIAGNOSTICS
-document_version: 0.5
+document_version: 0.6
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/README.md
@@ -19,7 +19,7 @@ canonical_path: docs/diagnostics/README.md
 
 Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`DDD` 是 Domain-Driven Design，代表這套分析器支援 DDD 的產品方向。個別規則的設計可依據 DDD、Clean Architecture、ASP.NET Core 平台慣例或 ArchPrecept 的產品政策。[方法論與平台來源](../product/methodology-references.md)
 
-建置訊息、IDE、`.editorconfig`、XML 的 `<Rule id>` 與 suppression 都使用完整的 Roslyn 診斷 ID，例如 `APDDD1001`。同一條產品規則在 Catalog 裡有架構規則 ID，例如 `AP-REPOSITORY-001`。`APDDD0001` 與 `APDDD0002` 分別回報設定及評估範圍，`APDDD1001` 到 `APDDD1024` 對應 Catalog 的 24 條產品規則。
+建置訊息、IDE、`.editorconfig`、XML 的 `<Rule id>` 與 suppression 都使用完整的 Roslyn 診斷 ID，例如 `APDDD1001`。同一條產品規則在 Catalog 裡有架構規則 ID，例如 `AP-REPOSITORY-001`。`APDDD0001` 與 `APDDD0002` 分別回報設定及評估範圍。`0.1.0` 包含 `APDDD1001` 到 `APDDD1024`。本開發版新增的 Entity 規則為 `APDDD1025` 到 `APDDD1032`。
 
 早期預覽版的 `DBA` 前綴源自 Dotnet Backend Analyzers。升級至 `0.1.0-preview.2` 時，新 ID 沿用原來的四位數字，例如 `DBA1001` 對應 `APDDD1001`。若仍使用 `0.1.0-preview.1`，請查該版固定手冊。[原始 Dotnet Backend Analyzers](https://github.com/YuChia-Wei/ai-collaboration-framework/blob/v0.0.2/tools/DotnetBackendAnalyzers/README.md#L1-L9) · [升級診斷設定與報告](../package-usage.md#從預覽版升級-diagnostic-id) · [0.1.0-preview.1 診斷手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/diagnostics/README.md)
 
@@ -59,5 +59,13 @@ Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`
 | [APDDD1022](APDDD1022.md) | 禁止已辨識的 gRPC／背景服務入口直接存取持久化。 | `error`，delivery |
 | [APDDD1023](APDDD1023.md) | 禁止 gRPC／背景服務入口直接建立 Handler 或 Use Case。 | `error`，delivery |
 | [APDDD1024](APDDD1024.md) | 限制 gRPC／背景服務入口可透過建構式注入的相依。 | `error`，delivery |
+| [APDDD1025](APDDD1025.md) | 限制 Entity 對組件內或外部呼叫端開放一般 setter。 | `warning`，ddd |
+| [APDDD1026](APDDD1026.md) | 限制 Entity 的公開實例成員暴露可修改集合。 | `warning`，ddd |
+| [APDDD1027](APDDD1027.md) | 限制其他型別直接寫入 Entity 欄位或屬性。 | `warning`，ddd |
+| [APDDD1028](APDDD1028.md) | 限制以物件初始設定式建立 Entity 的位置。 | `warning`，ddd |
+| [APDDD1029](APDDD1029.md) | 檢查 Entity 直接讀取目前時間。 | `warning`，ddd |
+| [APDDD1030](APDDD1030.md) | 檢查 Entity 的時鐘欄位、屬性與建構式參數。 | `error`，ddd |
+| [APDDD1031](APDDD1031.md) | 提示一般 Entity 方法透過參數接受時鐘。 | `info`，ddd |
+| [APDDD1032](APDDD1032.md) | 檢查 Entity 的已知 I/O 相依及非同步方法。 | `warning`，ddd |
 
 `0.1.0` 未提供設定時使用 `legacy`，啟用 APDDD1001–APDDD1017。其餘規則可選用對應 Profile 或逐條啟用。一般規則診斷提供 Rule ID、角色、證據、信心與 HelpLink，可透過 `dotnet build -p:ErrorLog=diagnostics.sarif` 取回。判讀時請一併核對規則涵蓋的條件及實際編譯範圍。[評估範圍](APDDD0002.md) · [穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)

@@ -17,6 +17,14 @@ internal static class DiagnosticReporting
             context.ContainingSymbol.ContainingType, arguments);
         if (diagnostic is not null) context.ReportDiagnostic(diagnostic);
     }
+
+    /// <summary>在呼叫端回報違規，診斷的角色與型別來自受檢的目標物件。</summary>
+    internal static void ReportForType(OperationAnalysisContext context, DiagnosticDescriptor descriptor, Location location,
+        ITypeSymbol subject, params object[] arguments)
+    {
+        var diagnostic = Create(RoleClassifier.For(context.Compilation, context.Options), descriptor, location, subject, arguments);
+        if (diagnostic is not null) context.ReportDiagnostic(diagnostic);
+    }
     /// <summary>回報符號分析結果，保留共同的規則與角色 metadata。</summary>
     internal static void Report(SymbolAnalysisContext context, DiagnosticDescriptor descriptor, Location location, params object[] arguments)
     {
@@ -43,7 +51,7 @@ internal static class DiagnosticReporting
 
     /// <summary>建立已套用啟用與自訂 severity 的診斷；編譯器會再套用標準 severity 設定。</summary>
     private static Diagnostic? Create(RoleClassifier classifier, DiagnosticDescriptor descriptor, Location location,
-        INamedTypeSymbol? subject, object[] arguments, RoleMatch? roleEvidence = null)
+        ITypeSymbol? subject, object[] arguments, RoleMatch? roleEvidence = null)
     {
         var config = classifier.Configuration;
         if (!config.IsEnabled(descriptor.Id) || config.Severity(descriptor.Id) == "none") return null;

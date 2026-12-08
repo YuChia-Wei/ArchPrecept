@@ -169,6 +169,29 @@ public sealed class ConfigurationCoverageAnalyzerTests
     }
 
     [Fact]
+    public async Task Entity_naming_convention_alone_does_not_make_encapsulation_checks_applicable()
+    {
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ConfigurationCoverageAnalyzer(), "class OrderEntity {}",
+            """<ArchPrecept version="1" profiles="ddd" namingConventions="true"><Expected type="OrderEntity" role="entity" /></ArchPrecept>""");
+        var scope = Assert.Single(diagnostics, d => d.Properties["scopeKind"] == "type"
+            && d.Properties["diagnosticId"] == "APDDD1025");
+        Assert.Equal("not-evaluated", scope.Properties["status"]);
+    }
+
+    [Fact]
+    public async Task External_entity_contract_can_be_a_write_target_in_this_compilation()
+    {
+        var domain = AnalyzerTestHelper.ReferenceAssembly("public interface IEntity { int State { get; set; } }", "Domain");
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ConfigurationCoverageAnalyzer(),
+            "class Editor { void Set(IEntity entity) => entity.State = 1; }",
+            """<ArchPrecept version="1" profiles="ddd"><Role name="entity" metadataName="IEntity" assembly="Domain" /><Expected type="IEntity" role="entity" /></ArchPrecept>""",
+            references: new[] { domain });
+        var write = Assert.Single(diagnostics, d => d.Properties["scopeKind"] == "type"
+            && d.Properties["diagnosticId"] == "APDDD1027");
+        Assert.Equal("applicable", write.Properties["status"]);
+    }
+
+    [Fact]
     public async Task Helpers_without_declared_scope_are_not_coverage_gaps()
     {
         Assert.Empty(await AnalyzerTestHelper.GetDiagnosticsAsync(new ConfigurationCoverageAnalyzer(), "class Helper {} class SampleMapper {}"));

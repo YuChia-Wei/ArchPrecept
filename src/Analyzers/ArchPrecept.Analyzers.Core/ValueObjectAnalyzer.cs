@@ -99,12 +99,12 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
             if (named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
                 return Inspect(named.TypeArguments[0], path + ".Value", classifier, entityCheck, visited, depth + 1);
 
-            var container = IsKnownContainer(named) ? named
-                : RoleClassifier.TypeClosure(named).OfType<INamedTypeSymbol>().Where(IsKnownContainer)
-                    .OrderByDescending(IsMutableContainer).FirstOrDefault();
+            var container = CollectionTypeFacts.IsKnownContainer(named) ? named
+                : RoleClassifier.TypeClosure(named).OfType<INamedTypeSymbol>().Where(CollectionTypeFacts.IsKnownContainer)
+                    .OrderByDescending(CollectionTypeFacts.IsMutableContainer).FirstOrDefault();
             if (container is not null)
             {
-                if (!entityCheck && IsMutableContainer(container)) return Inspection.Failed(path, "known mutable collection " + container.Name);
+                if (!entityCheck && CollectionTypeFacts.IsMutableContainer(container)) return Inspection.Failed(path, "known mutable collection " + container.Name);
                 if (!entityCheck && !RoleClassifier.InNamespace(container, "System.Collections.Immutable"))
                     return Inspection.Unknown(path, "read-only collection interface does not prove backing-state immutability");
                 return InspectChildren(container.TypeArguments.Select((argument, index) =>
@@ -169,25 +169,6 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         || (type.ContainingNamespace?.ToDisplayString() == "System"
             && type.ContainingAssembly?.Identity.Name is "System.Runtime" or "System.Private.CoreLib" or "mscorlib"
             && type.Name is "Guid" or "DateTime" or "DateTimeOffset" or "TimeSpan" or "DateOnly" or "TimeOnly");
-
-    /// <summary>只將已知 BCL collection 的型別引數解讀成元素，不猜測任意 generic wrapper。</summary>
-    private static bool IsKnownContainer(INamedTypeSymbol type)
-    {
-        if (type.TypeArguments.Length == 0) return false;
-        var assembly = type.ContainingAssembly.Identity.Name;
-        if (assembly is not ("System.Runtime" or "System.Collections" or "System.Private.CoreLib" or "mscorlib" or "System.Collections.Immutable" or "System.ObjectModel")) return false;
-        var ns = type.ContainingNamespace.ToDisplayString();
-        return ns == "System.Collections.Generic" && type.Name is
-            "List" or "Dictionary" or "HashSet" or "SortedSet" or "SortedDictionary" or "SortedList" or "Queue" or "Stack" or "LinkedList"
-            or "IEnumerable" or "ICollection" or "IList" or "IDictionary" or "ISet" or "IReadOnlyCollection" or "IReadOnlyList" or "IReadOnlyDictionary" or "IReadOnlySet"
-            || ns == "System.Collections.Immutable" && type.Name is "ImmutableArray" or "ImmutableList" or "ImmutableHashSet" or "ImmutableDictionary" or "ImmutableSortedDictionary" or "ImmutableSortedSet" or "ImmutableQueue" or "ImmutableStack" or "IImmutableList" or "IImmutableSet" or "IImmutableDictionary" or "IImmutableQueue" or "IImmutableStack"
-            || ns == "System.Collections.ObjectModel" && type.Name is "Collection" or "ObservableCollection" or "ReadOnlyCollection" or "ReadOnlyDictionary";
-    }
-
-    /// <summary>辨識允許寫入操作的集合契約與實作。</summary>
-    private static bool IsMutableContainer(INamedTypeSymbol type) => type.Name is
-        "List" or "Dictionary" or "HashSet" or "SortedSet" or "SortedDictionary" or "SortedList" or "Queue" or "Stack" or "LinkedList"
-        or "ICollection" or "IList" or "IDictionary" or "ISet" or "Collection" or "ObservableCollection";
 
     /// <summary>保存有界型別檢查的結果與可讀路徑。</summary>
     private sealed class Inspection

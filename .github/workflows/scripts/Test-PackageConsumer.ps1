@@ -348,7 +348,7 @@ namespace Fake
     $policyConfiguration.Replace('legacy,ddd,adapters,delivery,framework', 'core') | Set-Content 'policy/archprecept.project.xml'
     (@('root = true', '[*.cs]', 'dotnet_diagnostic.APDDD0002.severity = warning') + @($ruleIds | ForEach-Object { "dotnet_diagnostic.$_.severity = warning" })) | Set-Content 'policy/.editorconfig'
     $diagnostics = dotnet build 'policy/Consumer.csproj' -c Release --no-restore -t:Rebuild 2>&1 | Out-String
-    if ($diagnostics -notmatch 'warning APDDD1002' -or $diagnostics -match 'warning APDDD100[4679]|warning APDDD101[1456789]|warning APDDD102[0-4]|CS8032|CS9057|AD0001') { throw "Profile selection regression: $diagnostics" }
+    if ($diagnostics -notmatch 'warning APDDD1002' -or $diagnostics -match 'warning APDDD100[4679]|warning APDDD101[1456789]|warning APDDD102\d|warning APDDD103[0-2]|CS8032|CS9057|AD0001') { throw "Profile selection regression: $diagnostics" }
     # Generated declarations remain excluded, while explicit coverage reports the exclusion.
     $policyConfiguration | Set-Content 'policy/archprecept.project.xml'
     Move-Item -LiteralPath 'policy/Cases.cs' -Destination 'policy/Cases.g.cs'

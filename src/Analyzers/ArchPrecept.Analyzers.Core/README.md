@@ -8,7 +8,7 @@
 - [唯一 Rule Catalog](../../../rules/catalog.xml)
 - [Products Web API 套件 sample](../../../samples/Products/README.md)
 
-APDDD1001–APDDD1017 採 legacy 預設。選用 ddd 時，APDDD1018／APDDD1019 檢查 Value Object。adapters 與 framework 分別啟用 APDDD1020／APDDD1021，檢查 Outbound Adapter。delivery 啟用 APDDD1022–APDDD1024，檢查 gRPC／背景服務入口。APDDD0001 表示無效設定，APDDD0002 提供組件角色摘要和型別評估範圍。每項規則的 Profile、角色及 severity 由 Catalog 提供。
+APDDD1001–APDDD1017 採 legacy 預設。選用 ddd 時，APDDD1018／APDDD1019 檢查 Value Object。本開發版另以 APDDD1025–APDDD1032 檢查 Entity 封裝、時鐘與 I/O 相依。adapters 與 framework 分別啟用 APDDD1020／APDDD1021，檢查 Outbound Adapter。delivery 啟用 APDDD1022–APDDD1024，檢查 gRPC／背景服務入口。APDDD0001 表示無效設定，APDDD0002 提供組件角色摘要和型別評估範圍。每項規則的 Profile、角色及 severity 由 Catalog 提供。
 
 ```xml
 <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />

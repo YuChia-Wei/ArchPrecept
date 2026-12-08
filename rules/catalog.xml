@@ -96,4 +96,36 @@
     severity="Error" profiles="delivery" roles="grpc-service,background-service" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
     document="docs/diagnostics/APDDD1024.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs"
     description="gRPC services and background services must not inject handlers, buses, domain event dispatchers, Domain services, repositories or query services. The HTTP PureQuery exception does not apply." />
+  <Rule id="AP-ENTITY-001" diagnostic="APDDD1025" title="Entity setter permits external mutation" message="Entity '{0}' exposes a writable setter on '{1}'"
+    severity="Warning" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1025.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityEncapsulationAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityEncapsulationAnalyzerTests.cs"
+    description="Encapsulate instance property writes behind domain behavior. Init-only accessors are allowed." />
+  <Rule id="AP-ENTITY-002" diagnostic="APDDD1026" title="Entity exposes a mutable collection" message="Entity '{0}' exposes mutable collection '{1}'"
+    severity="Warning" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1026.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityEncapsulationAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityEncapsulationAnalyzerTests.cs"
+    description="Do not expose a known mutable collection through a public instance field or getter." />
+  <Rule id="AP-ENTITY-003" diagnostic="APDDD1027" title="Entity member written outside its boundary" message="External write to entity '{0}' member '{1}'"
+    severity="Warning" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1027.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityWriteAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityWriteAnalyzerTests.cs"
+    description="Direct entity instance field or property writes belong inside the entity, its nested types or its inheritance hierarchy." />
+  <Rule id="AP-ENTITY-004" diagnostic="APDDD1028" title="Entity object initializer used outside creation or rehydration" message="Object initializer for entity '{0}' is not permitted in '{1}'"
+    severity="Warning" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1028.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityWriteAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityWriteAnalyzerTests.cs"
+    description="Restrict member-setting entity object initializers to entity-owned creation or identified persistence mapping. Test fixtures can disable this rule independently." />
+  <Rule id="AP-ENTITY-005" diagnostic="APDDD1029" title="Entity reads the current time" message="Entity '{0}' reads the current time through '{1}'"
+    severity="Warning" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1029.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs"
+    description="Pass a time value into domain behavior instead of reading the current time." />
+  <Rule id="AP-ENTITY-006" diagnostic="APDDD1030" title="Entity holds a clock dependency" message="Entity '{0}' declares a clock dependency at '{1}'"
+    severity="Error" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1030.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs"
+    description="Keep clock dependencies out of fields, properties and constructor parameters of the entity." />
+  <Rule id="AP-ENTITY-007" diagnostic="APDDD1031" title="Entity method accepts a clock" message="Entity '{0}' accepts a clock at '{1}'"
+    severity="Info" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1031.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs"
+    description="An ordinary entity method should receive the relevant time as a value." />
+  <Rule id="AP-ENTITY-008" diagnostic="APDDD1032" title="Entity depends on I/O or exposes asynchronous behavior" message="Entity '{0}' declares an I/O dependency or asynchronous behavior at '{1}'"
+    severity="Warning" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    document="docs/diagnostics/APDDD1032.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs"
+    description="Identify selected I/O dependency types and asynchronous method signatures in entity code." />
 </RuleCatalog>

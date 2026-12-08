@@ -28,4 +28,12 @@ internal static class RuleDescriptors
     internal static readonly DiagnosticDescriptor DeliveryPersistenceAccess = RuleCatalog.Descriptor("APDDD1022");
     internal static readonly DiagnosticDescriptor DeliveryDirectConstruction = RuleCatalog.Descriptor("APDDD1023");
     internal static readonly DiagnosticDescriptor DeliveryForbiddenDependency = RuleCatalog.Descriptor("APDDD1024");
+    internal static readonly DiagnosticDescriptor EntitySetter = RuleCatalog.Descriptor("APDDD1025");
+    internal static readonly DiagnosticDescriptor EntityMutableCollection = RuleCatalog.Descriptor("APDDD1026");
+    internal static readonly DiagnosticDescriptor EntityExternalWrite = RuleCatalog.Descriptor("APDDD1027");
+    internal static readonly DiagnosticDescriptor EntityInitializer = RuleCatalog.Descriptor("APDDD1028");
+    internal static readonly DiagnosticDescriptor EntityCurrentTime = RuleCatalog.Descriptor("APDDD1029");
+    internal static readonly DiagnosticDescriptor EntityClockDependency = RuleCatalog.Descriptor("APDDD1030");
+    internal static readonly DiagnosticDescriptor EntityClockParameter = RuleCatalog.Descriptor("APDDD1031");
+    internal static readonly DiagnosticDescriptor EntityIoDependency = RuleCatalog.Descriptor("APDDD1032");
 }

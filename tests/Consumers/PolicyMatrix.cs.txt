@@ -5,7 +5,19 @@ using System.Threading.Tasks;
 public interface IValue { }
 public interface IEntity { }
 public interface ILocalEvents { }
-public sealed class Account : IEntity { }
+public sealed class Account : IEntity
+{
+    public int Balance { get; set; }
+    public System.Collections.Generic.List<int> Entries { get; } = new();
+    public TimeProvider Clock { get; } = TimeProvider.System;
+    public DateTimeOffset Observe(TimeProvider clock) => clock.GetUtcNow();
+    public Task FlushAsync() => Task.CompletedTask;
+}
+public sealed class AccountEditor
+{
+    public Account Open() => new Account { Balance = 1 };
+    public void Credit(Account account) => account.Balance++;
+}
 public sealed class Money : IValue
 {
     public int Amount { get; set; }

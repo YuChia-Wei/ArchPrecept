@@ -1,6 +1,6 @@
 # Analyzer 設定、角色與評估契約
 
-此頁說明 0.1.0 的 Analyzer 設定、角色辨識及診斷範圍。[當版說明](../releases/0.1.0.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
+此頁說明 Analyzer 設定、角色辨識及診斷範圍。開發版新增的規則另在下方標示。[0.1.0 版本說明](../releases/0.1.0.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
 
 ## 目前預設與選用
 
@@ -61,7 +61,7 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 
 `Expected` 指定要逐規則回報覆蓋情形的型別與角色。型別狀態包括 `applicable`、`not-evaluated`、`disabled` 與 `not-applicable`。已啟用的 Value Object 規則遇到無法分析的狀態，例如 `object` 成員，即使省略 `Expected`，仍會針對該成員回報 `not-evaluated`。判讀時應合併同次編譯的範圍摘要、成員回報、實際違規、設定錯誤與載入狀態。`applicable` 僅表示宣告符合適用條件。[APDDD0002 的觸發條件與判讀](../diagnostics/APDDD0002.md#適用範圍與觸發條件)
 
-一般規則診斷 properties 包含 Catalog 規則 ID（`ruleId`）、Roslyn 診斷 ID（`diagnosticId`）、角色、證據、信心、型別與狀態，可由 `dotnet build -p:ErrorLog=diagnostics.sarif` 擷取。Generated code 不執行規則；明確預期的 generated 型別回報 not-evaluated。未涵蓋的語法／宣告位置、找不到型別或角色不足會給理由。Analyzer 載入錯誤與 AD0001 必須由 consumer／CI 另外當成失敗。
+一般規則診斷 properties 包含 Catalog 規則 ID（`ruleId`）、Roslyn 診斷 ID（`diagnosticId`）、角色、證據、信心、型別與狀態，可由 `dotnet build -p:ErrorLog=diagnostics.sarif` 擷取。一般規則略過 generated code。APDDD1027／APDDD1028 仍可檢查手寫程式對產生型別或參考組件的使用。明確宣告的評估範圍與原因見 [APDDD0002](../diagnostics/APDDD0002.md)。Analyzer 載入錯誤與 AD0001 必須由 consumer／CI 另外當成失敗。
 
 ## 程序內領域事件 port
 
@@ -85,6 +85,21 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 ```
 
 上述例子要求 `OrderJob` 實作 `IJobEntry`。實作中的自有 Use Case、Handler、持久化等角色可依需要另行精確映射。`framework` 啟用既有 Use Case 規則，涵蓋 `Grpc.Core.Api` 組件中 `Grpc.Core` 命名空間及子命名空間的傳輸型別。生成的 gRPC stub 沿用標準 generated code 排除。 [交付入口理由](rule-design-rationale.md#delivery)
+
+## 開發版的 Entity 與 Aggregate Root 規則
+
+選用 `ddd` 或個別規則時，APDDD1025–APDDD1032 辨識具內建或精確映射契約的 Entity／Aggregate Root。內建 ES Aggregate 繼承 Aggregate 契約。自有 ES 模型若只映射 `event-sourced-aggregate`，要採用這些規則時可再映射其 `entity` 或 `aggregate` 契約。自有模型無須引入 ArchPrecept Contracts。
+
+| 情境 | 判定 |
+|---|---|
+| 讀寫既有訂單 | APDDD1025 檢查可對外或同組件開放的普通 setter。APDDD1026 檢查公開的可變集合。APDDD1027 檢查呼叫端直接寫入實例成員。 |
+| 建立或還原訂單 | `init` 可表達建立後固定的資料。APDDD1028 限制可使用成員賦值初始設定式的位置。既有物件的後續寫入仍按 APDDD1027 判斷。[建立與還原](../diagnostics/APDDD1028.md) |
+| 依某個業務時間判斷 | 呼叫端取得時間後以值傳入。APDDD1029 檢查讀取現在時間，APDDD1030 檢查持有時鐘，APDDD1031 提示一般方法直接接收時鐘。 |
+| 儲存或傳送訊息 | APDDD1032 檢查特定 I/O 型別的直接相依及非同步方法。DbContext 的型別參考另由 APDDD1003 檢查；同時需要兩者時可組合 `core,ddd`。 |
+
+在宣告 Entity 的專案掛載 Analyzer 可檢查成員形狀。APDDD1027／APDDD1028 在編譯呼叫端時檢查寫入及建立位置，所以呼叫端也要掛載 Analyzer 並提供角色設定。僅用名稱慣例得到的角色證據不足以觸發這些規則。方法是否維護業務不變條件，仍須用實際狀態轉換與業務範例驗證。
+
+`0.1.0` 的 `ddd` 只含 VO 規則。已選此 Profile 的專案升級到含 Entity 規則的版本時，可能因新增錯誤或 warnings-as-errors 中斷建置。這組規則應隨下一條不相容版本線交付。各規則的觸發位置、例外及嚴重性設定見[診斷目錄](../diagnostics/README.md)。
 
 ## ValueObject 規則的本版語意
 

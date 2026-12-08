@@ -65,14 +65,20 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
             {
                 var state = "applicable";
                 var reason = "role and declaration are eligible; execution and conformance are not attested by this scope report";
-                if (!config.IsEnabled(id) || config.Severity(id) == "none" || IsSuppressed(context, type, id))
+                var checksCallSite = id is "APDDD1027" or "APDDD1028";
+                if (!config.IsEnabled(id) || config.Severity(id) == "none" || IsSuppressed(context, type, id, checksCallSite))
                 { state = "disabled"; reason = "profile, rule override or compiler severity disables this rule"; }
-                else if (!type.Locations.Any(candidate => candidate.IsInSource) || IsGenerated(type))
+                else if (!checksCallSite && (!type.Locations.Any(candidate => candidate.IsInSource) || IsGenerated(type)))
                 { state = "not-evaluated"; reason = "metadata-only or generated declaration is excluded"; }
                 else if (id is "APDDD1018" or "APDDD1019" && match.Confidence != "high")
                 { state = "not-evaluated"; reason = "ValueObject rules require an explicit or built-in contract, not a naming convention"; }
+                else if (expected.Value is "entity" or "aggregate" && RuleCatalog.GetProfiles(id).Contains("ddd")
+                    && !EntityRuleFacts.IsEntity(classifier, type))
+                { state = "not-evaluated"; reason = "entity rules require an explicit or built-in entity or aggregate contract"; }
                 else if (!Supports(type, id))
                 { state = "not-applicable"; reason = "this rule does not analyze this declaration kind or abstract shape"; }
+                else if (checksCallSite)
+                { reason = "eligible entity target; each non-generated call site uses its own compiler settings"; }
                 else if (id is "APDDD1020" or "APDDD1021" && match.Confidence != "high")
                 { state = "not-evaluated"; reason = "outbound adapter rules require an explicit or built-in contract"; }
                 context.ReportDiagnostic(Status(location, expected.Key, expected.Value, id, state, reason, match));
@@ -128,11 +134,11 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>檢查標準 Roslyn 對檔案或 compilation 的停用設定。</summary>
-    private static bool IsSuppressed(CompilationAnalysisContext context, INamedTypeSymbol type, string id)
+    private static bool IsSuppressed(CompilationAnalysisContext context, INamedTypeSymbol type, string id, bool checksCallSite)
     {
         if (context.Compilation.Options.SpecificDiagnosticOptions.TryGetValue(id, out var setting) && setting == ReportDiagnostic.Suppress)
             return true;
-        return type.DeclaringSyntaxReferences.Any(reference =>
+        return !checksCallSite && type.DeclaringSyntaxReferences.Any(reference =>
             (context.Compilation.Options.SyntaxTreeOptionsProvider?.TryGetDiagnosticValue(
                 reference.SyntaxTree, id, context.CancellationToken, out var effective) == true && effective == ReportDiagnostic.Suppress)
             || (context.Options.AnalyzerConfigOptionsProvider.GetOptions(reference.SyntaxTree)
@@ -144,6 +150,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
     {
         if (id == "APDDD1015") return type.TypeKind == TypeKind.Interface || !type.IsAbstract;
         if (id == "APDDD1016") return type.TypeKind is TypeKind.Class or TypeKind.Struct;
+        if (id == "APDDD1027") return type.TypeKind is TypeKind.Interface or TypeKind.Class or TypeKind.Struct;
         if (id is "APDDD1001" or "APDDD1018" or "APDDD1019") return true;
         if (id is "APDDD1020" or "APDDD1021") return OutboundAdapterAnalyzer.IsConcreteClass(type);
         if (id is "APDDD1004" or "APDDD1005" or "APDDD1006" or "APDDD1014" or "APDDD1022" or "APDDD1023" or "APDDD1024")
@@ -151,14 +158,14 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         return type.TypeKind is TypeKind.Class or TypeKind.Struct;
     }
 
-    /// <summary>辨識來源產生器與工具產生的型別，維持規則略過 generated code 的契約。</summary>
-    internal static bool IsGenerated(INamedTypeSymbol type) => IsGenerated(type, null, default);
+    /// <summary>辨識工具產生的型別或成員，包含手寫 partial 型別中的產生成員。</summary>
+    internal static bool IsGenerated(ISymbol symbol) => IsGenerated(symbol, null, default);
 
     /// <summary>以型別屬性及全部宣告來源判斷生成碼，容許混合手寫與生成的 partial 型別。</summary>
-    private static bool IsGenerated(INamedTypeSymbol type, Dictionary<SyntaxTree, bool>? generatedTrees, CancellationToken cancellationToken) =>
-        type.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() is
+    private static bool IsGenerated(ISymbol symbol, Dictionary<SyntaxTree, bool>? generatedTrees, CancellationToken cancellationToken) =>
+        symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() is
             "System.CodeDom.Compiler.GeneratedCodeAttribute" or "System.Runtime.CompilerServices.CompilerGeneratedAttribute")
-        || (type.DeclaringSyntaxReferences.Length > 0 && type.DeclaringSyntaxReferences.All(reference =>
+        || (symbol.DeclaringSyntaxReferences.Length > 0 && symbol.DeclaringSyntaxReferences.All(reference =>
             IsGeneratedTree(reference.SyntaxTree, generatedTrees, cancellationToken)));
 
     private static readonly string[] GeneratedFileSuffixes = { ".g.cs", ".g.i.cs", ".generated.cs", ".designer.cs" };

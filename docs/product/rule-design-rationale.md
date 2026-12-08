@@ -89,6 +89,10 @@ ArchPrecept 的 `mapper` 指資料表示之間的純物件轉換：不持有執�
 <a id="domain"></a>
 ## 領域狀態、事件重建與 Value Object
 
+選用 `ddd` 的 Entity 將狀態改動收在領域行為內。例如訂單可公開品項清單供讀取，新增品項則由訂單檢查數量並更新明細。公開 setter 或可直接修改的集合會讓另一個物件繞過這個入口。持久化還原已保存的事實有不同的責任，因此另檢查建立位置。唯讀集合介面只限制該宣告型別提供的操作。[成員封裝](../diagnostics/APDDD1025.md) · [建立與還原](../diagnostics/APDDD1028.md)
+
+呼叫端可先取得結算日、時區與儲存資料，再以明確的值呼叫領域方法。同一筆輸入便能重現跨日判斷，測試也可涵蓋截止時間前後。產品檢查已知時鐘與 I/O 型別及特定操作。判斷應歸屬哪個物件、跨聚合協調是否正確、重複的狀態集合是否代表同一條業務規則，仍需要具體業務案例。[時間讀取](../diagnostics/APDDD1029.md) · [I/O 與非同步方法](../diagnostics/APDDD1032.md)
+
 [APDDD1003](../diagnostics/APDDD1003.md)保護 Aggregate／Entity 的領域行為不依賴資料存取機制。其理由來自 [Dependency Rule](methodology-references.md#s2)及 [Aggregate 一致性邊界](methodology-references.md#s1)：不變條件應能在不啟動特定資料庫 Provider 的條件下推演與測試。這可能增加儲存模型轉換成本；目前 DbContext 子集檢查不是所有 I/O 或跨專案依賴的完整證明。
 
 只有明確採用 Event Sourcing 的 Aggregate 受 [APDDD1009](../diagnostics/APDDD1009.md)約束。[事件重建及重播副作用分離](methodology-references.md#s7)支持事件轉換路徑，產品再選擇合法 Transition、pending events 與確認提交的契約。新行為與歷史重播須得到一致的領域狀態；重播不能成為新的 pending 變更，亦不能因重播重做外部副作用。代價是維護事件、版本演進及重建測試。一般 Aggregate 不因此被要求採 Event Sourcing。

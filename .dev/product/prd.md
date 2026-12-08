@@ -93,6 +93,7 @@ P0 為核心能力或必要交付要求，P1 與 P2 保存後續需求與優先�
 | AN-010 | Diagnostic 訊息必須指出被判定角色與違反原因 | P0 | 測試驗證 Message Argument 與 Evidence |
 | AN-011 | Code Fix 僅能用於低風險、語意明確的修正 | P2 | 高風險架構重構不提供自動 Code Fix |
 | AN-012 | 現有 Diagnostic 重構後不得發生未記錄的 ID 或語意變更 | P0 | 代表性案例可辨識非預期的診斷行為變更 |
+| AN-013 | 選用 `ddd` 的團隊可限制一般 Entity 與 Aggregate Root 的狀態寫入、可變集合、時鐘與 I/O 相依 | P1 | 在內建或自有契約的模型及呼叫端，依 [APDDD1025–APDDD1032](../../docs/diagnostics/README.md) 區分領域方法、外部寫入、持久化還原及時間值傳入；DTO 與只有名稱慣例的型別可正常使用。`legacy` 維持原有範圍。 |
 
 ## 6. 功能需求：Reference Contract Libraries
 
