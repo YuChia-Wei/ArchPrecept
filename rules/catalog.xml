@@ -111,7 +111,7 @@
   <Rule id="AP-ENTITY-004" diagnostic="APDDD1028" title="Entity object initializer used outside creation or rehydration" message="Object initializer for entity '{0}' is not permitted in '{1}'"
     severity="Warning" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
     document="docs/diagnostics/APDDD1028.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityWriteAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityWriteAnalyzerTests.cs"
-    description="Restrict member-setting entity object initializers to entity-owned creation or identified persistence mapping. Test fixtures can disable this rule independently." />
+    description="Restrict member-setting entity object initializers to entity-owned creation, identified persistence mapping or a test project identified by MSBuild." />
   <Rule id="AP-ENTITY-005" diagnostic="APDDD1029" title="Entity reads the current time" message="Entity '{0}' reads the current time through '{1}'"
     severity="Warning" profiles="ddd" roles="entity,aggregate" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
     document="docs/diagnostics/APDDD1029.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs"

@@ -32,7 +32,8 @@ public sealed class EntityWriteAnalyzer : DiagnosticAnalyzer
                 start.RegisterOperationAction(operation => AnalyzeWrite(operation, classifier),
                     OperationKind.SimpleAssignment, OperationKind.CompoundAssignment, OperationKind.CoalesceAssignment,
                     OperationKind.DeconstructionAssignment, OperationKind.Increment, OperationKind.Decrement);
-            if (config.IsEnabled(RuleDescriptors.EntityInitializer.Id) && config.Severity(RuleDescriptors.EntityInitializer.Id) != "none")
+            if (!config.IsTestProject && config.IsEnabled(RuleDescriptors.EntityInitializer.Id)
+                && config.Severity(RuleDescriptors.EntityInitializer.Id) != "none")
                 start.RegisterOperationAction(operation => AnalyzeInitializer(operation, classifier),
                     OperationKind.ObjectOrCollectionInitializer);
         });

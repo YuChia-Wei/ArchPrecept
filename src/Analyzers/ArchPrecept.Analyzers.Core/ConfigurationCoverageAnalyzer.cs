@@ -68,6 +68,8 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
                 var checksCallSite = id is "APDDD1027" or "APDDD1028";
                 if (!config.IsEnabled(id) || config.Severity(id) == "none" || IsSuppressed(context, type, id, checksCallSite))
                 { state = "disabled"; reason = "profile, rule override or compiler severity disables this rule"; }
+                else if (id == RuleDescriptors.EntityInitializer.Id && config.IsTestProject)
+                { state = "not-applicable"; reason = "entity object initializers are allowed in test projects"; }
                 else if (!checksCallSite && (!type.Locations.Any(candidate => candidate.IsInSource) || IsGenerated(type)))
                 { state = "not-evaluated"; reason = "metadata-only or generated declaration is excluded"; }
                 else if (id is "APDDD1018" or "APDDD1019" && match.Confidence != "high")

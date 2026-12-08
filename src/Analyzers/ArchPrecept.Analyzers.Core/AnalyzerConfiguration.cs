@@ -29,6 +29,7 @@ internal sealed class AnalyzerConfiguration
     internal ImmutableHashSet<string> Profiles { get; private set; } = ImmutableHashSet.Create("legacy");
     internal bool NamingConventions { get; private set; } = true;
     internal bool HasConfigurationFile { get; private set; }
+    internal bool IsTestProject { get; private set; }
     internal string? Layer { get; private set; }
     internal Dictionary<string, ContractMapping> Mappings { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, NamingConvention> Conventions { get; } = new(StringComparer.Ordinal);
@@ -40,7 +41,12 @@ internal sealed class AnalyzerConfiguration
     /// <summary>按 repository、project 順序讀取明確加入 AdditionalFiles 的兩層設定。</summary>
     internal static AnalyzerConfiguration Load(AnalyzerOptions options)
     {
-        var result = new AnalyzerConfiguration();
+        var globalOptions = options.AnalyzerConfigOptionsProvider.GlobalOptions;
+        var result = new AnalyzerConfiguration
+        {
+            IsTestProject = IsTrue(globalOptions, "build_property.IsTestProject")
+                || IsTrue(globalOptions, "build_property.IsTestingPlatformApplication")
+        };
         foreach (var name in new[] { RepositoryFileName, ProjectFileName })
         {
             var files = options.AdditionalFiles.Where(file =>
@@ -60,6 +66,10 @@ internal sealed class AnalyzerConfiguration
         }
         return result;
     }
+
+    /// <summary>僅在編譯器收到值為 true 的 MSBuild 屬性時採用測試專案身分。</summary>
+    private static bool IsTrue(AnalyzerConfigOptions options, string key) =>
+        options.TryGetValue(key, out var value) && bool.TryParse(value, out var enabled) && enabled;
 
     /// <summary>驗證 Schema 後合併單層設定；非法設定不會部分套用。</summary>
     private void Merge(string text, string source)

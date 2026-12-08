@@ -15,7 +15,7 @@ canonical_path: docs/diagnostics/APDDD1028.md
 
 ## 適用範圍與觸發條件
 
-建立由內建或精確映射契約辨識的 Entity／Aggregate 時，若初始化器直接指定執行個體欄位或屬性，就會檢查建立位置。明寫型別、目標型別推斷的 `new()`，以及編譯器可由限制辨識角色的 `new T()` 都在範圍內。多個成員共用一筆診斷。
+建立由內建或精確映射契約辨識的 Entity／Aggregate 時，若初始化器直接指定執行個體欄位或屬性，就會檢查建立位置。對 `init` 屬性賦值也依同一條件檢查。明寫型別、目標型別推斷的 `new()`，以及編譯器可由限制辨識角色的 `new T()` 都在範圍內。多個成員共用一筆診斷。
 
 下列位置允許以初始化器指定新實例的成員：
 
@@ -59,7 +59,20 @@ public Order(Guid customerId)
 
 以 `profiles="ddd"` 或 `<Rule id="APDDD1028" enabled="true" />` 選用。若設定 `<Rule id="APDDD1028" enabled="false" />`，初始化器對新實例的指派即略過，APDDD1027 仍獨立檢查既有 Entity。可在 `.editorconfig` 調整已啟用規則的嚴重性，或以成對的 `#pragma warning disable APDDD1028` 與 `#pragma warning restore APDDD1028` 記錄局部例外。 [Analyzer 設定](../product/analyzer-policy.md)
 
-測試資料需要逐項指定新 Entity 的狀態時，可在該測試專案的 `archprecept.project.xml` 加入下列規則，再以 `AdditionalFiles` 將檔案傳給編譯器。已有設定檔時，把 `Rule` 合併至既有的 `ArchPrecept` 根元素。這只會停用該次測試編譯的 APDDD1028；生產專案仍按原設定檢查，測試也繼續適用原已啟用的 APDDD1027。
+### 測試專案
+
+測試可用初始化器直接準備新 Entity 的狀態。當編譯器全域 Analyzer 設定中的 `build_property.IsTestProject` 或 `build_property.IsTestingPlatformApplication` 任一可解析為布林值 `true`，APDDD1028 自動略過該次編譯。兩者皆未提供可解析為 `true` 的值時，依規則的啟用設定檢查。這項例外只適用於 APDDD1028，已啟用的 APDDD1027 仍檢查既有 Entity 的寫入。[VSTest 與 Microsoft.Testing.Platform 的專案屬性](https://learn.microsoft.com/en-us/dotnet/core/project-sdk/msbuild-props#istestingplatformapplication)
+
+直接以 `PackageReference` 引用 `ArchPrecept.Analyzers.Core` 時，套件的 `build` `.props` 會向編譯器公開兩個 MSBuild 屬性。若用 `ProjectReference` 或手動引用 Analyzer，可在測試專案的 MSBuild 設定加入下列項目，傳遞測試工具已設定的屬性值。
+
+```xml
+<ItemGroup>
+  <CompilerVisibleProperty Include="IsTestProject" />
+  <CompilerVisibleProperty Include="IsTestingPlatformApplication" />
+</ItemGroup>
+```
+
+若測試專案的建置沒有提供這兩個屬性，也可在該專案的 `archprecept.project.xml` 明確停用 APDDD1028，再以 `AdditionalFiles` 將設定傳給編譯器。已有設定檔時，把 `Rule` 合併至既有的 `ArchPrecept` 根元素。
 
 ```xml
 <ArchPrecept version="1">

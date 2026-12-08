@@ -39,6 +39,8 @@ ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)�
 
 已啟用的 Value Object 檢查遇到 `object`、`dynamic`、未知 metadata wrapper、無約束泛型、循環或深度上限時，會對無法判定的成員回報 `not-evaluated`。
 
+在已辨識的測試專案中，若 `Expected` 指定了可辨識的 Entity 且 APDDD1028 已啟用，該項回報 `not-applicable`。測試可以用初始設定式建立該 Entity。APDDD1027 仍依原設定檢查對既有 Entity 的外部寫入。[測試專案辨識](APDDD1028.md)
+
 共同設定、權威與角色優先序見 [Analyzer 採用政策](../product/analyzer-policy.md)。
 
 ## 違規範例

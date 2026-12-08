@@ -314,6 +314,7 @@ namespace Fake
   <Role name="outbox-port" metadataName="IAdapterPort" assembly="Consumer" />
   <Role name="db-context" metadataName="DbContext" assembly="Consumer" />
   <Role name="background-service" metadataName="PolicyMatrixWorker" assembly="Consumer" />
+  <Expected type="Account" role="entity" />
   <Expected type="Money" role="value-object" />
   <Expected type="MissingExpectedType" role="use-case" />
 </ArchPrecept>
@@ -344,9 +345,19 @@ namespace Fake
         if ($sarif -notmatch 'not-evaluated' -or ($severity -eq 'none' -and $sarif -notmatch 'disabled')) { throw 'Coverage states missing from compiler SARIF.' }
         $global:LASTEXITCODE = 0
     }
+    (@('root = true', '[*.cs]', 'dotnet_diagnostic.APDDD0002.severity = warning') + @($ruleIds | ForEach-Object { "dotnet_diagnostic.$_.severity = warning" })) | Set-Content 'policy/.editorconfig'
+    # Check each test-project property through MSBuild and the packaged analyzer.
+    foreach ($testProperty in @('IsTestProject', 'IsTestingPlatformApplication')) {
+        $sarifName = "$testProperty.sarif"
+        $diagnostics = dotnet build 'policy/Consumer.csproj' -c Release --no-restore -t:Rebuild "-p:$testProperty=true" "-p:ErrorLog=$sarifName" 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0 -or $diagnostics -notmatch 'warning APDDD1027' -or $diagnostics -match '(?:error|warning) APDDD1028|CS8032|CS9057|AD0001|error CS\d+') { throw "Entity diagnostic regression with $testProperty : $diagnostics" }
+        $results = (Get-Content "policy/$sarifName" -Raw | ConvertFrom-Json).runs[0].results
+        $initializerScope = $results | Where-Object ruleId -eq 'APDDD0002' | ForEach-Object { $_.properties.customProperties } |
+            Where-Object { $_.scopeKind -eq 'type' -and $_.type -eq 'Account' -and $_.diagnosticId -eq 'APDDD1028' }
+        if ($initializerScope.status -ne 'not-applicable') { throw "Expected APDDD1028 coverage for Account to be not-applicable with $testProperty." }
+    }
     # Core profile excludes framework, web API, ES and opt-in DDD rules.
     $policyConfiguration.Replace('legacy,ddd,adapters,delivery,framework', 'core') | Set-Content 'policy/archprecept.project.xml'
-    (@('root = true', '[*.cs]', 'dotnet_diagnostic.APDDD0002.severity = warning') + @($ruleIds | ForEach-Object { "dotnet_diagnostic.$_.severity = warning" })) | Set-Content 'policy/.editorconfig'
     $diagnostics = dotnet build 'policy/Consumer.csproj' -c Release --no-restore -t:Rebuild 2>&1 | Out-String
     if ($diagnostics -notmatch 'warning APDDD1002' -or $diagnostics -match 'warning APDDD100[4679]|warning APDDD101[1456789]|warning APDDD102\d|warning APDDD103[0-2]|CS8032|CS9057|AD0001') { throw "Profile selection regression: $diagnostics" }
     # Generated declarations remain excluded, while explicit coverage reports the exclusion.
