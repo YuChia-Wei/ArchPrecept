@@ -34,7 +34,7 @@ ArchPrecept 在 C# 編譯期間檢查 Repository、Use Case、Controller 與 Val
 
 | 套件版本 | 當版文件 | 發布紀錄 |
 |---|---|---|
-| 0.2.0 | [評估範圍報告](scope-report.md) | [Entity 規則、套件來源與升級方式](releases/0.2.0.md) |
+| 0.2.0 | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.2.0/docs) · [評估範圍報告](scope-report.md) | [Entity 規則、升級影響與安裝驗收](releases/0.2.0.md) |
 | 0.1.0 | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0/docs) | [正式版發布、安裝驗收與 Preview 升級方式](releases/0.1.0.md) |
 | 0.1.0-preview.2 | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0-preview.2/docs) | [七個套件於 NuGet.org 與 GitHub Packages 發布](releases/0.1.0-preview.2.md) |
 | 0.1.0-preview.1 | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0-preview.1/docs) | [七個套件於 NuGet.org 與 GitHub Packages 發布](releases/0.1.0-preview.1.md) |
