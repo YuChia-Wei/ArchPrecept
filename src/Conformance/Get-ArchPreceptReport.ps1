@@ -1,0 +1,115 @@
+#requires -Version 7.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory, Position = 0)][string]$Manifest,
+    [ValidateSet('Text', 'Json')][string]$Format = 'Text'
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Read-TargetReport($entry, $path, $ruleIds) {
+    $report = [ordered]@{
+        project = $entry.project
+        target = $entry.target
+        assembly = $entry.assembly
+        sarif = $path
+        status = 'missing-summary'
+        reason = ''
+        scopes = @()
+        unevaluated = @()
+        configurationErrors = @()
+        violations = @()
+    }
+    if (![IO.File]::Exists($path)) {
+        $report.status = 'missing-file'
+        return $report
+    }
+    $counts = @{}
+    $unknown = [Collections.Generic.List[object]]::new()
+    $errorsFound = [Collections.Generic.List[string]]::new()
+    $violations = [Collections.Generic.List[object]]::new()
+    try {
+        $log = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
+        if ($log.version -ne '1.0.0' -or $log.runs -isnot [array] -or $log.runs.Count -ne 1 -or $log.runs[0].results -isnot [array]) {
+            throw 'Expected one Roslyn SARIF 1.0.0 compilation with a results array.'
+        }
+        foreach ($item in $log.runs[0].results) {
+            if ($item.suppressionStates -contains 'suppressedInSource' -or $item.suppressionStates -contains 'suppressedExternally') { continue }
+            $id = $item.ruleId
+            if ($id -ceq 'APDDD0002') {
+                $scope = $item.properties.customProperties
+                if (!$scope.scopeKind -or !$scope.status) { throw 'Missing APDDD0002 scopeKind or status.' }
+                if ($scope.scopeKind -eq 'assembly') {
+                    if ($scope.assembly -cne $entry.assembly) {
+                        throw "Expected assembly '$($entry.assembly)', found '$($scope.assembly)'."
+                    }
+                    if ($report.status -ne 'missing-summary') { throw 'Multiple assembly summaries.' }
+                    $report.status = $scope.status
+                    $report.reason = $scope.reason
+                }
+                $counts["$($scope.scopeKind)/$($scope.status)"]++
+                if ($scope.status -eq 'not-evaluated') { $unknown.Add($scope) }
+            } elseif ($id -ceq 'APDDD0001') {
+                $errorsFound.Add($item.message)
+            } elseif ($id -and $ruleIds.Contains($id)) {
+                $location = $item.locations | Select-Object -First 1
+                $file = $location.resultFile
+                $violations.Add([ordered]@{
+                    diagnostic = $id
+                    severity = $item.level
+                    message = $item.message
+                    uri = $file.uri
+                    line = $file.region.startLine
+                    column = $file.region.startColumn
+                })
+            }
+        }
+    } catch {
+        $report.status = 'invalid-input'
+        $report.reason = $_.Exception.Message
+        return $report
+    }
+    $report.scopes = @(foreach ($key in ($counts.Keys | Sort-Object)) {
+        $kind, $status = $key.Split('/')
+        [ordered]@{ scopeKind = $kind; status = $status; count = $counts[$key] }
+    })
+    $report.unevaluated = $unknown
+    $report.configurationErrors = $errorsFound
+    $report.violations = $violations
+    return $report
+}
+
+$manifestPath = (Get-Item -LiteralPath $Manifest).FullName
+$targets = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
+if ($targets -isnot [array] -or !$targets.Count) { throw 'Expected a non-empty JSON array of compilation targets.' }
+$catalog = Join-Path $PSScriptRoot '../rules/catalog.xml'
+if (!(Test-Path -LiteralPath $catalog)) { $catalog = Join-Path $PSScriptRoot '../../rules/catalog.xml' }
+$rules = [xml](Get-Content -LiteralPath $catalog -Raw)
+$ruleIds = [Collections.Generic.HashSet[string]]::new([string[]]$rules.RuleCatalog.Rule.diagnostic)
+$paths = [Collections.Generic.HashSet[string]]::new($(if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }))
+$keys = [Collections.Generic.HashSet[string]]::new()
+$reports = @(foreach ($entry in $targets) {
+    foreach ($field in 'project', 'assembly', 'target', 'sarif') {
+        if ($entry.$field -isnot [string] -or [string]::IsNullOrWhiteSpace($entry.$field)) { throw "Missing or invalid manifest field '$field'." }
+    }
+    $path = [IO.Path]::GetFullPath($entry.sarif, [IO.Path]::GetDirectoryName($manifestPath))
+    if (!$paths.Add($path) -or !$keys.Add(($entry.project, $entry.target -join [char]0))) {
+        throw "Duplicate target or SARIF path for $($entry.project) ($($entry.target))."
+    }
+    Read-TargetReport $entry $path $ruleIds
+})
+$total = 0
+foreach ($report in $reports) { $total += $report.violations.Count }
+if ($Format -eq 'Json') {
+    [ordered]@{ schemaVersion = 1; targetCount = $reports.Count; violationCount = $total; targets = $reports } | ConvertTo-Json -Depth 16
+} else {
+    foreach ($report in $reports) {
+        "$($report.project) [$($report.target)] $($report.assembly): $($report.status) $($report.reason)"
+        "  SARIF: $($report.sarif)"
+        foreach ($row in $report.scopes) { "  $($row.scopeKind) $($row.status): $($row.count)" }
+        foreach ($row in $report.unevaluated) { "  not-evaluated $($row.type) $($row.ruleId) $($row.reason)" }
+        foreach ($message in $report.configurationErrors) { "  APDDD0001 $message" }
+        foreach ($row in $report.violations) { "  $($row.diagnostic) $($row.severity) $($row.uri):$($row.line):$($row.column) $($row.message)" }
+    }
+    "Compilation targets: $($reports.Count); reported violations: $total"
+}

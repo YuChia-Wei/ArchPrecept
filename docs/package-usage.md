@@ -20,6 +20,8 @@ dotnet build --no-restore
 
 ## Analyzer-only 與自有契約
 
+0.2.0 開發版可在編譯後，用套件內的 PowerShell 工具彙整受管專案的 Roslyn SARIF。[評估範圍報告與 JSON 範例](scope-report.md)
+
 只加入 `ArchPrecept.Analyzers.Core` 即可檢查自有模型，無 Contracts runtime 相依。Analyzer 以 `netstandard2.0` 編譯，使用 Roslyn 4.8 API。套件由相容的編譯器載入。
 
 ```xml

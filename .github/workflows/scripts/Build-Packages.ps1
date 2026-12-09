@@ -37,6 +37,9 @@ try {
         try {
             $entries = @($zip.Entries.FullName)
             $documents = @('README.md', 'rules/catalog.xml', 'rules/catalog.xsd', 'rules/configuration.xsd', 'docs/getting-started.md', 'docs/package-usage.md')
+            if ($id -eq 'ArchPrecept.Analyzers.Core') {
+                $documents += 'tools/Get-ArchPreceptReport.ps1', 'docs/scope-report.md'
+            }
             if ($id -eq 'ArchPrecept.Templates') {
                 if (!($entries -match '^content/.*/\.template\.config/template\.json$') -or ($entries -match '^(lib|analyzers)/')) {
                     throw "Invalid template package layout: $id"

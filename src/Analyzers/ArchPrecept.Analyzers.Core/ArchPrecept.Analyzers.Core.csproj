@@ -9,7 +9,8 @@
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);RS2008</NoWarn>
+    <!-- The report is explicitly invoked after build, never an install-time script. -->
+    <NoWarn>$(NoWarn);RS2008;NU5111</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +23,7 @@
     <None Include="../../../rules/configuration.xsd" Pack="true" PackagePath="schemas/" />
     <None Include="../../../rules/catalog.xsd" Pack="true" PackagePath="schemas/" />
     <None Include="../../../rules/catalog.xml" Pack="true" PackagePath="rules/" />
+    <None Include="../../Conformance/Get-ArchPreceptReport.ps1" Pack="true" PackagePath="tools/" />
     <None Update="build/ArchPrecept.Analyzers.Core.props" Pack="true" PackagePath="build/ArchPrecept.Analyzers.Core.props" />
     <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" />
     <None Include="$(OutputPath)$(AssemblyName).xml" Pack="true" PackagePath="analyzers/dotnet/cs" />
