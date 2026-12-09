@@ -1,7 +1,7 @@
 ---
 title: "APDDD1030：Entity 持有時鐘相依"
 diagnostic_id: APDDD1030
-document_version: 0.1
+document_version: 0.2
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD1030.md
@@ -33,6 +33,17 @@ class Offer : IModel
     public Offer(TimeProvider clock) => this.clock = clock;
 }
 ```
+
+唯讀屬性也會暴露時鐘。以下屬性沒有 backing field，Analyzer 仍會在 `Clock` 的宣告處回報一次 APDDD1030。
+
+```csharp
+class Offer : IModel
+{
+    public TimeProvider Clock => TimeProvider.System;
+}
+```
+
+這個 getter 只回傳時鐘物件。若 Entity 進一步呼叫 `Clock.GetUtcNow()`，該次讀時另屬 [APDDD1029](APDDD1029.md) 的檢查範圍。
 
 ## 合規範例
 

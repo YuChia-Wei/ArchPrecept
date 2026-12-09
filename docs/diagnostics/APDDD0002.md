@@ -1,7 +1,7 @@
 ---
 title: "APDDD0002：宣告範圍與未評估狀態"
 diagnostic_id: APDDD0002
-document_version: 0.4
+document_version: 0.5
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD0002.md
@@ -87,6 +87,37 @@ dotnet_diagnostic.APDDD0002.severity = warning
 ```
 
 用 `dotnet build -p:ErrorLog=diagnostics.sarif` 保存 properties。多專案建置須為每個專案配置獨立的 ErrorLog 輸出路徑，再彙整各專案的紀錄。停用 APDDD0002 會失去覆蓋訊息。
+
+### 判讀多專案的 SARIF
+
+先以受管專案清單核對本次編譯的組件摘要。即使某個專案漏掛 Analyzer，編譯器仍可能為它產生 SARIF；入門指南提供了[逐專案核對組件摘要的範例](../getting-started.md#讓-ci-指出漏掛-analyzer-的專案)。
+
+核對後，可用以下 PowerShell 讀取本次編譯的檔案。將第一行換成實際路徑，每個專案及目標框架保留各自的檔案。
+
+```powershell
+$reports = @('Orders/diagnostics.sarif', 'Products/diagnostics.sarif')
+$rows = foreach ($report in $reports) {
+    $sarif = Get-Content -LiteralPath $report -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    foreach ($run in $sarif.runs) {
+        foreach ($result in $run.results) {
+            if ($result.ruleId -ne 'APDDD0002') { continue }
+            $scope = $result.properties.customProperties
+            [pscustomobject]@{
+                Report = $report
+                Scope = $scope.scopeKind
+                Status = $scope.status
+                Type = $scope.type
+                Rule = $scope.ruleId
+                Reason = $scope.reason
+            }
+        }
+    }
+}
+$rows | Group-Object Report, Scope, Status | Select-Object Count, Name
+$rows | Where-Object Status -eq 'not-evaluated' | Format-List
+```
+
+第一份輸出將組件摘要、型別及成員紀錄分開計數；第二份保留每筆未評估的來源與原因。例如同一 Value Object 在某條規則有一筆型別 `applicable` 和一筆成員 `not-evaluated`，該成員仍需依 `reason` 個別判讀。回報驗收結果時，分列受管專案數、未評估項目與實際違規，並註明採用的 Profile、severity 和 suppression 範圍。
 
 ## 對應實作與測試
 
