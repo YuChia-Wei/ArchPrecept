@@ -6,7 +6,7 @@ lang: zh-TW
 
 # ArchPrecept 產品範圍與方向
 
-Entity／Aggregate Root 新規則的試用方式與升級影響見 [0.2.0-preview.1 版本說明](../releases/0.2.0-preview.1.md)。
+Entity／Aggregate Root 規則的使用方式與升級影響見 [0.2.0 版本說明](../releases/0.2.0.md)。
 
 ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執行、且能解釋結果的檢查。產品維護規則的適用範圍、設計理由與取捨。Aggregate 邊界、業務不變條件、是否採用 Event Sourcing 等設計判斷仍由採用團隊負責。[規則設計理由](rule-design-rationale.md) · [方法論與平台來源](methodology-references.md)
 
@@ -33,7 +33,7 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 
 規則的設計與交付由 ArchPrecept 維護。採用團隊管理自己的 role mapping、Profile、例外與執行結果，也可以獨立使用 AI Collaboration Framework 的工程知識與審查方法。ArchPrecept 的執行與設定無須安裝該 Framework。
 
-本版交付範圍、套件內容與升級步驟見 [0.1.0 版本說明](../releases/0.1.0.md)。
+本版交付範圍、套件內容與升級步驟見 [0.2.0 版本說明](../releases/0.2.0.md)。
 
 ## 後續目標
 
@@ -42,6 +42,6 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 | 判定精確度與效能 | 持續改進角色及語意證據、評估範圍與誤判，並為大型 solution 建立可重複的效能基線。尚待定義理由及適用條件的規則見[規則設計理由](rule-design-rationale.md#尚未定義的政策)。 |
 | Entity 狀態轉換與時鐘 | 將辨識狀態屬性、檢查狀態轉換是否缺少前置條件，以及辨識重複的列舉狀態分組列為後續規劃項目。以具體業務案例確認狀態與轉換語意，再評估可取得的證據與誤判。自有時鐘契約的辨識依採用需求另議。 |
 | 架構測試 | 現行範本支援直接組件相依。獨立測試類別庫、傳遞相依圖、Project 或 namespace 粒度留待評估。[目前的判定範圍](../architecture-testing.md) |
-| Repository Conformance | 0.2.0 開發版提供離線評估範圍報告，可在終端檢視受管目標、未評估原因與違規，或輸出 JSON。CI 阻擋條件仍在規劃。[評估範圍報告](../scope-report.md) |
+| Repository Conformance | 0.2.0提供離線評估範圍報告，可在終端檢視受管目標、未評估原因與違規，或輸出 JSON。CI 阻擋條件仍在規劃。[評估範圍報告](../scope-report.md) |
 | 參考契約演進 | 參考契約暫與 Analyzer 同 repository 維護。形成獨立生命週期、發布或維護責任，或授權需要隔離時，再評估拆分。額外的 batch／purge port、ES 儲存及 projection runtime 依具體場景另行評估。 |
 | 交付能力 | 依採用需求評估低風險 Code Fix、相容性清單、SBOM、簽章與 build attestation。 |

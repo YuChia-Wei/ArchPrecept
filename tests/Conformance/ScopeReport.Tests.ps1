@@ -1,5 +1,34 @@
 # Run with Pester and ARCHPRECEPT_TEST_PACKAGE pointing at the candidate Analyzer nupkg.
 Describe 'Packaged scope report' {
+    It 'reports disabled only when all handwritten partial declarations disable the rule' {
+        $root = (New-Item -ItemType Directory -Path (Join-Path (Get-Item TestDrive:\).FullName 'partial')).FullName
+        [IO.Compression.ZipFile]::ExtractToDirectory($env:ARCHPRECEPT_TEST_PACKAGE, (Join-Path $root 'package'))
+        $project = Join-Path $root 'Partial.csproj'
+        @'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><ErrorLog>partial.sarif,version=2.1</ErrorLog></PropertyGroup>
+  <ItemGroup>
+    <Analyzer Include="package/analyzers/dotnet/cs/ArchPrecept.Analyzers.Core.dll"/>
+    <AdditionalFiles Include="archprecept.project.xml"/>
+    <Compile Remove="package/**/*.cs"/>
+  </ItemGroup>
+</Project>
+'@ | Set-Content $project
+        '<ArchPrecept version="1" profiles="ddd"><Role name="entity" metadataName="IEntity" assembly="Partial"/><Expected type="Order" role="entity"/></ArchPrecept>' | Set-Content (Join-Path $root 'archprecept.project.xml')
+        'public interface IEntity {} public partial class Order : IEntity { public int State {get;set;} }' | Set-Content (Join-Path $root 'Order.cs')
+        'public partial class Order {}' | Set-Content (Join-Path $root 'Quiet.cs')
+        '[System.CodeDom.Compiler.GeneratedCode("example","1")] public partial class Order { public int Generated {get;set;} }' | Set-Content (Join-Path $root 'Order.g.cs')
+        "is_global = true`ndotnet_diagnostic.APDDD0002.severity = warning" | Set-Content (Join-Path $root '.globalconfig')
+        foreach ($case in @(@{ files='Quiet.cs'; status='applicable'; hits=1 }, @{ files='{Order,Quiet}.cs'; status='disabled'; hits=0 })) {
+            "root = true`n[$($case.files)]`ndotnet_diagnostic.APDDD1025.severity = none" | Set-Content (Join-Path $root '.editorconfig')
+            $build = dotnet build $project -t:Rebuild --nologo
+            if ($LASTEXITCODE) { throw ($build -join "`n") }
+            $rows = (Get-Content (Join-Path $root 'partial.sarif') -Raw | ConvertFrom-Json).runs[0].results
+            $scope = $rows | Where-Object { $_.ruleId -eq 'APDDD0002' -and $_.properties.customProperties.diagnosticId -eq 'APDDD1025' }
+            $hits = @($rows | Where-Object { $_.ruleId -eq 'APDDD1025' -and !$_.suppressions })
+            if ($scope.properties.customProperties.status -ne $case.status -or $hits.Count -ne $case.hits) { throw "Unexpected partial coverage for $($case.files)" }
+        }
+    }
     It 'keeps local evaluation gaps, configuration failures and findings distinct' {
         $root = (Get-Item TestDrive:\).FullName
         $tool = Join-Path $PSScriptRoot '../../src/Conformance/Get-ArchPreceptReport.ps1'

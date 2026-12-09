@@ -1,4 +1,4 @@
-# 評估範圍報告（0.2.0 開發版）
+# 評估範圍報告（0.2.0）
 
 在建置後執行 Analyzer 套件內的 `tools/Get-ArchPreceptReport.ps1`，可核對每個預期納管目標的組件摘要，列出各範圍與狀態的筆數、未評估原因、設定錯誤及規則違規。需要 PowerShell 7 與同一套件的 `rules/catalog.xml`。報告在本機執行。
 

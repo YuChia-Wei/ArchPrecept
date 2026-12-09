@@ -19,7 +19,7 @@ canonical_path: docs/diagnostics/README.md
 
 Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`DDD` 是 Domain-Driven Design，代表這套分析器支援 DDD 的產品方向。個別規則的設計可依據 DDD、Clean Architecture、ASP.NET Core 平台慣例或 ArchPrecept 的產品政策。[方法論與平台來源](../product/methodology-references.md)
 
-建置訊息、IDE、`.editorconfig`、XML 的 `<Rule id>` 與 suppression 都使用完整的 Roslyn 診斷 ID，例如 `APDDD1001`。同一條產品規則在 Catalog 裡有架構規則 ID，例如 `AP-REPOSITORY-001`。`APDDD0001` 與 `APDDD0002` 分別回報設定及評估範圍。`0.1.0` 包含 `APDDD1001` 到 `APDDD1024`。0.2.0-preview.1 新增的 Entity 規則為 `APDDD1025` 到 `APDDD1032`。
+建置訊息、IDE、`.editorconfig`、XML 的 `<Rule id>` 與 suppression 都使用完整的 Roslyn 診斷 ID，例如 `APDDD1001`。同一條產品規則在 Catalog 裡有架構規則 ID，例如 `AP-REPOSITORY-001`。`APDDD0001` 與 `APDDD0002` 分別回報設定及評估範圍。`0.1.0` 包含 `APDDD1001` 到 `APDDD1024`。0.2.0 新增的 Entity 規則為 `APDDD1025` 到 `APDDD1032`。
 
 早期預覽版的 `DBA` 前綴源自 Dotnet Backend Analyzers。升級至 `0.1.0-preview.2` 時，新 ID 沿用原來的四位數字，例如 `DBA1001` 對應 `APDDD1001`。若仍使用 `0.1.0-preview.1`，請查該版固定手冊。[原始 Dotnet Backend Analyzers](https://github.com/YuChia-Wei/ai-collaboration-framework/blob/v0.0.2/tools/DotnetBackendAnalyzers/README.md#L1-L9) · [升級診斷設定與報告](../package-usage.md#從預覽版升級-diagnostic-id) · [0.1.0-preview.1 診斷手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/diagnostics/README.md)
 
@@ -27,7 +27,7 @@ Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`
 2. 先確認「適用範圍與觸發條件」與「已知限制與例外」是否適用於目標程式碼。
 3. 依「修正指引」調整程式碼；若例外是經過刻意核准的架構選擇，依「設定與 Suppression」留下可追溯的 suppression。
 
-分析器專案也提供 [severity 範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.2.0-preview.1/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)；接線與建置方式請見其 [README](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.2.0-preview.1/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
+分析器專案也提供 [severity 範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.2.0/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)；接線與建置方式請見其 [README](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.2.0/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
 
 ## Diagnostic 目錄
 

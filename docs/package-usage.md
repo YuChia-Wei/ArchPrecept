@@ -1,8 +1,8 @@
 # 各套件的最小使用與責任
 
-Entity／Aggregate Root 新規則的試用方式與升級影響見 [0.2.0-preview.1 版本說明](releases/0.2.0-preview.1.md)。
+Entity／Aggregate Root 規則的使用方式與升級影響見 [0.2.0 版本說明](releases/0.2.0.md)。
 
-本頁使用 **0.1.0**。套件來源、認證、SDK 8／10 與 AdditionalFiles 接線見[安裝指南](getting-started.md)。[0.1.0 套件來源](releases/0.1.0.md#取得套件) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/package-usage.md)
+本頁使用 **0.2.0**。套件來源、認證、SDK 8／10 與 AdditionalFiles 接線見[安裝指南](getting-started.md)。[0.2.0 套件來源](releases/0.2.0.md#取得套件) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/package-usage.md)
 
 以下五個 Contracts 套件都提供 `lib/net8.0/` 資產，可用 `net8.0` 或 `net10.0` 練習。每個範例使用獨立專案。建立專案並在 csproj 的 `<ItemGroup>` 內加入該節的 `PackageReference`。Domain 與 Application 範例可直接放進 Class Library 建置，Event Sourcing 與 Messaging 的執行例使用 Console 專案。下列範例使用一般 SDK implicit usings。
 
@@ -12,20 +12,20 @@ dotnet restore --configfile NuGet.Config
 dotnet build --no-restore
 ```
 
-請在加入套件參考、範例程式及 [NuGet.Config](getting-started.md#選擇還原來源) 後執行 restore 與 build。上述範例無須設定 Analyzer Profile；若同時使用 Analyzer，再依架構選用規則與角色。在中央版本管理專案中，將 `[0.1.0]` 寫入 `Directory.Packages.props` 的 `PackageVersion`，專案的 `PackageReference` 省略 Version。NuGet 的傳遞相依宣告最低版號，若需鎖定整組套件，可在相依套件也使用精確版本，並核對還原後的套件清單。Source mapping 請涵蓋實際使用的直接及傳遞套件。
+請在加入套件參考、範例程式及 [NuGet.Config](getting-started.md#選擇還原來源) 後執行 restore 與 build。上述範例無須設定 Analyzer Profile；若同時使用 Analyzer，再依架構選用規則與角色。在中央版本管理專案中，將 `[0.2.0]` 寫入 `Directory.Packages.props` 的 `PackageVersion`，專案的 `PackageReference` 省略 Version。NuGet 的傳遞相依宣告最低版號，若需鎖定整組套件，可在相依套件也使用精確版本，並核對還原後的套件清單。Source mapping 請涵蓋實際使用的直接及傳遞套件。
 
 ## ArchPrecept.Templates
 
-以 `dotnet new install` 安裝 `ArchPrecept.Templates` 0.1.0 至 SDK，依 SDK 版本指定精確版號。可建立 starter、生成多專案共用設定、逐項新增 Domain／Application 型別與入口，也可為測試專案產生直接組件依賴測試。[範本使用指南](templates.md#安裝範本) · [直接組件依賴測試](architecture-testing.md)
+以 `dotnet new install` 安裝 `ArchPrecept.Templates` 0.2.0 至 SDK，依 SDK 版本指定精確版號。可建立 starter、生成多專案共用設定、逐項新增 Domain／Application 型別與入口，也可為測試專案產生直接組件依賴測試。[範本使用指南](templates.md#安裝範本) · [直接組件依賴測試](architecture-testing.md)
 
 ## Analyzer-only 與自有契約
 
-0.2.0 開發版可在編譯後，用套件內的 PowerShell 工具彙整受管專案的 Roslyn SARIF。[評估範圍報告與 JSON 範例](scope-report.md)
+0.2.0可在編譯後，用套件內的 PowerShell 工具彙整受管專案的 Roslyn SARIF。[評估範圍報告與 JSON 範例](scope-report.md)
 
 只加入 `ArchPrecept.Analyzers.Core` 即可檢查自有模型，無 Contracts runtime 相依。Analyzer 以 `netstandard2.0` 編譯，使用 Roslyn 4.8 API。套件由相容的編譯器載入。
 
 ```xml
-<PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />
+<PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.2.0]" PrivateAssets="all" />
 ```
 
 角色可沿介面、基底與 generic constraint 傳遞。用 `Expected` 宣告需要辨識的型別與角色，並核對實際 Diagnostic。[可執行的 Analyzer-only 範例](getting-started.md#首次安裝與診斷驗證) · [完整 metadata name 與 assembly 的自有契約設定](getting-started.md#2-明確選規則與角色) · [設定契約](product/analyzer-policy.md)
@@ -41,7 +41,7 @@ dotnet build --no-restore
 ```xml
 <Project>
   <PropertyGroup>
-    <ArchPreceptVersion>0.1.0</ArchPreceptVersion>
+    <ArchPreceptVersion>0.2.0</ArchPreceptVersion>
     <ArchPreceptEnabled Condition="'$(MSBuildProjectExtension)' == '.csproj' and !$(MSBuildProjectName.EndsWith('.Tests')) and !$(MSBuildProjectName.EndsWith('.Analyzers'))">true</ArchPreceptEnabled>
   </PropertyGroup>
   <PropertyGroup Condition="'$(ArchPreceptEnabled)' == 'true'">
@@ -71,7 +71,7 @@ dotnet build --no-restore
 
 ```xml
 <ItemGroup>
-  <PackageVersion Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" />
+  <PackageVersion Include="ArchPrecept.Analyzers.Core" Version="[0.2.0]" />
 </ItemGroup>
 ```
 
@@ -120,7 +120,7 @@ dotnet_diagnostic.APDDD0002.severity = warning
 Domain 無其他 ArchPrecept 套件相依，提供 Entity／Aggregate、Domain Event 與選配的 ValueObject 基底。
 
 ```xml
-<PackageReference Include="ArchPrecept.Contracts.Domain" Version="[0.1.0]" />
+<PackageReference Include="ArchPrecept.Contracts.Domain" Version="[0.2.0]" />
 ```
 
 下例的 `Order.Confirm()` 在聚合上留下 `OrderConfirmed` 事件。執行命令後 `DomainEvents.Count` 為 1，呼叫 `ClearDomainEvents()` 後為 0。
@@ -164,7 +164,7 @@ public sealed class Document : AggregateRoot<int>
 NuGet 會帶入 Domain。`Result<T>`／`PageResult<T>` 為傳輸中立結果。Repository 與 dispatcher 是由 consumer 實作的 port。
 
 ```xml
-<PackageReference Include="ArchPrecept.Contracts.Application" Version="[0.1.0]" />
+<PackageReference Include="ArchPrecept.Contracts.Application" Version="[0.2.0]" />
 ```
 
 ```csharp
@@ -190,7 +190,7 @@ Aggregate port 保留 `FindByIdAsync`／`SaveAsync`。不存在的 identity 以 
 NuGet 會帶入 Domain。從 `EsAggregateRoot<TId>` 衍生，在初始化完成後用 `Apply` 處理新事件，或以 `LoadFromHistory` 重播完整有序歷史。覆寫 `When(IDomainEvent)` 處理狀態。
 
 ```xml
-<PackageReference Include="ArchPrecept.Contracts.Domain.EventSourcing" Version="[0.1.0]" />
+<PackageReference Include="ArchPrecept.Contracts.Domain.EventSourcing" Version="[0.2.0]" />
 ```
 
 [Basket 最小執行例與失敗情境](product/event-sourcing-contract.md#執行-basket-範例)
@@ -202,7 +202,7 @@ NuGet 會帶入 Domain。從 `EsAggregateRoot<TId>` 衍生，在初始化完成�
 只加入 `ArchPrecept.Contracts.Messaging` 即可定義對外事件／request，無其他 ArchPrecept 相依。
 
 ```xml
-<PackageReference Include="ArchPrecept.Contracts.Messaging" Version="[0.1.0]" />
+<PackageReference Include="ArchPrecept.Contracts.Messaging" Version="[0.2.0]" />
 ```
 
 ```csharp
@@ -217,7 +217,7 @@ public sealed record OrderAccepted(Guid OrderId, DateTime OccurredOn) : IIntegra
 NuGet 只帶入 Messaging。Application 依賴 `IIntegrationEventPublisher`，外層 adapter 實作。
 
 ```xml
-<PackageReference Include="ArchPrecept.Contracts.Application.Messaging" Version="[0.1.0]" />
+<PackageReference Include="ArchPrecept.Contracts.Application.Messaging" Version="[0.2.0]" />
 ```
 
 ```csharp
@@ -240,4 +240,4 @@ Contracts 的 DLL/XML 位於 `lib/net8.0/`；Analyzer 位於 `analyzers/dotnet/c
 
 解壓同版 `.nupkg` 後，可依手冊從 `samples/EventSourcing/` 和 `samples/Messaging/` 複製練習原始碼。請在獨立的 Console 專案依各練習指定的套件還原。完整的 Products 方案、規則實作與測試可從 `.nuspec` 的 repository commit 取得。[Basket 練習](product/event-sourcing-contract.md#執行-basket-範例) · [訊息與發布練習](product/messaging-contract.md#執行訊息與發布範例)
 
-工程入口為 `eng/Build-Packages.ps1` 與 `eng/Test-PackageConsumer.ps1`。封裝檢查確認 XML、Catalog、schema 與規則說明確實隨包提供。當版套件來源與驗收紀錄見[0.1.0 發布說明](releases/0.1.0.md)。
+工程入口為 `eng/Build-Packages.ps1` 與 `eng/Test-PackageConsumer.ps1`。封裝檢查確認 XML、Catalog、schema 與規則說明確實隨包提供。當版套件來源與驗收紀錄見[0.2.0 發布說明](releases/0.2.0.md)。

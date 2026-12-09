@@ -1,8 +1,8 @@
 # 安裝與使用 ArchPrecept
 
-Entity／Aggregate Root 新規則的試用方式與升級影響見 [0.2.0-preview.1 版本說明](releases/0.2.0-preview.1.md)。
+Entity／Aggregate Root 規則的使用方式與升級影響見 [0.2.0 版本說明](releases/0.2.0.md)。
 
-本指南使用七個套件共用的精確版號 **0.1.0**。NuGet.org 支援匿名還原，GitHub Packages 需要具套件讀取權的憑證。本機試裝請使用同一次封裝的套件。[0.1.0 套件來源與升級](releases/0.1.0.md) · [Preview.2 發布與驗收紀錄](releases/0.1.0-preview.2.md#取得套件)
+本指南使用七個套件共用的精確版號 **0.2.0**。NuGet.org 支援匿名還原，GitHub Packages 需要具套件讀取權的憑證。本機試裝請使用同一次封裝的套件。[0.2.0 套件來源與升級](releases/0.2.0.md) · [Preview.2 發布與驗收紀錄](releases/0.1.0-preview.2.md#取得套件)
 
 ## 選擇還原來源
 
@@ -53,7 +53,7 @@ Entity／Aggregate Root 新規則的試用方式與升級影響見 [0.2.0-previe
     <WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.1.0]" PrivateAssets="all" />
+    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.2.0]" PrivateAssets="all" />
   </ItemGroup>
 </Project>
 ```
@@ -136,7 +136,7 @@ public interface IOrderQueries : IReadPort
 
 ### 建立四層練習方案
 
-先在全新練習目錄配置 [NuGet.Config](#選擇還原來源)，並依目前 SDK [安裝同版範本](templates.md#安裝範本)。下例使用 PowerShell 7。產生器會把 `0.1.0` 精確版號、載入錯誤閘門與兩層 AdditionalFiles 接線放入共用 props。若目錄已有組建或 XML 設定，先按[合併步驟](templates.md#合併現有組建與設定)處理。
+先在全新練習目錄配置 [NuGet.Config](#選擇還原來源)，並依目前 SDK [安裝同版範本](templates.md#安裝範本)。下例使用 PowerShell 7。產生器會把 `0.2.0` 精確版號、載入錯誤閘門與兩層 AdditionalFiles 接線放入共用 props。若目錄已有組建或 XML 設定，先按[合併步驟](templates.md#合併現有組建與設定)處理。
 
 ```powershell
 dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-conventions false --dry-run
@@ -321,7 +321,7 @@ Repository 中的 `samples/Products/README.md` 說明如何執行 Products Web A
 
 例如 Aggregate Repository 的 criteria 查詢應由 query port 找候選 ID，再由命令端載入 Aggregate 並驗證目前狀態；純 Mapper 不負責查詢資料；UseCase 的 Input 不直接承載 HTTP 或 broker 型別。這些都是具體採用政策，其方法論支持與適用條件在各規則說明中列出。
 
-從 Preview 升級請核對採用的套件版號、Diagnostic ID 與 CI 設定。[升級步驟](releases/0.1.0.md#從-preview-升級) · [穩定線相容政策](releases/version-policy.md#穩定版相容與維護)
+升級請核對採用的套件版號、Diagnostic ID 與 CI 設定。[升級步驟](releases/0.2.0.md#升級影響) · [穩定線相容政策](releases/version-policy.md#穩定版相容與維護)
 
 Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的對應 DLL/XML 在 `analyzers/dotnet/cs/`，不作為 runtime reference。每包的 `docs/` 直接封裝同一份原創說明，`rules/catalog.xml` 保持唯一機器來源。編譯器／IDE 從 DLL 旁 XML 讀 tooltip，AI 或人工可直接讀 XML 的 member ID、summary／param／returns／value／remarks。此版的 HelpLink／SARIF 指向組件 informational version 的來源 SHA；無 Git source revision 的開發 build 不符合文件交付驗收。
 

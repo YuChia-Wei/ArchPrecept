@@ -1,6 +1,6 @@
 # Analyzer 設定、角色與評估契約
 
-此頁說明 Analyzer 設定、角色辨識及診斷範圍。開發版新增的規則另在下方標示。[0.1.0 版本說明](../releases/0.1.0.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
+此頁說明 Analyzer 設定、角色辨識及診斷範圍。[0.2.0 版本說明](../releases/0.2.0.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
 
 ## 目前預設與選用
 
@@ -86,7 +86,7 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 
 上述例子要求 `OrderJob` 實作 `IJobEntry`。實作中的自有 Use Case、Handler、持久化等角色可依需要另行精確映射。`framework` 啟用既有 Use Case 規則，涵蓋 `Grpc.Core.Api` 組件中 `Grpc.Core` 命名空間及子命名空間的傳輸型別。生成的 gRPC stub 沿用標準 generated code 排除。 [交付入口理由](rule-design-rationale.md#delivery)
 
-## 開發版的 Entity 與 Aggregate Root 規則
+## 0.2.0 的 Entity 與 Aggregate Root 規則
 
 選用 `ddd` 或個別規則時，APDDD1025–APDDD1032 辨識具內建或精確映射契約的 Entity／Aggregate Root。內建 ES Aggregate 繼承 Aggregate 契約。自有 ES 模型若只映射 `event-sourced-aggregate`，要採用這些規則時可再映射其 `entity` 或 `aggregate` 契約。自有模型無須引入 ArchPrecept Contracts。
 
@@ -99,7 +99,7 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 
 在宣告 Entity 的專案掛載 Analyzer 可檢查成員形狀。APDDD1027／APDDD1028 在編譯呼叫端時檢查寫入及建立位置，所以呼叫端也要掛載 Analyzer 並提供角色設定。僅用名稱慣例得到的角色證據不足以觸發這些規則。方法是否維護業務不變條件，仍須用實際狀態轉換與業務範例驗證。
 
-`0.1.0` 的 `ddd` 只含 VO 規則。已選此 Profile 的專案升級到含 Entity 規則的版本時，可能因新增錯誤或 warnings-as-errors 中斷建置。這組規則應隨下一條不相容版本線交付。各規則的觸發位置、例外及嚴重性設定見[診斷目錄](../diagnostics/README.md)。
+`0.1.0` 的 `ddd` 只含 VO 規則。已選此 Profile 的專案升級到含 Entity 規則的版本時，可能因新增錯誤或 warnings-as-errors 中斷建置。此變更由 0.2.0 版本線交付。各規則的觸發位置、例外及嚴重性設定見[診斷目錄](../diagnostics/README.md)。
 
 ## ValueObject 規則的本版語意
 

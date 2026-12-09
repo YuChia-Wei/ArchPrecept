@@ -1,6 +1,6 @@
 # 建立 starter、集中掛載 Analyzer 與新增程式碼
 
-`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.1.0**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。依所選來源使用下列安裝命令。NuGet.org 支援匿名還原，GitHub Packages 需要套件讀取權，本機來源使用同一次封裝的 `.nupkg`。[0.1.0 套件來源](releases/0.1.0.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/templates.md)
+`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.2.0**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。依所選來源使用下列安裝命令。NuGet.org 支援匿名還原，GitHub Packages 需要套件讀取權，本機來源使用同一次封裝的 `.nupkg`。[0.2.0 套件來源](releases/0.2.0.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/templates.md)
 
 ## 安裝範本
 
@@ -9,19 +9,19 @@
 從選定的 feed 安裝時，SDK 8 使用雙冒號語法。
 
 ```sh
-dotnet new install ArchPrecept.Templates::0.1.0
+dotnet new install ArchPrecept.Templates::0.2.0
 ```
 
 SDK 10 使用下列語法。
 
 ```sh
-dotnet new install ArchPrecept.Templates@0.1.0
+dotnet new install ArchPrecept.Templates@0.2.0
 ```
 
 本機試裝時，從已取得的成品直接安裝。請替換成實際路徑，並在 `NuGet.Config` 指向同一次建置的套件目錄，以供 starter 還原。
 
 ```sh
-dotnet new install "./packages/ArchPrecept.Templates.0.1.0.nupkg"
+dotnet new install "./packages/ArchPrecept.Templates.0.2.0.nupkg"
 ```
 
 安裝後確認 SDK 可找到範本，並查看參數。
@@ -65,7 +65,7 @@ dotnet new ap-repo-config -o ./repo-config-example
 1. 將生成的屬性與項目合併到現有 `<Project>`。保留自訂 import 與 `WarningsAsErrors`，並調整專案排除規則。每個受檢專案只保留一個 Analyzer `PackageReference` 與各一份共用、專案 AdditionalFile。若 `.csproj` 已經加入同一份套件或設定，確認集中匯入生效後移除重複項目。
 2. 將選定的 Profile 與其他共享規則合併到現有 `archprecept.repository.xml`，保留單一 `<ArchPrecept>` 根元素。將 `layer`、只在特定組件能解析的角色 mapping 及其 `Expected` 放在該專案 XML 內。依設定鍵合併已有項目，避免同檔重複宣告。[設定合併與優先序](product/analyzer-policy.md#設定合併)
 3. 若子目錄已有自己的 `Directory.Build.props`，MSBuild 從每個專案向上找到最近的檔案後就停止。讓需要共同掛載的子層 props 顯式匯入上一層，保留各自的本機屬性。例如 `src/Directory.Build.props` 可加入 `<Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />` 匯入根目錄設定。依實際層級調整路徑，讓任何受檢專案只匯入一次共享設定。[MSBuild 階層式 props 說明](https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory#use-case-multi-level-merging)
-4. 使用 NuGet Central Package Management 時，將 `[0.1.0]` 放進有效的 `Directory.Packages.props`，並從生成的 `PackageReference` 移除 `Version`，保留 `PrivateAssets="all"`。若各子樹有自己的 `Directory.Packages.props`，核對它匯入的上層及有效版本。[CPM XML 範例](package-usage.md#多專案共用安裝) · [NuGet 中央版本管理](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)
+4. 使用 NuGet Central Package Management 時，將 `[0.2.0]` 放進有效的 `Directory.Packages.props`，並從生成的 `PackageReference` 移除 `Version`，保留 `PrivateAssets="all"`。若各子樹有自己的 `Directory.Packages.props`，核對它匯入的上層及有效版本。[CPM XML 範例](package-usage.md#多專案共用安裝) · [NuGet 中央版本管理](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)
 
 合併後可用 `dotnet msbuild path/to/Project.csproj '-getItem:PackageReference,AdditionalFiles'` 查看實際項目，再執行 restore 與 build。檢查每個受檢專案的有效設定與 APDDD0002。[MSBuild 項目查詢](https://learn.microsoft.com/en-us/visualstudio/msbuild/evaluate-items-and-properties) · [組件紀錄判讀](diagnostics/APDDD0002.md)
 
