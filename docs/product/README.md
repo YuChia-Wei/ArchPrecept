@@ -42,6 +42,6 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 | 判定精確度與效能 | 持續改進角色及語意證據、評估範圍與誤判，並為大型 solution 建立可重複的效能基線。尚待定義理由及適用條件的規則見[規則設計理由](rule-design-rationale.md#尚未定義的政策)。 |
 | Entity 狀態轉換與時鐘 | 將辨識狀態屬性、檢查狀態轉換是否缺少前置條件，以及辨識重複的列舉狀態分組列為後續規劃項目。以具體業務案例確認狀態與轉換語意，再評估可取得的證據與誤判。自有時鐘契約的辨識依採用需求另議。 |
 | 架構測試 | 現行範本支援直接組件相依。獨立測試類別庫、傳遞相依圖、Project 或 namespace 粒度留待評估。[目前的判定範圍](../architecture-testing.md) |
-| Repository Conformance | 規劃使用既有建置、Analyzer 與測試結果，彙整適用範圍、覆蓋、未評估原因及機器可讀結果。CLI、報告格式與套件身分尚待交付。 |
+| Repository Conformance | 0.2.0 已納入評估範圍報告的開發範圍。維護者將可用受管專案清單與本次編譯的 Roslyn SARIF，在終端查閱缺少組件摘要的專案、未評估原因及已回報的 ArchPrecept 違規。進一步整合測試結果與機器可讀輸出留待後續版本。[現有 Analyzer 範圍資訊](../diagnostics/APDDD0002.md) |
 | 參考契約演進 | 參考契約暫與 Analyzer 同 repository 維護。形成獨立生命週期、發布或維護責任，或授權需要隔離時，再評估拆分。額外的 batch／purge port、ES 儲存及 projection runtime 依具體場景另行評估。 |
 | 交付能力 | 依採用需求評估低風險 Code Fix、相容性清單、SBOM、簽章與 build attestation。 |
