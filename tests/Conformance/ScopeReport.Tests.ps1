@@ -39,27 +39,30 @@ Describe 'Packaged scope report' {
             if (!$text.Contains($expected)) { throw "Missing report detail: $expected" }
         }
     }
-    It 'reads a compiler warning, keeps incomplete targets visible and reflects a corrected build' {
+    It 'reads Roslyn SARIF <version>, keeps incomplete targets visible and reflects a corrected build' -TestCases @(@{version='1'}, @{version='2.1'}) {
+        param($version)
         $root = (Get-Item TestDrive:\).FullName
+        $root = (New-Item -Path (Join-Path $root "case-$version") -ItemType Directory).FullName
         $package = Join-Path $root 'package'
         [IO.Compression.ZipFile]::ExtractToDirectory($env:ARCHPRECEPT_TEST_PACKAGE, $package)
         $tool = Join-Path $package 'tools/Get-ArchPreceptReport.ps1'
         $project = Join-Path $root 'Orders.csproj'
         @'
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><ErrorLog>orders.sarif,version=1</ErrorLog></PropertyGroup>
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><ErrorLog>orders.sarif,version=SARIF_VERSION</ErrorLog></PropertyGroup>
   <ItemGroup>
     <Analyzer Include="package/analyzers/dotnet/cs/ArchPrecept.Analyzers.Core.dll" />
     <AdditionalFiles Include="archprecept.project.xml" />
     <Compile Remove="package/**/*.cs" />
   </ItemGroup>
 </Project>
-'@ | Set-Content $project
+'@.Replace('SARIF_VERSION', $version) | Set-Content $project
         '<ArchPrecept version="1" profiles="ddd"><Role name="entity" metadataName="IEntity" assembly="Orders" /></ArchPrecept>' |
             Set-Content (Join-Path $root 'archprecept.project.xml')
         "is_global = true`ndotnet_diagnostic.APDDD0002.severity = warning" | Set-Content (Join-Path $root '.globalconfig')
         $source = Join-Path $root 'Order.cs'
         $code = 'public interface IEntity {} public class Order : IEntity { public System.DateTime Created => System.DateTime.UtcNow; }'
+        $code += "`n#pragma warning disable APDDD1029`npublic class HistoricalOrder : IEntity { public System.DateTime Created => System.DateTime.Now; }"
         $code | Set-Content $source
         $manifest = Join-Path $root 'targets.json'
         @(
@@ -75,7 +78,7 @@ Describe 'Packaged scope report' {
         $report = & $tool $manifest -Format Json | ConvertFrom-Json
         if (($report.targets.status -join ',') -ne 'configured,missing-file,missing-summary,invalid-input') { throw ($report | ConvertTo-Json -Depth 8) }
         $hit = $report.targets[0].violations[0]
-        if ($report.violationCount -ne 1 -or $hit.diagnostic -ne 'APDDD1029' -or $hit.severity -ne 'warning' -or $hit.line -ne 1) { throw 'Missing compiler finding or location' }
+        if ($report.violationCount -ne 1 -or $hit.diagnostic -ne 'APDDD1029' -or $hit.severity -ne 'warning' -or $hit.line -ne 1 -or $hit.uri -notlike '*Order.cs' -or $hit.message -notlike '*UtcNow*') { throw 'Missing compiler finding or location' }
         $code.Replace('System.DateTime.UtcNow', 'default') | Set-Content $source
         $build = dotnet build $project --no-restore --nologo
         if ($LASTEXITCODE) { throw ($build -join "`n") }

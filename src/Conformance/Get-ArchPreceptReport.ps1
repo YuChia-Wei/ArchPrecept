@@ -30,11 +30,15 @@ function Read-TargetReport($entry, $path, $ruleIds) {
     $violations = [Collections.Generic.List[object]]::new()
     try {
         $log = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
-        if ($log.version -ne '1.0.0' -or $log.runs -isnot [array] -or $log.runs.Count -ne 1 -or $log.runs[0].results -isnot [array]) {
-            throw 'Expected one Roslyn SARIF 1.0.0 compilation with a results array.'
+        if ($log.version -notin '1.0.0', '2.1.0' -or $log.runs -isnot [array] -or $log.runs.Count -ne 1 -or $log.runs[0].results -isnot [array]) {
+            throw 'Expected one Roslyn SARIF 1.0.0 or 2.1.0 compilation with a results array.'
         }
+        $isVersion2 = $log.version -eq '2.1.0'
         foreach ($item in $log.runs[0].results) {
-            if ($item.suppressionStates -contains 'suppressedInSource' -or $item.suppressionStates -contains 'suppressedExternally') { continue }
+            if ($isVersion2) {
+                $suppressed = $item.suppressions | Where-Object { $_ -and (!$_.status -or $_.status -eq 'accepted') } | Select-Object -First 1
+                if ($suppressed) { continue }
+            } elseif ($item.suppressionStates -contains 'suppressedInSource' -or $item.suppressionStates -contains 'suppressedExternally') { continue }
             $id = $item.ruleId
             if ($id -ceq 'APDDD0002') {
                 $scope = $item.properties.customProperties
@@ -50,17 +54,26 @@ function Read-TargetReport($entry, $path, $ruleIds) {
                 $counts["$($scope.scopeKind)/$($scope.status)"]++
                 if ($scope.status -eq 'not-evaluated') { $unknown.Add($scope) }
             } elseif ($id -ceq 'APDDD0001') {
-                $errorsFound.Add($item.message)
+                $message = if ($isVersion2) { $item.message.text } else { $item.message }
+                $errorsFound.Add($message)
             } elseif ($id -and $ruleIds.Contains($id)) {
                 $location = $item.locations | Select-Object -First 1
-                $file = $location.resultFile
+                if ($isVersion2) {
+                    $uri = $location.physicalLocation.artifactLocation.uri
+                    $region = $location.physicalLocation.region
+                    $message = $item.message.text
+                } else {
+                    $uri = $location.resultFile.uri
+                    $region = $location.resultFile.region
+                    $message = $item.message
+                }
                 $violations.Add([ordered]@{
                     diagnostic = $id
                     severity = $item.level
-                    message = $item.message
-                    uri = $file.uri
-                    line = $file.region.startLine
-                    column = $file.region.startColumn
+                    message = $message
+                    uri = $uri
+                    line = $region.startLine
+                    column = $region.startColumn
                 })
             }
         }

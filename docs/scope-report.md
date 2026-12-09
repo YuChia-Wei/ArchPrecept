@@ -2,7 +2,7 @@
 
 在建置後執行 Analyzer 套件內的 `tools/Get-ArchPreceptReport.ps1`，可核對每個預期納管目標的組件摘要，列出各範圍與狀態的筆數、未評估原因、設定錯誤及規則違規。需要 PowerShell 7 與同一套件的 `rules/catalog.xml`。報告在本機執行。
 
-1. 讓每個專案及目標框架各自輸出本次編譯的 Roslyn SARIF 1.0.0（`ErrorLog` 的 `version=1`）。使用當次建置專屬路徑，避免讀到舊檔。需要保留無來源位置的組件摘要時，請參考 [APDDD0002 設定](diagnostics/APDDD0002.md#設定與-suppression)。
+1. 讓每個專案及目標框架各自輸出本次編譯的 Roslyn SARIF。支援 1.0.0 與 2.1.0（`ErrorLog` 的 `version=1` 或 `version=2.1`）。使用當次建置專屬路徑，避免讀到舊檔。需要保留無來源位置的組件摘要時，請參考 [APDDD0002 設定](diagnostics/APDDD0002.md#設定與-suppression)。
 2. 建立 JSON 清單，例如以下的 `targets.json`。每個項目的專案與目標組合須唯一；SARIF 路徑相對於清單所在目錄，每次編譯各用一個檔案。
 
 ```json
