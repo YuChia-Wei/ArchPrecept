@@ -54,7 +54,7 @@ internal static class DiagnosticReporting
         ITypeSymbol? subject, object[] arguments, RoleMatch? roleEvidence = null)
     {
         var config = classifier.Configuration;
-        if (!config.IsEnabled(descriptor.Id) || config.Severity(descriptor.Id) == "none") return null;
+        if (!classifier.IsEnabled(descriptor.Id, subject)) return null;
         var evidence = roleEvidence ?? RuleCatalog.GetRoles(descriptor.Id).Select(role => classifier.Match(subject, role))
             .FirstOrDefault(match => match.Matched) ?? RoleMatch.None;
         var properties = ImmutableDictionary<string, string?>.Empty

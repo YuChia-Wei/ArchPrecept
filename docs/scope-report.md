@@ -23,7 +23,7 @@ pwsh -File ./tools/Get-ArchPreceptReport.ps1 /path/to/targets.json -Format Json 
 
 **0.2.0** 輸出 JSON `schemaVersion=1`。`targetCount` 計算編譯目標，`violationCount` 只加總輸入中可見的 Catalog 規則違規。每個 `targets` 項目保留狀態與來源檔，並分列 `scopes`、`unevaluated`、`configurationErrors` 和 `violations`。
 
-**開發版** 輸出 `schemaVersion=2`，保留上述欄位。讀取 JSON 的程式應先辨識版本。終端與 JSON 都會列出各目標的設定載入狀態、角色辨識結果、分層、Profile、角色筆數與逐筆範圍明細。這裡的載入證據來自符合預期組件的 [APDDD0002](diagnostics/APDDD0002.md) 摘要。
+**0.3.0** 輸出 `schemaVersion=2`，保留上述欄位。讀取 JSON 的程式應先辨識版本。終端與 JSON 都會列出各目標的設定載入狀態、角色辨識結果、分層、Profile、角色筆數與逐筆範圍明細。Profile 欄位只列出有效 Profile。未列 `ddd` 時，官方 Entity 仍有對應的預設檢查。這裡的載入證據來自符合預期組件的 [APDDD0002](diagnostics/APDDD0002.md) 摘要。
 
 | 目標 `status` | `configuration` | `roleRecognition` | 可確認的範圍 |
 |---|---|---|---|
@@ -34,7 +34,7 @@ pwsh -File ./tools/Get-ArchPreceptReport.ps1 /path/to/targets.json -Format Json 
 
 例如一個目標回報七個 APDDD1029 warning，另一個目標缺檔，總數會是七，缺檔目標另標為 `missing-file`。修正七處後，若該檔仍缺少，總數歸零且缺口仍在。檔案可讀卻沒有組件摘要時顯示 `missing-summary`。損壞、格式不支援或組件身分不符時顯示 `invalid-input` 並附原因。報告的違規總數只涵蓋成功讀取的有效紀錄。
 
-## 再看型別、規則與成員（開發版）
+## 再看型別、規則與成員
 
 `scopes` 依原始狀態計數。`details` 保留型別與成員紀錄的 `type`、`role`、`diagnosticId`、`ruleId`、`roleEvidence`、`confidence`、`status` 與 `reason`。每筆的 `execution` 依同一次編譯可見的證據判讀。
 
@@ -43,7 +43,7 @@ pwsh -File ./tools/Get-ArchPreceptReport.ps1 /path/to/targets.json -Format Json 
 | `observed` | 該成員有 `evaluated` 紀錄，或該適用型別至少有一筆同型別、同診斷 ID 的方法檢查或具名違規。仍須查看其他成員缺口與違規。 |
 | `unknown` | 只有 `applicable` 等適用資訊，缺少能精確對應的執行證據。 |
 | `no-targets` | 此宣告明確回報 `not-applicable`。只對該列範圍有效。 |
-| `disabled` | Profile、規則或編譯器設定已停用該檢查。 |
+| `disabled` | 未由官方契約或 Profile 選入，或已透過規則或編譯器設定停用。 |
 | `not-evaluated` | 缺少角色、無法解析或有其他局部缺口。詳見 `reason` 與 `unevaluated`。 |
 
 型別明細以 `Expected` 為範圍。沒有列出的型別或規則，執行情形未知。工具只在同一輸入內精確比對診斷 ID 與型別字串。若泛型或巢狀型別的顯示名稱不同於 metadata 名稱，違規仍單列，無法配對的適用紀錄維持 `unknown`。被抑制的紀錄不計入，個別違規被抑制後仍可能有獨立的方法檢查紀錄。
@@ -67,7 +67,7 @@ public sealed class Offer
 }
 ```
 
-每次只改表中指定的條件，完整重建並分開保存 SARIF。用開發版工具檢查 `Shop.Offer` 的 APDDD1031 明細。
+每次只改表中指定的條件，完整重建並分開保存 SARIF。用 0.3.0 工具檢查 `Shop.Offer` 的 APDDD1031 明細。
 
 | 條件 | 型別或成員證據 | 可見 APDDD1031 |
 |---|---|---|

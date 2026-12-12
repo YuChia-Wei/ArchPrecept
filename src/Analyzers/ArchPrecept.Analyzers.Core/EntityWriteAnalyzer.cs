@@ -28,12 +28,11 @@ public sealed class EntityWriteAnalyzer : DiagnosticAnalyzer
         {
             var classifier = RoleClassifier.For(start.Compilation, start.Options);
             var config = classifier.Configuration;
-            if (config.IsEnabled(RuleDescriptors.EntityExternalWrite.Id) && config.Severity(RuleDescriptors.EntityExternalWrite.Id) != "none")
+            if (classifier.MayAnalyze(RuleDescriptors.EntityExternalWrite.Id))
                 start.RegisterOperationAction(operation => AnalyzeWrite(operation, classifier),
                     OperationKind.SimpleAssignment, OperationKind.CompoundAssignment, OperationKind.CoalesceAssignment,
                     OperationKind.DeconstructionAssignment, OperationKind.Increment, OperationKind.Decrement);
-            if (!config.IsTestProject && config.IsEnabled(RuleDescriptors.EntityInitializer.Id)
-                && config.Severity(RuleDescriptors.EntityInitializer.Id) != "none")
+            if (!config.IsTestProject && classifier.MayAnalyze(RuleDescriptors.EntityInitializer.Id))
                 start.RegisterOperationAction(operation => AnalyzeInitializer(operation, classifier),
                     OperationKind.ObjectOrCollectionInitializer);
         });

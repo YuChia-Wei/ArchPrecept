@@ -89,11 +89,11 @@ P0 為核心能力或必要交付要求，P1 與 P2 保存後續需求與優先�
 | AN-006 | Analyzer 必須停用 Generated Code 或依規則明確定義 Generated Code Policy | P0 | 自動產生程式碼不出現未核准 Diagnostic |
 | AN-007 | Analyzer 必須啟用 Concurrent Execution，並建立效能基線 | P1 | 可重複的基準測量能分辨 Analyzer 對建置時間的影響 |
 | AN-008 | Core Rule 不得預設依賴 ASP.NET Core、EF Core、Wolverine 或 MediatR | P0 | Core Consumer 不需安裝上述 Framework |
-| AN-009 | ASP.NET Core 與 Messaging 規則必須由 Profile 控制 | P1 | 非相關宿主不會收到 Controller／Message Handler Diagnostic |
+| AN-009 | ASP.NET Core Controller 與 Message Handler 規則由 Profile 控制 | P1 | 非相關宿主不會收到 Controller／Message Handler Diagnostic |
 | AN-010 | Diagnostic 訊息必須指出被判定角色與違反原因 | P0 | 測試驗證 Message Argument 與 Evidence |
 | AN-011 | Code Fix 僅能用於低風險、語意明確的修正 | P2 | 高風險架構重構不提供自動 Code Fix |
 | AN-012 | 現有 Diagnostic 重構後不得發生未記錄的 ID 或語意變更 | P0 | 代表性案例可辨識非預期的診斷行為變更 |
-| AN-013 | 選用 `ddd` 的團隊可限制一般 Entity 與 Aggregate Root 的狀態寫入、可變集合、時鐘與 I/O 相依 | P1 | 在內建或自有契約的模型及呼叫端，依 [APDDD1025–APDDD1032](../../docs/diagnostics/README.md) 區分領域方法、外部寫入、持久化還原及時間值傳入；DTO 與只有名稱慣例的型別可正常使用。`legacy` 維持原有範圍。 |
+| AN-013 | 一般 Entity 與 Aggregate Root 可限制狀態寫入、可變集合、時鐘與 I/O 相依 | P1 | 在內建或自有契約的模型及呼叫端，依 [APDDD1025–APDDD1032](../../docs/diagnostics/README.md) 區分領域方法、外部寫入、持久化還原及時間值傳入；DTO 與只有名稱慣例的型別可正常使用。官方契約預設啟用，自有契約可透過 `ddd` 或個別規則啟用。 |
 
 ## 6. 功能需求：Reference Contract Libraries
 
@@ -164,7 +164,7 @@ P0 為核心能力或必要交付要求，P1 與 P2 保存後續需求與優先�
 
 | ID | 需求 | 優先 | 驗收標準 |
 |---|---|---|---|
-| CFG-001 | 支援啟用 Core、ASP.NET Core、Messaging、Event Sourcing 等 Profile | P0 | 非啟用 Profile 的規則不執行或標示不適用 |
+| CFG-001 | 支援啟用 Core、ASP.NET Core、Messaging、Event Sourcing 等 Profile | P0 | 取所選 Profile 與受檢型別官方契約對應規則的聯集，個別 Rule 可覆寫。只參考套件或只映射自有型別，不擴大其他型別的檢查範圍。 |
 | CFG-002 | 支援 Custom Role Mapping | P0 | 可指定 Interface、Base Type、Namespace、Suffix |
 | CFG-003 | 支援 Rule Severity 與 Enablement | P0 | `.editorconfig` 與 Profile 合併規則有文件與測試 |
 | CFG-004 | 設定必須有 Schema 與清楚錯誤訊息 | P0 | 無效 Key／Type 會得到可操作錯誤 |

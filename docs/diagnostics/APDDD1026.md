@@ -11,7 +11,7 @@ canonical_path: docs/diagnostics/APDDD1026.md
 
 ## 目的與預設嚴重性
 
-Entity 的集合由領域操作維護。公開可變集合會讓呼叫端直接新增、刪除或替換元素，繞過領域驗證。預設為 Warning，選用 `ddd` Profile 或個別啟用規則後生效。 [領域模型設計理由](../product/rule-design-rationale.md#domain)
+Entity 的集合由領域操作維護。公開可變集合會讓呼叫端直接新增、刪除或替換元素，繞過領域驗證。官方 Entity 與 Aggregate Root 契約預設啟用，嚴重性為 Warning。 [領域模型設計理由](../product/rule-design-rationale.md#domain)
 
 ## 適用範圍與觸發條件
 
@@ -63,7 +63,7 @@ public sealed class Order(int id) : IDomainEntity<int>
 
 ## 設定與 Suppression
 
-透過 AdditionalFiles 選用 `ddd` 或以 `<Rule id="APDDD1026" enabled="true" />` 啟用。已啟用規則的嚴重性可在 `.editorconfig` 設定 `dotnet_diagnostic.APDDD1026.severity`。需要例外時，在最小範圍 suppression 並記錄理由。 [設定與優先序](../product/analyzer-policy.md)
+自有契約可透過 AdditionalFiles 選用 `ddd` 或以 `<Rule id="APDDD1026" enabled="true" />` 啟用。已啟用規則的嚴重性可在 `.editorconfig` 設定 `dotnet_diagnostic.APDDD1026.severity`。需要例外時，在最小範圍 suppression 並記錄理由。 [設定與優先序](../product/analyzer-policy.md)
 
 ## 對應實作與測試
 

@@ -71,11 +71,11 @@
   <Rule id="AP-VALUEOBJECT-001" diagnostic="APDDD1018" title="Value Object must not expose mutable state" message="Value Object '{0}' has mutable state at '{1}': {2}"
     severity="Warning" profiles="ddd" roles="value-object" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
     document="docs/diagnostics/APDDD1018.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/ValueObjectAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ValueObjectAnalyzerTests.cs"
-    description="Opt-in DDD policy rejects setters, mutable fields and known mutable containers; init alone is permitted." />
+    description="Value objects reject ordinary setters, mutable fields and known mutable containers. An init accessor alone is permitted." />
   <Rule id="AP-VALUEOBJECT-002" diagnostic="APDDD1019" title="Value Object must not reference an Entity" message="Value Object '{0}' references an Entity through '{1}'"
     severity="Warning" profiles="ddd" roles="value-object" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
     document="docs/diagnostics/APDDD1019.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/ValueObjectAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ValueObjectAnalyzerTests.cs"
-    description="Opt-in DDD policy checks declared instance state and known container paths; it does not infer arbitrary wrapper storage." />
+    description="Checks declared value object state and known container paths for entity references. Storage in arbitrary wrappers is not inferred." />
   <Rule id="AP-ADAPTER-001" diagnostic="APDDD1020" title="Outbound adapter must hide persistence mechanisms" message="Outbound adapter '{0}' exposes persistence type '{2}' at '{1}'; keep that type inside the adapter"
     severity="Warning" profiles="adapters" roles="repository,aggregate-repository,query-repository,compatibility-repository,generic-repository,domain-event-dispatcher,integration-event-publisher,outbox-port" kind="boundary" mechanism="roslyn-analyzer" coverage="machine-enforced"
     document="docs/diagnostics/APDDD1020.md" source="docs/product/analyzer-policy.md" implementation="src/Analyzers/ArchPrecept.Analyzers.Core/OutboundAdapterAnalyzer.cs" tests="tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OutboundAdapterAnalyzerTests.cs"

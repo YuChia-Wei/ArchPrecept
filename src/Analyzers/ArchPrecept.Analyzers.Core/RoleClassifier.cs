@@ -17,6 +17,8 @@ internal sealed class RoleClassifier
     private readonly ConcurrentDictionary<ISymbol, ConcurrentDictionary<string, RoleMatch>> matches = new(SymbolEqualityComparer.Default);
     private readonly Dictionary<string, HashSet<ISymbol>> configured = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ImmutableArray<INamedTypeSymbol>> builtIn = new(StringComparer.Ordinal);
+    private readonly HashSet<string> enabledRules = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<ISymbol>> contractRules = new(StringComparer.Ordinal);
     private readonly HashSet<ISymbol> pureQueryControllers = new(SymbolEqualityComparer.Default);
     internal AnalyzerConfiguration Configuration { get; }
 
@@ -68,6 +70,12 @@ internal sealed class RoleClassifier
                 Configuration.Errors.Add($"PureQuery: cannot resolve a controller {selection.MetadataName} in assembly {selection.AssemblyName}.");
             else if (selection.Enabled) pureQueryControllers.Add(selectedType);
         }
+        // Resolve policy after validating all mappings and exceptions. Invalid settings disable both paths.
+        foreach (var id in RuleCatalog.Ids)
+        {
+            if (Configuration.IsEnabled(id)) enabledRules.Add(id);
+            else if (!Configuration.IsEnabled(id, officialContract: true)) contractRules.Remove(id);
+        }
     }
 
     /// <summary>以 metadata 名稱與組件身分解析唯一符號，不以短名稱放行。</summary>
@@ -86,7 +94,26 @@ internal sealed class RoleClassifier
     {
         builtIn[role] = names.Select(name => Resolve(assembly + "." + name, assembly, true))
             .Where(symbol => symbol is not null).Cast<INamedTypeSymbol>().ToImmutableArray();
+        if (builtIn[role].IsEmpty) return;
+        // Only official contracts contribute defaults. Platform types are evidence for other checks.
+        foreach (var id in RuleCatalog.Ids.Where(id => RuleCatalog.GetRoles(id).Contains(role)))
+        {
+            if (!contractRules.TryGetValue(id, out var contracts))
+            {
+                contracts = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+                contractRules.Add(id, contracts);
+            }
+            contracts.UnionWith(builtIn[role]);
+        }
     }
+
+    /// <summary>決定是否註冊分析回呼。引用契約只代表編譯中可能有受檢目標。</summary>
+    internal bool MayAnalyze(string id) => enabledRules.Contains(id) || contractRules.ContainsKey(id);
+
+    /// <summary>依實際宣告或寫入目標的契約身分啟用規則，避免相同角色的其他型別連帶啟用。</summary>
+    internal bool IsEnabled(string id, ITypeSymbol? subject) =>
+        enabledRules.Contains(id) || (subject is not null && contractRules.TryGetValue(id, out var contracts)
+            && TypeClosure(subject).Any(candidate => contracts.Contains(candidate.OriginalDefinition)));
 
     /// <summary>以完整型別與組件名稱登錄已知平台邊界，未安裝該平台時不新增相依。</summary>
     private void AddPlatform(string role, string metadataName, string assembly)

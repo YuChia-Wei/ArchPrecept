@@ -38,15 +38,15 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var classifier = RoleClassifier.For(start.Compilation, start.Options);
-            if (classifier.Configuration.IsEnabled("APDDD1029"))
+            if (classifier.MayAnalyze("APDDD1029"))
                 start.RegisterOperationAction(c => AnalyzeTimeRead(c, classifier), OperationKind.PropertyReference, OperationKind.Invocation);
-            if (classifier.Configuration.IsEnabled("APDDD1030") || classifier.Configuration.IsEnabled("APDDD1031")
-                || classifier.Configuration.IsEnabled("APDDD1032"))
+            if (classifier.MayAnalyze("APDDD1030") || classifier.MayAnalyze("APDDD1031")
+                || classifier.MayAnalyze("APDDD1032"))
             {
                 var expected = ExpectedClockTargets(start.Compilation, classifier);
                 start.RegisterSymbolAction(c => AnalyzeMember(c, classifier, expected), SymbolKind.Field, SymbolKind.Property, SymbolKind.Method);
             }
-            if (classifier.Configuration.IsEnabled("APDDD1032"))
+            if (classifier.MayAnalyze("APDDD1032"))
                 start.RegisterSyntaxNodeAction(c => AnalyzeLocal(c, classifier), SyntaxKind.VariableDeclarator,
                     SyntaxKind.SingleVariableDesignation, SyntaxKind.ForEachStatement, SyntaxKind.CatchDeclaration);
         });
@@ -91,13 +91,14 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
         var targets = new Dictionary<ISymbol, (string, RoleMatch)>(SymbolEqualityComparer.Default);
         var config = classifier.Configuration;
         var id = RuleDescriptors.EntityClockParameter.Id;
-        if (!config.IsEnabled(id) || config.Severity(id) == "none"
+        if (!classifier.MayAnalyze(id)
             || compilation.Options.SpecificDiagnosticOptions.TryGetValue(id, out var option) && option == ReportDiagnostic.Suppress)
             return targets;
         foreach (var expected in config.Expected)
         {
             if (expected.Value is not ("entity" or "aggregate")
-                || compilation.GetTypeByMetadataName(expected.Key) is not { } type) continue;
+                || compilation.GetTypeByMetadataName(expected.Key) is not { } type
+                || !classifier.IsEnabled(id, type)) continue;
             var match = classifier.Match(type, expected.Value);
             if (match.Confidence == "high") targets[type] = (expected.Key, match);
         }

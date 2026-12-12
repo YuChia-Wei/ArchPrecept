@@ -13,7 +13,7 @@ canonical_path: "docs/diagnostics/APDDD1009.md"
 
 - **Diagnostic ID**：<code>APDDD1009</code>
 - **標題**：Event-sourced aggregate state should change through event transitions
-- **預設 severity**：<code>Warning</code>（預設啟用）
+- **預設 severity**：<code>Warning</code>。官方 `EsAggregateRoot<TId>` 預設啟用，其他型別可由 `legacy`、`event-sourcing` 或個別 Rule 啟用。
 
 事件溯源 Aggregate 的狀態變更必須可由事件重播得到相同結果。產品要求狀態變更經合法事件轉換；Analyzer 只豁免內建或精確映射 ES 根所宣告的 canonical `void When(TEvent)` virtual／abstract 方法及其真正 override 鏈，名稱本身不提供豁免。
 
@@ -29,7 +29,7 @@ canonical_path: "docs/diagnostics/APDDD1009.md"
 
 型別可由真正 EsAggregateRoot、自有 mapping 或明選命名慣例辨識；但 transition 豁免須有高信心的內建或精確映射根。自有 `event-sourced-aggregate` mapping 的根必須實際宣告非 static、回傳 void、單一非 ref 事件參數的 virtual／abstract `When`，衍生類別沿 override 鏈繼承該契約。不新增任意 transition selector，也不承認只有相同名稱的 overload／hidden 方法。`When` 內的 lambda／local function 是另一執行邊界，不因詞彙位置就豁免。
 
-`IESAggregateRoot<TId>` 定義儲存端可讀取及確認的能力。自行實作這個介面的聚合若要套用本規則，請將宣告 virtual／abstract When 的自有基底映射為 `event-sourced-aggregate`。[ES 能力契約](../product/event-sourcing-contract.md)說明讀取、儲存及執行轉換各自接受的型別。
+`IESAggregateRoot<TId>` 繼承 Aggregate 契約，預設啟用一般 Aggregate 規則。這個儲存端介面提供讀取及確認能力，未宣告 `When`。自行實作這個介面的聚合若要套用 APDDD1009，請將宣告 virtual／abstract When 的自有基底映射為 `event-sourced-aggregate` 並啟用該規則。[ES 能力契約](../product/event-sourcing-contract.md)說明讀取、儲存及執行轉換各自接受的型別。
 
 角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
 
@@ -117,8 +117,8 @@ dotnet_diagnostic.APDDD1009.severity = warning
 
 ## 對應實作與測試
 
-- 實作：[EventSourcedAggregateMutationAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/src/Analyzers/ArchPrecept.Analyzers.Core/EventSourcedAggregateMutationAnalyzer.cs)。
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 實作：[EventSourcedAggregateMutationAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EventSourcedAggregateMutationAnalyzer.cs)。
+- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
 - 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
 - 語意案例：`EventSourcedAggregateMutationAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。

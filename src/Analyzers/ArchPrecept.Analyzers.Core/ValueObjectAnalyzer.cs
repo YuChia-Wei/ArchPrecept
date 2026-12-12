@@ -35,27 +35,27 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         var classifier = RoleClassifier.For(context.Compilation, context.Options);
         var match = classifier.Match(type, "value-object");
         if (!match.Matched || match.Confidence != "high") return;
-        var checkMutable = classifier.Configuration.IsEnabled("APDDD1018") && classifier.Configuration.Severity("APDDD1018") != "none";
-        var checkEntities = classifier.Configuration.IsEnabled("APDDD1019") && classifier.Configuration.Severity("APDDD1019") != "none";
+        var checkMutable = classifier.IsEnabled("APDDD1018", type);
+        var checkEntities = classifier.IsEnabled("APDDD1019", type);
         if (!checkMutable && !checkEntities) return;
         foreach (var member in StateMembers(type))
         {
             // The base declaration is checked once when it is a source VO in this compilation.
-            if (!SymbolEqualityComparer.Default.Equals(member.ContainingType, type)
+            var sourceBase = !SymbolEqualityComparer.Default.Equals(member.ContainingType, type)
                 && member.ContainingType.Locations.Any(location => location.IsInSource)
                 && classifier.Match(member.ContainingType, "value-object").Confidence == "high"
-                && !ConfigurationCoverageAnalyzer.IsGenerated(member.ContainingType)) continue;
+                && !ConfigurationCoverageAnalyzer.IsGenerated(member.ContainingType);
             var location = member.Locations.FirstOrDefault(candidate => candidate.IsInSource)
                 ?? type.Locations.FirstOrDefault(candidate => candidate.IsInSource) ?? Location.None;
             var memberType = MemberType(member);
             var path = member.ContainingType.Name + "." + member.Name;
-            if (checkMutable)
+            if (checkMutable && !(sourceBase && classifier.IsEnabled("APDDD1018", member.ContainingType)))
             {
                 var result = IsWritable(member) ? Inspection.Failed(path, "ordinary setter or non-readonly field")
                     : Inspect(memberType, path, classifier, false, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default), 0);
                 Report(context, type, location, match, "APDDD1018", result);
             }
-            if (checkEntities)
+            if (checkEntities && !(sourceBase && classifier.IsEnabled("APDDD1019", member.ContainingType)))
             {
                 var result = Inspect(memberType, path, classifier, true, new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default), 0);
                 Report(context, type, location, match, "APDDD1019", result);

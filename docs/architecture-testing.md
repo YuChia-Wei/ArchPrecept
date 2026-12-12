@@ -1,8 +1,8 @@
 # 用一般測試限制組件的直接依賴
 
-[0.2.0 範本套件](templates.md#安裝範本)提供 `ap-boundary-test`。在已有 xUnit 的測試專案中參考受檢與禁止依賴的兩個組件，各選一個**定義在該組件內**的公開型別。參考可來自專案或 NuGet。此測試只需 SDK、xUnit 與選定的組件參考。
+[0.3.0 範本套件](templates.md#安裝範本)提供 `ap-boundary-test`。在已有 xUnit 的測試專案中參考受檢與禁止依賴的兩個組件，各選一個**定義在該組件內**的公開型別。參考可來自專案或 NuGet。此測試只需 SDK、xUnit 與選定的組件參考。
 
-安裝範本後，可在 Products 的練習副本中執行。先依範例的還原說明配置 `NuGet.Config`，再於副本的根目錄執行。以下使用預設的 `net8.0`。驗證 `net10.0` 時，請在兩條測試命令都加上 `-p:SampleTargetFramework=net10.0`。測試專案已參考 Products.Api，並經 Application 契約套件取得 Domain。[Products 範例](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.2.0/samples/Products/README.md)
+安裝範本後，可在 Products 的練習副本中執行。先依範例的還原說明配置 `NuGet.Config`，再於副本的根目錄執行。以下使用預設的 `net8.0`。驗證 `net10.0` 時，請在兩條測試命令都加上 `-p:SampleTargetFramework=net10.0`。測試專案已參考 Products.Api，並經 Application 契約套件取得 Domain。[Products 範例](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/samples/Products/README.md)
 
 ```sh
 dotnet new ap-boundary-test -n DomainCannotReferenceProductsApi --namespace Products.Tests.Architecture --sourceType ArchPrecept.Contracts.Domain.IDomainEvent --forbiddenType Products.Sample.Product -o Tests

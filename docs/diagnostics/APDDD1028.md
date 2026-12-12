@@ -11,7 +11,7 @@ canonical_path: docs/diagnostics/APDDD1028.md
 
 ## 目的與預設嚴重性
 
-外部呼叫端若逐項組裝 Entity，可能略過建立時應同時成立的不變條件。選用 `ddd` Profile 或明確啟用個別規則時，`APDDD1028` 對每個違規的 `new` 運算式回報一次 `warning`。
+外部呼叫端若逐項組裝 Entity，可能略過建立時應同時成立的不變條件。官方 Entity 與 Aggregate Root 契約預設啟用此檢查。`APDDD1028` 對每個違規的 `new` 運算式回報一次 `warning`。
 
 ## 適用範圍與觸發條件
 
@@ -57,7 +57,7 @@ public Order(Guid customerId)
 
 ## 設定與 Suppression
 
-以 `profiles="ddd"` 或 `<Rule id="APDDD1028" enabled="true" />` 選用。若設定 `<Rule id="APDDD1028" enabled="false" />`，初始化器對新實例的指派即略過，APDDD1027 仍獨立檢查既有 Entity。可在 `.editorconfig` 調整已啟用規則的嚴重性，或以成對的 `#pragma warning disable APDDD1028` 與 `#pragma warning restore APDDD1028` 記錄局部例外。 [Analyzer 設定](../product/analyzer-policy.md)
+自有契約可以 `profiles="ddd"` 或 `<Rule id="APDDD1028" enabled="true" />` 選用。若設定 `<Rule id="APDDD1028" enabled="false" />`，初始化器對新實例的指派即略過，APDDD1027 仍獨立檢查既有 Entity。可在 `.editorconfig` 調整已啟用規則的嚴重性，或以成對的 `#pragma warning disable APDDD1028` 與 `#pragma warning restore APDDD1028` 記錄局部例外。 [Analyzer 設定](../product/analyzer-policy.md)
 
 ### 測試專案
 

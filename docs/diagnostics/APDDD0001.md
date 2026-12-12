@@ -25,7 +25,7 @@ AdditionalFiles 的 repository／project 設定重複、不能讀取、違反 Sc
 
 共同設定、權威與角色優先序見 [Analyzer 採用政策](../product/analyzer-policy.md)。
 
-開發版允許在同一檔案將[多個契約映射至同一角色](../product/analyzer-policy.md#同一角色對應多個契約開發版)。重複指定同一角色的同一組件與型別、誤填組件或只讓部分契約符合泛型參數要求，仍會回報 APDDD0001。同檔對同一型別重複或矛盾的 `Expected` 也會被拒絕。
+0.3.0 允許在同一檔案將[多個契約映射至同一角色](../product/analyzer-policy.md#同一角色對應多個契約)。重複指定同一角色的同一組件與型別、誤填組件或只讓部分契約符合泛型參數要求，仍會回報 APDDD0001。同檔對同一型別重複或矛盾的 `Expected` 也會被拒絕。
 
 ## 違規範例
 
@@ -55,5 +55,5 @@ APDDD0001 的 NotConfigurable metadata 避免設定錯誤被一般 severity 掩�
 
 - 實作：ConfigurationCoverageAnalyzer.cs、AnalyzerConfiguration.cs、RoleClassifier.cs（src/Analyzers/ArchPrecept.Analyzers.Core）。
 - 語意測試：ConfigurationCoverageAnalyzerTests。
-- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/eng/Test-PackageConsumer.ps1)。
+- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)。
 - Descriptor／文件連結由 DiagnosticDocumentationCoverageTests 核對；產品規則另由 [唯一 Catalog](../../rules/catalog.xml) 連接來源、實作與測試。

@@ -27,14 +27,14 @@ Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`
 2. 先確認「適用範圍與觸發條件」與「已知限制與例外」是否適用於目標程式碼。
 3. 依「修正指引」調整程式碼；若例外是經過刻意核准的架構選擇，依「設定與 Suppression」留下可追溯的 suppression。
 
-分析器專案也提供 [severity 範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.2.0/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)；接線與建置方式請見其 [README](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.2.0/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
+分析器專案也提供 [severity 範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)；接線與建置方式請見其 [README](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
 
 ## Diagnostic 目錄
 
 | Diagnostic ID | 摘要 | 預設嚴重性 |
 |---|---|---|
 | [APDDD0001](APDDD0001.md) | 無效設定／無法解析的明確 mapping，不能當成零診斷通過。 | `error` |
-| [APDDD0002](APDDD0002.md) | 組件角色摘要、明確宣告的型別範圍及成員缺口。開發版另提供 APDDD1031 方法檢查紀錄。 | `info` |
+| [APDDD0002](APDDD0002.md) | 組件角色摘要、明確宣告的型別範圍及成員缺口。0.3.0 另提供 APDDD1031 方法檢查紀錄。 | `info` |
 | [APDDD1001](APDDD1001.md) | 維持 Aggregate、Query 與相容性 Repository 合約的語意邊界。 | `error` |
 | [APDDD1002](APDDD1002.md) | 禁止 Use Case 或 Handler 注入 `IServiceProvider`。 | `error` |
 | [APDDD1003](APDDD1003.md) | 禁止 Aggregate／Entity 相依已辨識 DbContext。 | `warning` |
@@ -68,4 +68,4 @@ Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`
 | [APDDD1031](APDDD1031.md) | 提示一般 Entity 方法透過參數接受時鐘。 | `info`，ddd |
 | [APDDD1032](APDDD1032.md) | 檢查 Entity 的已知 I/O 相依及非同步方法。 | `warning`，ddd |
 
-`0.1.0` 未提供設定時使用 `legacy`，啟用 APDDD1001–APDDD1017。其餘規則可選用對應 Profile 或逐條啟用。一般規則診斷提供 Rule ID、角色、證據、信心與 HelpLink，可透過 `dotnet build -p:ErrorLog=diagnostics.sarif` 取回。判讀時請一併核對規則涵蓋的條件及實際編譯範圍。[評估範圍](APDDD0002.md) · [穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)
+0.3.0 預設啟用[官方契約對應的規則](../product/analyzer-policy.md#目前預設與選用)。未指定 Profile 時另套用 `legacy` 的 APDDD1001–APDDD1017。自有契約沿用 Profile 與逐條設定。一般規則診斷提供 Rule ID、角色、證據、信心與 HelpLink，可透過 `dotnet build -p:ErrorLog=diagnostics.sarif` 取回。判讀時請一併核對規則涵蓋的條件及實際編譯範圍。[評估範圍](APDDD0002.md) · [穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)

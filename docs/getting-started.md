@@ -1,8 +1,8 @@
 # 安裝與使用 ArchPrecept
 
-Entity／Aggregate Root 規則的使用方式與升級影響見 [0.2.0 版本說明](releases/0.2.0.md)。
+官方契約預設檢查、角色映射和報告格式的升級影響見 [0.3.0 版本說明](releases/0.3.0.md)。
 
-本指南使用七個套件共用的精確版號 **0.2.0**。NuGet.org 支援匿名還原，GitHub Packages 需要具套件讀取權的憑證。本機試裝請使用同一次封裝的套件。[0.2.0 套件來源與升級](releases/0.2.0.md) · [Preview.2 發布與驗收紀錄](releases/0.1.0-preview.2.md#取得套件)
+本指南使用七個套件共用的精確版號 **0.3.0**。NuGet.org 支援匿名還原，GitHub Packages 需要具套件讀取權的憑證。本機試裝請使用同一次封裝的套件。[0.3.0 套件來源與升級](releases/0.3.0.md) · [Preview.2 發布與驗收紀錄](releases/0.1.0-preview.2.md#取得套件)
 
 ## 選擇還原來源
 
@@ -53,7 +53,7 @@ Entity／Aggregate Root 規則的使用方式與升級影響見 [0.2.0 版本說
     <WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.2.0]" PrivateAssets="all" />
+    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.3.0]" PrivateAssets="all" />
   </ItemGroup>
 </Project>
 ```
@@ -93,9 +93,44 @@ dotnet build QuickStart.csproj --no-restore
 
 自有模型可以單獨使用 Analyzer。需要參考契約時再加入對應套件；單獨採用 Contracts 的最小用法與相依見[各套件使用範例](package-usage.md)。
 
+### 驗證官方契約的預設檢查
+
+在上面的 `QuickStart.csproj` 同一個 `ItemGroup` 內加入下列參考，將 `Orders.cs` 全文換成下方程式。先保持專案沒有 ArchPrecept XML 設定。
+
+```xml
+<PackageReference Include="ArchPrecept.Contracts.Domain" Version="[0.3.0]" />
+```
+
+```csharp
+using System;
+using ArchPrecept.Contracts.Domain;
+
+public sealed class Parcel : IDomainEntity<int>
+{
+    public int Id => 1;
+    public Parcel(TimeProvider clock) { }
+}
+
+public sealed class Plain { public Plain(TimeProvider clock) { } }
+```
+
+再次執行上面的還原命令。每次改動後執行 `dotnet build QuickStart.csproj --no-restore -t:Rebuild -p:ErrorLog=checks.sarif`，分別核對建置結果及診斷位置。
+
+1. 保留上例。只有 `Parcel` 的建構式參數應出現 **error APDDD1030**，建置失敗。`Plain` 可以接收時鐘。
+2. 只把 `Parcel(TimeProvider clock)` 改為 `Parcel(DateTimeOffset at)`。由外部提供時間值，建置應成功。
+3. 還原第一步的程式，若要驗證例外，在專案的 `ItemGroup` 加入 `<AdditionalFiles Include="archprecept.project.xml" />`，並在同目錄建立下列檔案。建置應成功。移除該 `Rule` 再重建，應重新出現 APDDD1030。
+
+```xml
+<ArchPrecept version="1">
+  <Rule id="APDDD1030" enabled="false" />
+</ArchPrecept>
+```
+
+若第一步沒有命中，請先確認還原版本、Analyzer 載入、契約身分與 suppression。正反例驗證這個專案能辨識指定違規，其他規則與專案須分別判斷。[官方契約對照表](product/analyzer-policy.md#目前預設與選用) · [評估範圍與執行證據](scope-report.md)
+
 ## 2. 明確選規則與角色
 
-不加設定時會採用 `legacy`，啟用 APDDD1001–APDDD1017 與命名慣例。要驗證自有契約，沿用前述 Analyzer-only 練習，把 `Orders.cs` 換成下例，移除命名慣例可識別的 marker。
+除了官方契約的預設檢查，未指定 Profile 時會採用 `legacy`，啟用 APDDD1001–APDDD1017 與命名慣例。要驗證自有契約，沿用前述 Analyzer-only 練習，把 `Orders.cs` 換成下例，移除命名慣例可識別的 marker。
 
 ```csharp
 namespace Shop;
@@ -128,7 +163,7 @@ public interface IOrderQueries : IReadPort
 
 再次建置會得到 **error APDDD1001**。移除 `Delete` 後，建置應成功。此例的型別與組件名稱對應前述檔案。移入其他專案時請替換實際名稱，泛型 metadata name 須含 arity，例如 ``Shop.IReadPort`1``。找不到明確 mapping 會回報 APDDD0001。Profile 可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd`、`adapters`、`delivery` 的聯集。[設定契約、Profile、角色、合併與例外](product/analyzer-policy.md)
 
-`framework` 是規則慣例 Profile。VO 採嚴格不可變政策，private setter 亦受檢查。APDDD1018 與 APDDD1019 預設 Warning，選用 `ddd` 或個別設定 `enabled="true"` 才會啟用。
+`framework` 是規則慣例 Profile。VO 採嚴格不可變政策，private setter 亦受檢查。APDDD1018 與 APDDD1019 對官方 VO 契約預設生效，嚴重性為 Warning。自有 VO 契約可配合 `ddd` 或個別 `enabled="true"` 啟用。
 
 ## 多專案方案的集中掛載
 
@@ -136,7 +171,7 @@ public interface IOrderQueries : IReadPort
 
 ### 建立四層練習方案
 
-先在全新練習目錄配置 [NuGet.Config](#選擇還原來源)，並依目前 SDK [安裝同版範本](templates.md#安裝範本)。下例使用 PowerShell 7。產生器會把 `0.2.0` 精確版號、載入錯誤閘門與兩層 AdditionalFiles 接線放入共用 props。若目錄已有組建或 XML 設定，先按[合併步驟](templates.md#合併現有組建與設定)處理。
+先在全新練習目錄配置 [NuGet.Config](#選擇還原來源)，並依目前 SDK [安裝同版範本](templates.md#安裝範本)。下例使用 PowerShell 7。產生器會把 `0.3.0` 精確版號、載入錯誤閘門與兩層 AdditionalFiles 接線放入共用 props。若目錄已有組建或 XML 設定，先按[合併步驟](templates.md#合併現有組建與設定)處理。
 
 ```powershell
 dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-conventions false --dry-run
@@ -321,7 +356,7 @@ Repository 中的 `samples/Products/README.md` 說明如何執行 Products Web A
 
 例如 Aggregate Repository 的 criteria 查詢應由 query port 找候選 ID，再由命令端載入 Aggregate 並驗證目前狀態；純 Mapper 不負責查詢資料；UseCase 的 Input 不直接承載 HTTP 或 broker 型別。這些都是具體採用政策，其方法論支持與適用條件在各規則說明中列出。
 
-升級請核對採用的套件版號、Diagnostic ID 與 CI 設定。[升級步驟](releases/0.2.0.md#升級影響) · [穩定線相容政策](releases/version-policy.md#穩定版相容與維護)
+升級請核對採用的套件版號、Diagnostic ID 與 CI 設定。[升級步驟](releases/0.3.0.md#升級影響) · [穩定線相容政策](releases/version-policy.md#穩定版相容與維護)
 
 Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的對應 DLL/XML 在 `analyzers/dotnet/cs/`，不作為 runtime reference。每包的 `docs/` 直接封裝同一份原創說明，`rules/catalog.xml` 保持唯一機器來源。編譯器／IDE 從 DLL 旁 XML 讀 tooltip，AI 或人工可直接讀 XML 的 member ID、summary／param／returns／value／remarks。此版的 HelpLink／SARIF 指向組件 informational version 的來源 SHA；無 Git source revision 的開發 build 不符合文件交付驗收。
 
@@ -336,7 +371,7 @@ Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的
 | NU1202 或找不到 targeting pack | 將 Contracts consumer 的 TFM 設為受支援的 `net8.0` 或 `net10.0`，以 `dotnet --version` 確認選到相應 SDK。 |
 | CS8032／CS9057／AD0001 | 確認載入的 Analyzer 版號與實際 SDK／IDE 編譯器，先處理載入或執行錯誤，再解讀規則結果。 |
 | XML 放在專案中卻未生效 | 確認已加入 AdditionalFiles；沒有 APDDD0001 不代表未傳入的檔案已被讀取 |
-| 提高 severity 仍沒有規則執行 | 確認 Profile 包含該規則或 Rule enabled=true；severity 不啟用被排除的規則 |
+| 提高 severity 仍沒有規則執行 | 確認受檢型別採用對應官方契約，或已用 Profile／Rule 啟用該規則；severity 不啟用被排除的規則 |
 | 自有型別沒有診斷 | 核對完整 metadata name、泛型 arity、assembly 與 Expected；不要將未辨識視為合規 |
 | 結果與設計意圖不同 | 先讀 roleEvidence、predicate 與已知限制，確認誤判或不支援範圍；最小 suppression 只暫停檢查，不證明另一政策已被驗證 |
 | API tooltip 或套件文件不足 | 以本版 docs 確認責任與限制；完整可讀的 XML summary 及實際隨包文件是正式版發布前要求，不以成功安裝替代文件驗收 |

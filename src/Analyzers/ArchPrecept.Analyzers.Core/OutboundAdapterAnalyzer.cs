@@ -28,8 +28,8 @@ public sealed class OutboundAdapterAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var classifier = RoleClassifier.For(start.Compilation, start.Options);
-            var checkExposure = IsEnabled(classifier.Configuration, RuleDescriptors.AdapterPersistenceExposure);
-            var checkEncapsulation = IsEnabled(classifier.Configuration, RuleDescriptors.AdapterEncapsulation);
+            var checkExposure = classifier.MayAnalyze(RuleDescriptors.AdapterPersistenceExposure.Id);
+            var checkEncapsulation = classifier.MayAnalyze(RuleDescriptors.AdapterEncapsulation.Id);
             if (checkExposure || checkEncapsulation)
                 start.RegisterSymbolAction(symbol => Analyze(symbol, classifier, checkExposure, checkEncapsulation), SymbolKind.NamedType);
         });
@@ -37,10 +37,6 @@ public sealed class OutboundAdapterAnalyzer : DiagnosticAnalyzer
 
     /// <summary>適用於非抽象具體類別；Port 介面與抽象基底不受檢查。</summary>
     internal static bool IsConcreteClass(INamedTypeSymbol type) => type.TypeKind == TypeKind.Class && !type.IsAbstract && !type.IsStatic;
-
-    /// <summary>確認規則在本次編譯已啟用且未被設定停用。</summary>
-    private static bool IsEnabled(AnalyzerConfiguration configuration, DiagnosticDescriptor descriptor) =>
-        configuration.IsEnabled(descriptor.Id) && configuration.Severity(descriptor.Id) != "none";
 
     /// <summary>取得具明確映射或內建契約證據的 Outbound 角色。</summary>
     private static RoleMatch MatchOutboundRole(ITypeSymbol type, RoleClassifier classifier) =>

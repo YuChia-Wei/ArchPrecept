@@ -33,19 +33,25 @@ public sealed class EntityEncapsulationAnalyzer : DiagnosticAnalyzer
         if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct)) return;
 
         var classifier = RoleClassifier.For(context.Compilation, context.Options);
-        var config = classifier.Configuration;
-        var checkSetters = config.IsEnabled(RuleDescriptors.EntitySetter.Id) && config.Severity(RuleDescriptors.EntitySetter.Id) != "none";
-        var checkCollections = config.IsEnabled(RuleDescriptors.EntityMutableCollection.Id) && config.Severity(RuleDescriptors.EntityMutableCollection.Id) != "none";
-        if ((!checkSetters && !checkCollections) || !EntityRuleFacts.IsEntity(classifier, type)
-            || ConfigurationCoverageAnalyzer.IsGenerated(type)) return;
+        if (!classifier.MayAnalyze(RuleDescriptors.EntitySetter.Id)
+            && !classifier.MayAnalyze(RuleDescriptors.EntityMutableCollection.Id)) return;
+        if (!EntityRuleFacts.IsEntity(classifier, type)) return;
+        var checkSetters = classifier.IsEnabled(RuleDescriptors.EntitySetter.Id, type);
+        var checkCollections = classifier.IsEnabled(RuleDescriptors.EntityMutableCollection.Id, type);
+        if ((!checkSetters && !checkCollections) || ConfigurationCoverageAnalyzer.IsGenerated(type)) return;
 
         INamedTypeSymbol? checkedBase = null;
         for (var current = type; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
         {
             var generated = ConfigurationCoverageAnalyzer.IsGenerated(current);
-            if (checkedBase is null && !generated && !SymbolEqualityComparer.Default.Equals(current, type)
+            if (!generated && !SymbolEqualityComparer.Default.Equals(current, type)
                 && current.DeclaringSyntaxReferences.Length != 0 && EntityRuleFacts.IsEntity(classifier, current))
-                checkedBase = current.OriginalDefinition;
+            {
+                // A mapped base can have a different set of enabled rules than its official subtype.
+                if (classifier.IsEnabled(RuleDescriptors.EntitySetter.Id, current)) checkSetters = false;
+                if (checkedBase is null && classifier.IsEnabled(RuleDescriptors.EntityMutableCollection.Id, current))
+                    checkedBase = current.OriginalDefinition;
+            }
 
             if (!generated)
                 AnalyzeMembers(context, type, current, checkedBase, checkSetters, checkCollections);
@@ -64,7 +70,7 @@ public sealed class EntityEncapsulationAnalyzer : DiagnosticAnalyzer
         {
             if (member.IsStatic) continue;
 
-            var setter = checkSetters && checkedBase is null && HasAccessibleSetter(member, context.Compilation.Assembly);
+            var setter = checkSetters && HasAccessibleSetter(member, context.Compilation.Assembly);
             var collection = checkCollections && ExposesMutableCollection(member) && !WasReportedOnBase(member, checkedBase);
             if ((!setter && !collection) || ConfigurationCoverageAnalyzer.IsGenerated(member)) continue;
 

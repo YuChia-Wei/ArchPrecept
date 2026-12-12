@@ -67,7 +67,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
                 var state = "applicable";
                 var reason = "role and declaration are eligible (execution requires separate evidence)";
                 var checksCallSite = id is "APDDD1027" or "APDDD1028";
-                if (!config.IsEnabled(id) || config.Severity(id) == "none" || IsSuppressed(context, type, id, checksCallSite))
+                if (!classifier.IsEnabled(id, type) || IsSuppressed(context, type, id, checksCallSite))
                 { state = "disabled"; reason = "profile, rule override or compiler severity disables this rule"; }
                 else if (id == RuleDescriptors.EntityInitializer.Id && config.IsTestProject)
                 { state = "not-applicable"; reason = "entity object initializers are allowed in test projects"; }

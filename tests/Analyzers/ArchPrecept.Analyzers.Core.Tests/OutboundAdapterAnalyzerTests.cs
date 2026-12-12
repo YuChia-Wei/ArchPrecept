@@ -186,7 +186,7 @@ public sealed class OutboundAdapterAnalyzerTests
                 """, "Microsoft.EntityFrameworkCore")
         };
         const string configuration = """
-            <ArchPrecept version="1" profiles="adapters,framework" namingConventions="false">
+            <ArchPrecept version="1" profiles="core" namingConventions="false">
               <Expected type="AggregateAdapter" role="aggregate-repository" />
               <Expected type="ReadAdapter" role="repository" />
               <Expected type="EventAdapter" role="domain-event-dispatcher" />

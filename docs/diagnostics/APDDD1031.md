@@ -16,7 +16,7 @@ canonical_path: docs/diagnostics/APDDD1031.md
 | 項目 | 值 |
 | --- | --- |
 | 預設嚴重性 | `info` |
-| 啟用條件 | `ddd` Profile 或個別啟用規則 |
+| 啟用條件 | 官方 Entity 與 Aggregate Root 契約預設啟用。自有契約可選 `ddd` 或個別啟用 |
 
 ## 適用範圍與觸發條件
 
@@ -46,7 +46,7 @@ class Offer : IModel
 
 由呼叫端讀取時鐘，將結果作為具業務意義的參數。若時間是輸入事件已記錄的發生時間，可直接使用事件的時間值。
 
-開發版可透過 `Expected` 和 [APDDD0002](APDDD0002.md#apddd1031-方法檢查開發版) 取得方法層級的執行證據。以上兩個 `IsExpired` 都會留下參數檢查紀錄，只有接收 `TimeProvider` 的版本會觸發 APDDD1031。預設嚴重性為 Info，需要讓該違規中斷建置時由採用端調整。
+0.3.0 可透過 `Expected` 和 [APDDD0002](APDDD0002.md#apddd1031-方法檢查) 取得方法層級的執行證據。以上兩個 `IsExpired` 都會留下參數檢查紀錄，只有接收 `TimeProvider` 的版本會觸發 APDDD1031。預設嚴重性為 Info，需要讓該違規中斷建置時由採用端調整。
 
 ## 已知限制與例外
 

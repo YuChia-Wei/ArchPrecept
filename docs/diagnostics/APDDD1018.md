@@ -11,13 +11,13 @@ canonical_path: docs/diagnostics/APDDD1018.md
 
 ## 目的與預設嚴重性
 
-明確選用 ddd Profile 或以單一 Rule enabled=true 啟用後，檢查 VO 的 instance 狀態不變意圖。預設 Warning；legacy 預設不啟用此規則。
+檢查 VO 的執行個體狀態是否可變。官方 VO 契約預設啟用，嚴重性為 Warning。
 
 ## 設計理由與取捨
 
 [Evans 的值語意與不變性](../product/methodology-references.md#s1)支持避免值共用後被修改。產品選擇比外部唯讀更嚴的 instance 狀態政策，連 private／protected setter 也限制，避免內部變更或集合別名使同一值悄悄改變。
 
-代價是以建立新值表達變化，並安排符合需求的持久化／序列化方式；允許 init 仍須檢查成員型別。此規則需明選 ddd 或單獨啟用；read-only、record 或唯讀集合介面不證明深層不可變，未知路徑保持未評估，完整理由見 [領域值政策](../product/rule-design-rationale.md#domain)。
+代價是以建立新值表達變化，並安排符合需求的持久化／序列化方式；允許 init 仍須檢查成員型別。自有 VO 可用 `ddd` 或個別 Rule 啟用。read-only、record 或唯讀集合介面不證明深層不可變，未知路徑保持未評估，完整理由見 [領域值政策](../product/rule-design-rationale.md#domain)。
 
 ## 適用範圍與觸發條件
 
@@ -58,11 +58,11 @@ public readonly record struct Price(decimal Amount) : IValueObject;
 </ArchPrecept>
 ```
 
-以 AdditionalFiles 加入設定。可用標準 `dotnet_diagnostic.APDDD1018.severity` 最後覆寫 severity；不選 ddd 時須另用 Rule enabled=true 才會啟用。必要例外只在最小範圍 pragma 並附理由。
+以 AdditionalFiles 加入設定。可用標準 `dotnet_diagnostic.APDDD1018.severity` 最後覆寫 severity。若要停用，可設定 `<Rule id="APDDD1018" enabled="false" />`。必要例外只在最小範圍 pragma 並附理由。
 
 ## 對應實作與測試
 
 - 實作：ValueObjectAnalyzer.cs、RoleClassifier.cs（src/Analyzers/ArchPrecept.Analyzers.Core）。
 - 語意測試：ValueObjectAnalyzerTests、RoleClassifierTests。
-- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/eng/Test-PackageConsumer.ps1)。
+- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)。
 - Descriptor／文件連結由 DiagnosticDocumentationCoverageTests 核對；產品規則另由 [唯一 Catalog](../../rules/catalog.xml) 連接來源、實作與測試。

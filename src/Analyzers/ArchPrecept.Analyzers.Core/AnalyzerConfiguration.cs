@@ -166,12 +166,12 @@ internal sealed class AnalyzerConfiguration
         }
     }
 
-    /// <summary>取得 Profile 與個別規則 override 合併後的啟用狀態。</summary>
-    internal bool IsEnabled(string id)
+    /// <summary>個別規則設定優先於官方契約與 Profile 的聯集。</summary>
+    internal bool IsEnabled(string id, bool officialContract = false)
     {
-        if (Errors.Count != 0) return false;
+        if (Errors.Count != 0 || Severity(id) == "none") return false;
         if (Rules.TryGetValue(id, out var setting) && setting.Enabled.HasValue) return setting.Enabled.Value;
-        return RuleCatalog.GetProfiles(id).Any(Profiles.Contains);
+        return officialContract || RuleCatalog.GetProfiles(id).Any(Profiles.Contains);
     }
 
     /// <summary>取得個別規則 severity；標準 Roslyn severity 仍由編譯器最後處理。</summary>

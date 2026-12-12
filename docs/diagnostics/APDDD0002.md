@@ -31,11 +31,11 @@ ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)�
 
 組件 properties 包含 `scopeKind`、`assembly`、`layer`、`profiles`、`roles`、`status` 與 `reason`。`assembly` 是組件簡單名稱，未宣告 `layer` 時值為空字串。`profiles` 是以逗號分隔並依名稱排序的有效 Profile。`roles` 依角色名稱排序，格式例如 `mapper:2,use-case:1`，無命中時為空字串。摘要只計入本次組件的來源型別，排除產生碼、編譯器隱含型別與參考組件。巢狀型別各自計入，同一個 partial 型別對每個命中的角色計一次。型別可以同時有多個角色，角色計數也包含弱命名證據，並獨立於規則的 Profile、override 與 severity。
 
-`scopeKind=type` 為下列 `Expected` 的逐型別／規則回報。`scopeKind=member` 保留 Value Object 的成員缺口，開發版另記錄 APDDD1031 的方法檢查。兩種回報保留 `type`、`role`、`ruleId`、`diagnosticId`、`status`、`reason`、`roleEvidence` 和 `confidence`。
+`scopeKind=type` 為下列 `Expected` 的逐型別／規則回報。`scopeKind=member` 保留 Value Object 的成員缺口，0.3.0 另記錄 APDDD1031 的方法檢查。兩種回報保留 `type`、`role`、`ruleId`、`diagnosticId`、`status`、`reason`、`roleEvidence` 和 `confidence`。
 
 `Expected` 指定的型別無法唯一解析、角色未辨識或設定無效時，Analyzer 對該宣告回報 `not-evaluated` 及原因，Rule ID 留空。型別與角色可辨識、但沒有規則適用於該角色時，則回報 `not-applicable`。
 
-有對應規則時，Analyzer 逐條回報狀態。規則停用時回報 `disabled`。宣告型規則若依檔案設定嚴重性，會在所有手寫 partial 宣告都停用時回報 `disabled`。針對型別宣告的規則在宣告來自產生碼或只有 metadata 時回報 `not-evaluated`。宣告形狀不適用時回報 `not-applicable`，符合適用條件時回報 `applicable`。0.2.0 的 APDDD1027／APDDD1028 檢查手寫呼叫端，因此參考組件中的 Entity 也可成為寫入或建立的目標。此處的 `applicable` 只表示該目標可受檢查。
+有對應規則時，Analyzer 逐條回報狀態。0.3.0 的判定包含受檢型別的官方契約預設檢查。`Expected` 只要求回報，省略它仍會檢查違規。規則停用時回報 `disabled`。宣告型規則若依檔案設定嚴重性，會在所有手寫 partial 宣告都停用時回報 `disabled`。針對型別宣告的規則在宣告來自產生碼或只有 metadata 時回報 `not-evaluated`。宣告形狀不適用時回報 `not-applicable`，符合適用條件時回報 `applicable`。自 0.2.0 起，APDDD1027／APDDD1028 檢查手寫呼叫端，因此參考組件中的 Entity 也可成為寫入或建立的目標。此處的 `applicable` 只表示該目標可受檢查。
 
 已啟用的 Value Object 檢查遇到 `object`、`dynamic`、未知 metadata wrapper、無約束泛型、循環或深度上限時，會對無法判定的成員回報 `not-evaluated`。
 
@@ -43,7 +43,7 @@ ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)�
 
 共同設定、權威與角色優先序見 [Analyzer 採用政策](../product/analyzer-policy.md)。
 
-### APDDD1031 方法檢查（開發版）
+### APDDD1031 方法檢查
 
 明列 `Expected` 的 Entity 或 Aggregate 必須有精確角色證據。啟用 [APDDD1031](APDDD1031.md) 且宣告可分析時，請分開看型別與方法。
 
@@ -131,5 +131,5 @@ $rows | Where-Object Status -eq 'not-evaluated' | Format-List
 
 - 實作：ConfigurationCoverageAnalyzer.cs、ValueObjectAnalyzer.cs、EntityPurityAnalyzer.cs（src/Analyzers/ArchPrecept.Analyzers.Core）。
 - 語意測試：ConfigurationCoverageAnalyzerTests、ValueObjectAnalyzerTests、EntityPurityAnalyzerTests。隨包報告由 ScopeReport.Tests.ps1 驗證。
-- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/eng/Test-PackageConsumer.ps1)。
+- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)。
 - Descriptor／文件連結由 DiagnosticDocumentationCoverageTests 核對；產品規則另由 [唯一 Catalog](../../rules/catalog.xml) 連接來源、實作與測試。

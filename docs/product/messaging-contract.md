@@ -1,6 +1,6 @@
 # CT-004：Messaging 責任、相依與使用
 
-本文件定義 ArchPrecept 0.2.0 的訊息契約與 Application 發布 port。分開訊息資料、應用需求及傳輸機制後，接收端可獨立使用資料契約，Application 可透過 port 發布。[規則設計依據](rule-design-rationale.md) · [本版套件來源](../releases/0.2.0.md#取得套件)
+本文件定義 ArchPrecept 0.3.0 的訊息契約與 Application 發布 port。分開訊息資料、應用需求及傳輸機制後，接收端可獨立使用資料契約，Application 可透過 port 發布。[規則設計依據](rule-design-rationale.md) · [本版套件來源](../releases/0.3.0.md#取得套件)
 
 ## 套件與型別歸屬
 
@@ -69,8 +69,8 @@ dotnet new console --framework net8.0 --no-restore
 
 | 練習 | 來源 | 直接套件參考 |
 |---|---|---|
-| 訊息 JSON 往返 | [Messages.cs](../../samples/Messaging/Messages.cs) | `<PackageReference Include="ArchPrecept.Contracts.Messaging" Version="[0.2.0]" />` |
-| 發布 port 與失敗傳遞 | [Publisher.cs](../../samples/Messaging/Publisher.cs) | `<PackageReference Include="ArchPrecept.Contracts.Application.Messaging" Version="[0.2.0]" />` |
+| 訊息 JSON 往返 | [Messages.cs](../../samples/Messaging/Messages.cs) | `<PackageReference Include="ArchPrecept.Contracts.Messaging" Version="[0.3.0]" />` |
+| 發布 port 與失敗傳遞 | [Publisher.cs](../../samples/Messaging/Publisher.cs) | `<PackageReference Include="ArchPrecept.Contracts.Application.Messaging" Version="[0.3.0]" />` |
 | Host 設定 | [Host/Program.cs](../../samples/Messaging/Host/Program.cs) 與額外的 [MessagingTransportOptions.cs](../../samples/Messaging/Host/MessagingTransportOptions.cs) | `<PackageReference Include="Microsoft.Extensions.Configuration" Version="[8.0.0]" />` |
 
 ```sh

@@ -11,7 +11,7 @@ canonical_path: docs/diagnostics/APDDD1027.md
 
 ## 目的與預設嚴重性
 
-當外部程式碼直接改寫 Entity 或 Aggregate 的執行個體欄位或屬性，`APDDD1027` 在寫入目標回報 `warning`。選用 `ddd` Profile 或明確啟用個別規則時生效。
+當外部程式碼直接改寫 Entity 或 Aggregate 的執行個體欄位或屬性，`APDDD1027` 在寫入目標回報 `warning`。對官方 Entity 與 Aggregate Root 契約預設啟用。
 
 ## 適用範圍與觸發條件
 
@@ -56,7 +56,7 @@ public void AddUnits(int units)
 
 ## 設定與 Suppression
 
-以 `profiles="ddd"` 或 `<Rule id="APDDD1027" enabled="true" />` 選用。已啟用的規則可以 `.editorconfig` 設定嚴重性。若特定寫入經專案核准，可用成對的 `#pragma warning disable APDDD1027` 與 `#pragma warning restore APDDD1027` 限縮例外範圍。 [Analyzer 設定](../product/analyzer-policy.md)
+自有契約可以 `profiles="ddd"` 或 `<Rule id="APDDD1027" enabled="true" />` 選用。已啟用的規則可以 `.editorconfig` 設定嚴重性。若特定寫入經專案核准，可用成對的 `#pragma warning disable APDDD1027` 與 `#pragma warning restore APDDD1027` 限縮例外範圍。 [Analyzer 設定](../product/analyzer-policy.md)
 
 ## 對應實作與測試
 

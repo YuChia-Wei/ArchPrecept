@@ -11,7 +11,7 @@ canonical_path: docs/diagnostics/APDDD1021.md
 
 ## 目的與預設嚴重性
 
-要求可對外公開的具體 Outbound Adapter 採 `sealed` 或縮小型別的公開範圍，以降低其他組件直接繼承具體實作而產生的耦合。選用 `framework` Profile 或個別啟用規則後，預設為 Warning。
+要求可對外公開的具體 Outbound Adapter 採 `sealed` 或縮小型別的公開範圍，以降低其他組件直接繼承具體實作而產生的耦合。官方 port 的具體實作預設啟用，嚴重性為 Warning。自有契約可透過 `framework` 或個別規則啟用。
 
 ## 設計理由與取捨
 
@@ -59,6 +59,6 @@ Port 介面、抽象基底、非公開類別及 generated code 都略過。編�
 
 ## 對應實作與測試
 
-- 規則與適用性：[OutboundAdapterAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/src/Analyzers/ArchPrecept.Analyzers.Core/OutboundAdapterAnalyzer.cs)、[ConfigurationCoverageAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/src/Analyzers/ArchPrecept.Analyzers.Core/ConfigurationCoverageAnalyzer.cs)。
-- 內建及自有契約測試：[OutboundAdapterAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OutboundAdapterAnalyzerTests.cs)。
-- 套件 consumer：[Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/eng/Test-PackageConsumer.ps1)。規則 ID、Profile 與證據對應見 [Rule Catalog](../../rules/catalog.xml)。
+- 規則與適用性：[OutboundAdapterAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/OutboundAdapterAnalyzer.cs)、[ConfigurationCoverageAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ConfigurationCoverageAnalyzer.cs)。
+- 內建及自有契約測試：[OutboundAdapterAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OutboundAdapterAnalyzerTests.cs)。
+- 套件 consumer：[Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)。規則 ID、Profile 與證據對應見 [Rule Catalog](../../rules/catalog.xml)。

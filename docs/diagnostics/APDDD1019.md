@@ -11,13 +11,13 @@ canonical_path: docs/diagnostics/APDDD1019.md
 
 ## 目的與預設嚴重性
 
-明確選用 ddd Profile 或以單一 Rule enabled=true 啟用後，限制 VO 的宣告 instance 狀態持有 Entity。預設 Warning；與 APDDD1018 分開啟用及調整。
+限制 VO 的執行個體狀態持有 Entity。官方 VO 契約預設啟用，嚴重性為 Warning，可與 APDDD1018 分開調整。
 
 ## 設計理由與取捨
 
 [DDD 的值語意](../product/methodology-references.md#s1)支持關注 VO 與可變狀態的關係。產品另選 VO 宣告狀態不持 Entity／Aggregate，以降低 identity、可變狀態與別名對值語意的影響；這是較保守的產品政策，不宣稱作者 Reference 規定了所有 VO 的全面 Entity-reference 禁令。
 
-代價是用 ID、純量或不可變 Snapshot 表達必要資訊，並管理額外模型。此規則需明選 ddd 或單獨啟用；Snapshot 名稱不證明安全，未知 Wrapper 的型別引數也不證明真正持有，須保留未評估。理由與 APDDD1018 的差異見 [領域值政策](../product/rule-design-rationale.md#domain)。
+代價是用 ID、純量或不可變 Snapshot 表達必要資訊，並管理額外模型。自有 VO 可用 `ddd` 或個別 Rule 啟用。Snapshot 名稱不證明安全，未知 Wrapper 的型別引數也不證明真正持有，須保留未評估。理由與 APDDD1018 的差異見 [領域值政策](../product/rule-design-rationale.md#domain)。
 
 ## 適用範圍與觸發條件
 
@@ -63,5 +63,5 @@ public sealed record OrderSnapshot(string Name, decimal Amount) : IValueObject;
 
 - 實作：ValueObjectAnalyzer.cs、RoleClassifier.cs（src/Analyzers/ArchPrecept.Analyzers.Core）。
 - 語意測試：ValueObjectAnalyzerTests、RoleClassifierTests。
-- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0/eng/Test-PackageConsumer.ps1)。
+- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)。
 - Descriptor／文件連結由 DiagnosticDocumentationCoverageTests 核對；產品規則另由 [唯一 Catalog](../../rules/catalog.xml) 連接來源、實作與測試。

@@ -42,7 +42,7 @@ ArchPrecept 選擇 Aggregate Root 專用、依識別碼載入及保存的最小�
 
 [Clean Architecture](methodology-references.md#s2)與 [Hexagonal Architecture](methodology-references.md#s3)支持 Application 透過 Port 使用外部能力，由 Adapter 管理具體技術。針對 Repository 與事件分派、發布、Outbox Port 的具體實作，[APDDD1020](../diagnostics/APDDD1020.md)限制 Adapter 的公開欄位、屬性及非 Port 一般方法直接暴露已辨識的 ORM 型別；建構式仍可接收這些相依供 Composition Root 組裝。這讓呼叫端可沿 Port 互動，必要資料轉由 Adapter 轉換。代價是增加映射程式或額外的中立資料表示。
 
-[APDDD1021](../diagnostics/APDDD1021.md)另採用可對外公開的具體 Adapter 為 `sealed` 或縮小可見性的慣例。組件內封裝可透過公開註冊方法提供組裝入口；跨組件的具體型別若需保持公開，可禁止繼承。此取捨可能影響依賴子類別的代理機制、繼承式測試及組裝方式，因此由採用者明選 `framework` 或個別規則。兩項檢查均以宣告角色與型別形狀為證據，應另驗證 DI 註冊、資料庫交易、Outbox 寫入原子性及訊息遞送行為。
+[APDDD1021](../diagnostics/APDDD1021.md)另採用可對外公開的具體 Adapter 為 `sealed` 或縮小可見性的慣例。組件內封裝可透過公開註冊方法提供組裝入口；跨組件的具體型別若需保持公開，可禁止繼承。此取捨可能影響依賴子類別的代理機制、繼承式測試及組裝方式。官方 port 的具體實作可逐條停用，自有契約則明選 `framework` 或個別規則。兩項檢查均以宣告角色與型別形狀為證據，應另驗證 DI 註冊、資料庫交易、Outbox 寫入原子性及訊息遞送行為。
 
 <a id="application"></a>
 ## 應用流程、入口與組裝
@@ -89,7 +89,7 @@ ArchPrecept 的 `mapper` 指資料表示之間的純物件轉換：不持有執�
 <a id="domain"></a>
 ## 領域狀態、事件重建與 Value Object
 
-選用 `ddd` 的 Entity 將狀態改動收在領域行為內。例如訂單可公開品項清單供讀取，新增品項則由訂單檢查數量並更新明細。公開 setter 或可直接修改的集合會讓另一個物件繞過這個入口。持久化還原已保存的事實有不同的責任，因此另檢查建立位置。唯讀集合介面只限制該宣告型別提供的操作。[成員封裝](../diagnostics/APDDD1025.md) · [建立與還原](../diagnostics/APDDD1028.md)
+受檢 Entity 將狀態改動收在領域行為內。例如訂單可公開品項清單供讀取，新增品項則由訂單檢查數量並更新明細。公開 setter 或可直接修改的集合會讓另一個物件繞過這個入口。持久化還原已保存的事實有不同的責任，因此另檢查建立位置。唯讀集合介面只限制該宣告型別提供的操作。[成員封裝](../diagnostics/APDDD1025.md) · [建立與還原](../diagnostics/APDDD1028.md)
 
 呼叫端可先取得結算日、時區與儲存資料，再以明確的值呼叫領域方法。同一筆輸入便能重現跨日判斷，測試也可涵蓋截止時間前後。產品檢查已知時鐘與 I/O 型別及特定操作。判斷應歸屬哪個物件、跨聚合協調是否正確、重複的狀態集合是否代表同一條業務規則，仍需要具體業務案例。[時間讀取](../diagnostics/APDDD1029.md) · [I/O 與非同步方法](../diagnostics/APDDD1032.md)
 
@@ -99,7 +99,7 @@ ArchPrecept 的 `mapper` 指資料表示之間的純物件轉換：不持有執�
 
 當版只承認內建或精確映射 ES 根實際宣告的 canonical virtual／abstract `void When(TEvent)` 及其真正 override 為 transition；普通同名方法不取得豁免，宣告在 transition 內的 lambda／local function 也不繼承豁免。檢查範圍是方法內對 `this`／`base` instance state 的直接指派及遞增遞減，不包括 constructor／initializer、collection 呼叫或任意 helper 間接副作用；helper 自身的直接指派仍按其所在方法檢查。此契約與有界檢查不證明可重播性或事件已成功儲存；CT-005 的 apply／replay／append／commit 生命週期須另有行為證據。
 
-[Value Object 的值語意與不變性](methodology-references.md#s1)支持避免值在共用後被悄悄修改。[APDDD1018](../diagnostics/APDDD1018.md)在明選 `ddd` 或單一 Rule enabled=true 時限制所有一般 setter（含 private／protected）、可寫欄位及已知可變集合。這比外部唯讀更嚴，成本是更新值須建立新值，持久化及序列化也須配合。允許 `init` 是一項程式形狀選擇，仍須檢查成員型別；`record`、getter-only 或唯讀集合介面不自動提供深層不可變性。
+[Value Object 的值語意與不變性](methodology-references.md#s1)支持避免值在共用後被悄悄修改。[APDDD1018](../diagnostics/APDDD1018.md)對官方 VO 契約預設啟用，自有 VO 可用 `ddd` 或個別 Rule 啟用。此規則限制所有一般 setter（含 private／protected）、可寫欄位及已知可變集合。這比外部唯讀更嚴，成本是更新值須建立新值，持久化及序列化也須配合。允許 `init` 是一項程式形狀選擇，仍須檢查成員型別；`record`、getter-only 或唯讀集合介面不自動提供深層不可變性。
 
 [APDDD1019](../diagnostics/APDDD1019.md)另選 VO 的宣告狀態不持有 Entity／Aggregate，以降低 identity、可變狀態及別名影響值語意的風險；以 ID 或不可變 Snapshot 表達必要資訊。這是保守產品政策，不聲稱作者 Reference 已提出「任何 VO 絕對不可參照 Entity」的普遍定理。成本是額外值模型與 Snapshot 語意。未知 Wrapper 的型別引數不能單獨證明實際持有 Entity，也不能當成安全證明；不確定部分須保持未評估。
 

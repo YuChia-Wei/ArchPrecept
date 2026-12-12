@@ -120,6 +120,40 @@ public sealed class SaveDocumentUseCase(IDomainEventDispatcher dispatcher, IDeri
         # Clear it only after the diagnostic assertion succeeds; unexpected failures still throw.
         $global:LASTEXITCODE = 0
         if ($mode -eq 'contracts') {
+            # No AdditionalFiles, profile selection or Expected declarations. Only the contract changes scope.
+            $clockProbe = @'
+using ArchPrecept.Contracts.Domain;
+public sealed class Parcel : IDomainEntity<int>
+{
+    public int Id => 1;
+    public Parcel(TimeProvider clock) { }
+}
+public sealed class Offer : IAggregateRoot<int>
+{
+    public int Id => 2;
+    public int Version => 0;
+    public Offer(TimeProvider clock) { }
+}
+public sealed class Plain { public Plain(TimeProvider clock) { } }
+'@
+            $clockProbe | Set-Content "$mode/Violation.cs"
+            $PSNativeCommandUseErrorActionPreference = $false
+            $diagnostics = dotnet build "$mode/Consumer.csproj" -c Release --no-restore '-p:ErrorLog=contracts.sarif' 2>&1 | Out-String
+            $code = $LASTEXITCODE
+            $PSNativeCommandUseErrorActionPreference = $true
+            $findings = (Get-Content "$mode/contracts.sarif" -Raw | ConvertFrom-Json).runs[0].results |
+                Where-Object { $_.ruleId -eq 'APDDD1030' -and $_.level -eq 'error' }
+            $subjects = @($findings | ForEach-Object { $_.properties.customProperties.type } | Sort-Object)
+            if ($code -eq 0 -or ($subjects -join ',') -cne 'Offer,Parcel' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') {
+                throw "Unexpected clock errors for official contracts: $diagnostics"
+            }
+            $global:LASTEXITCODE = 0
+            $clockProbe.Replace('TimeProvider clock', 'DateTimeOffset at') | Set-Content "$mode/Violation.cs"
+            dotnet build "$mode/Consumer.csproj" -c Release --no-restore
+            $clockProbe | Set-Content "$mode/Violation.cs"
+            '<Project><ItemGroup><AdditionalFiles Include="archprecept.project.xml" /></ItemGroup></Project>' | Set-Content "$mode/Directory.Build.targets"
+            '<ArchPrecept version="1"><Rule id="APDDD1030" enabled="false" /></ArchPrecept>' | Set-Content "$mode/archprecept.project.xml"
+            dotnet build "$mode/Consumer.csproj" -c Release --no-restore
             @'
 using ArchPrecept.Contracts.Application;
 public interface IMessageBus { }
@@ -141,8 +175,7 @@ public sealed class UnrelatedPortUseCase(Other.IDomainEventDispatcher dispatcher
             if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1016' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') { throw "Mixed port bypass regression: $diagnostics" }
             if ($diagnostics -notmatch "APDDD1016.*MixedUseCase" -or $diagnostics -notmatch "APDDD1016.*UnrelatedPortUseCase") { throw "Mixed or unrelated same-name port was incorrectly exempted: $diagnostics" }
             $global:LASTEXITCODE = 0
-            '<Project><ItemGroup><AdditionalFiles Include="archprecept.project.xml" /></ItemGroup></Project>' | Set-Content "$mode/Directory.Build.targets"
-            '<ArchPrecept version="1" profiles="framework" namingConventions="false" />' | Set-Content "$mode/archprecept.project.xml"
+            '<ArchPrecept version="1" profiles="core" namingConventions="false" />' | Set-Content "$mode/archprecept.project.xml"
             $dispatcher = @'
 using ArchPrecept.Contracts.Application;
 using ArchPrecept.Contracts.Domain;
@@ -162,6 +195,10 @@ public class LocalDispatcher : IDomainEventDispatcher
             dotnet build "$mode/Consumer.csproj" -c Release --no-restore -warnaserror:APDDD1021
         }
         if ($mode -eq 'event-sourcing') {
+            # Core alone selects neither transition nor clock checks. The ES base provides When,
+            # while the storage interface only inherits the ordinary aggregate checks.
+            '<Project><ItemGroup><AdditionalFiles Include="archprecept.project.xml" /></ItemGroup></Project>' | Set-Content "$mode/Directory.Build.targets"
+            '<ArchPrecept version="1" profiles="core" namingConventions="false" />' | Set-Content "$mode/archprecept.project.xml"
             @'
 using ArchPrecept.Contracts.Domain;
 using ArchPrecept.Contracts.Domain.EventSourcing;
@@ -171,13 +208,24 @@ public sealed class InvalidAggregate : EsAggregateRoot<string>
     public void ChangeDirectly() { State = 1; }
     protected override void When(IDomainEvent e) { }
 }
+public sealed class Stored : IESAggregateRoot<int>
+{
+    public Stored(TimeProvider clock) { }
+    public int Id => 1;
+    public int Version { get; private set; }
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => Array.Empty<IDomainEvent>();
+    public void MarkChangesAsCommitted(int committedVersion) => Version = committedVersion;
+}
 '@ | Set-Content "$mode/Violation.cs"
             $PSNativeCommandUseErrorActionPreference = $false
             $diagnostics = dotnet build "$mode/Consumer.csproj" -c Release --no-restore -warnaserror:APDDD1009 2>&1 | Out-String
             $code = $LASTEXITCODE
             $PSNativeCommandUseErrorActionPreference = $true
             $diagnostics | Set-Content "$mode/expected-es-diagnostic.log"
-            if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1009' -or $diagnostics -match 'CS8032|CS9057|AD0001') { throw "EventSourcing analyzer smoke failed: $diagnostics" }
+            if ($code -eq 0 -or $diagnostics -notmatch 'error APDDD1009.*InvalidAggregate' -or
+                $diagnostics -notmatch 'error APDDD1030.*Stored' -or $diagnostics -match 'APDDD1009.*Stored|CS8032|CS9057|AD0001|error CS\d+') {
+                throw "Unexpected EventSourcing contract checks: $diagnostics"
+            }
             $global:LASTEXITCODE = 0
         }
     }
@@ -380,7 +428,7 @@ namespace Fake
             Where-Object { $_.scopeKind -eq 'type' -and $_.type -eq 'Account' -and $_.diagnosticId -eq 'APDDD1028' }
         if ($initializerScope.status -ne 'not-applicable') { throw "Expected APDDD1028 coverage for Account to be not-applicable with $testProperty." }
     }
-    # Core profile excludes framework, web API, ES and opt-in DDD rules.
+    # This analyzer-only consumer uses custom contracts. Core excludes framework, web API, ES and DDD.
     $policyConfiguration.Replace('legacy,ddd,adapters,delivery,framework', 'core') | Set-Content 'policy/archprecept.project.xml'
     $diagnostics = dotnet build 'policy/Consumer.csproj' -c Release --no-restore -t:Rebuild 2>&1 | Out-String
     if ($diagnostics -notmatch 'warning APDDD1002' -or $diagnostics -match 'warning APDDD100[4679]|warning APDDD101[1456789]|warning APDDD102\d|warning APDDD103[0-2]|CS8032|CS9057|AD0001') { throw "Profile selection regression: $diagnostics" }
