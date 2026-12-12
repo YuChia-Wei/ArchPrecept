@@ -78,7 +78,7 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 
 編譯透過 AdditionalFiles 收到 repository 或 project 設定時，APDDD0002 回報 `scopeKind=assembly` 並提供組件名稱、選填分層、有效 Profile 及本次來源組件命中的角色計數。即使省略 `Expected`，有效但沒有已辨識角色的外圍組件仍會回報 `no-recognized-roles`。無效設定回報 `not-evaluated`，詳細錯誤由 APDDD0001 提供。組件摘要聚焦設定與角色辨識，跨組件依賴及執行期驗收仍須另取證據。
 
-`Expected` 指定要逐規則回報覆蓋情形的型別與角色。型別狀態包括 `applicable`、`not-evaluated`、`disabled` 與 `not-applicable`。已啟用的 Value Object 規則遇到無法分析的狀態，例如 `object` 成員，即使省略 `Expected`，仍會針對該成員回報 `not-evaluated`。判讀時應合併同次編譯的範圍摘要、成員回報、實際違規、設定錯誤與載入狀態。`applicable` 僅表示宣告符合適用條件。[APDDD0002 的觸發條件與判讀](../diagnostics/APDDD0002.md#適用範圍與觸發條件)
+`Expected` 指定要逐規則回報覆蓋情形的型別與角色。型別狀態包括 `applicable`、`not-evaluated`、`disabled` 與 `not-applicable`。已啟用的 Value Object 規則遇到無法分析的狀態，例如 `object` 成員，即使省略 `Expected`，仍會針對該成員回報 `not-evaluated`。判讀時應合併同次編譯的範圍摘要、成員回報、實際違規、設定錯誤與載入狀態。`applicable` 僅表示宣告符合適用條件。開發版另為明列的 Entity 與 Aggregate 提供 APDDD1031 的方法檢查紀錄。[APDDD0002 的觸發條件與判讀](../diagnostics/APDDD0002.md#適用範圍與觸發條件) · [報告對照範例](../scope-report.md#用方法參數核對執行證據)
 
 一般規則診斷 properties 包含 Catalog 規則 ID（`ruleId`）、Roslyn 診斷 ID（`diagnosticId`）、角色、證據、信心、型別與狀態，可由 `dotnet build -p:ErrorLog=diagnostics.sarif` 擷取。一般規則略過 generated code。APDDD1027／APDDD1028 仍可檢查手寫程式對產生型別或參考組件的使用。明確宣告的評估範圍與原因見 [APDDD0002](../diagnostics/APDDD0002.md)。Analyzer 載入錯誤與 AD0001 必須由 consumer／CI 另外當成失敗。
 

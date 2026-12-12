@@ -219,6 +219,22 @@ public sealed class ConfigurationCoverageAnalyzerTests
     }
 
     [Fact]
+    public async Task Constructor_parameters_and_parameterless_methods_do_not_supply_clock_parameter_targets()
+    {
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ConfigurationCoverageAnalyzer(),
+            "class Offer { public Offer(int id) {} public void Reset() {} }", """
+            <ArchPrecept version="1" profiles="ddd">
+              <Role name="entity" metadataName="Offer" assembly="AnalyzerTests" />
+              <Expected type="Offer" role="entity" />
+            </ArchPrecept>
+            """);
+        var scope = Assert.Single(diagnostics, d => d.Properties["scopeKind"] == "type"
+            && d.Properties["diagnosticId"] == "APDDD1031");
+        Assert.Equal("not-applicable", scope.Properties["status"]);
+        Assert.Contains("parameters", scope.Properties["reason"]);
+    }
+
+    [Fact]
     public async Task Entity_naming_convention_alone_does_not_make_encapsulation_checks_applicable()
     {
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ConfigurationCoverageAnalyzer(), "class OrderEntity {}",

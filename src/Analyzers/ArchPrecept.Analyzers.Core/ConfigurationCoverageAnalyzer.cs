@@ -65,7 +65,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
             foreach (var id in rules)
             {
                 var state = "applicable";
-                var reason = "role and declaration are eligible; execution and conformance are not attested by this scope report";
+                var reason = "role and declaration are eligible (execution requires separate evidence)";
                 var checksCallSite = id is "APDDD1027" or "APDDD1028";
                 if (!config.IsEnabled(id) || config.Severity(id) == "none" || IsSuppressed(context, type, id, checksCallSite))
                 { state = "disabled"; reason = "profile, rule override or compiler severity disables this rule"; }
@@ -80,6 +80,9 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
                 { state = "not-evaluated"; reason = "entity rules require an explicit or built-in entity or aggregate contract"; }
                 else if (!Supports(type, id))
                 { state = "not-applicable"; reason = "this rule does not analyze this declaration kind or abstract shape"; }
+                else if (id == RuleDescriptors.EntityClockParameter.Id
+                    && !type.GetMembers().OfType<IMethodSymbol>().Any(EntityPurityAnalyzer.HasClockParameterTargets))
+                { state = "not-applicable"; reason = "no declared ordinary or explicit interface method parameters"; }
                 else if (checksCallSite)
                 { reason = "eligible entity target; each non-generated call site uses its own compiler settings"; }
                 else if (id is "APDDD1020" or "APDDD1021" && match.Confidence != "high")
@@ -144,12 +147,17 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         if (checksCallSite) return false;
         var declarations = type.DeclaringSyntaxReferences.Where(reference =>
             !IsGeneratedDeclaration(type, reference, null, context.CancellationToken)).ToArray();
-        return declarations.Length != 0 && declarations.All(reference =>
-            (context.Compilation.Options.SyntaxTreeOptionsProvider?.TryGetDiagnosticValue(
-                reference.SyntaxTree, id, context.CancellationToken, out var effective) == true && effective == ReportDiagnostic.Suppress)
-            || (context.Options.AnalyzerConfigOptionsProvider.GetOptions(reference.SyntaxTree)
-                .TryGetValue("dotnet_diagnostic." + id + ".severity", out var value) && value == "none"));
+        return declarations.Length != 0 && declarations.All(reference => IsDisabledInTree(
+            context.Compilation, context.Options, reference.SyntaxTree, id, context.CancellationToken));
     }
+
+    /// <summary>判斷受檢宣告所在檔案的規則設定，避免另一個 partial 片段的設定掩蓋停用狀態。</summary>
+    internal static bool IsDisabledInTree(Compilation compilation, AnalyzerOptions options, SyntaxTree tree, string id,
+        CancellationToken cancellationToken) =>
+        (compilation.Options.SyntaxTreeOptionsProvider?.TryGetDiagnosticValue(tree, id, cancellationToken, out var effective) == true
+            && effective == ReportDiagnostic.Suppress)
+        || (options.AnalyzerConfigOptionsProvider.GetOptions(tree)
+            .TryGetValue("dotnet_diagnostic." + id + ".severity", out var value) && value == "none");
 
     /// <summary>明確列出各檢查支援的宣告形狀，避免 interface 或 abstract 被當成完整執行。</summary>
     private static bool Supports(INamedTypeSymbol type, string id)

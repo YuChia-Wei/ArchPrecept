@@ -15,7 +15,13 @@ function Read-TargetReport($entry, $path, $ruleIds) {
         sarif = $path
         status = 'missing-summary'
         reason = ''
+        configuration = 'unknown'
+        roleRecognition = 'unknown'
+        layer = $null
+        profiles = $null
+        roles = $null
         scopes = @()
+        details = @()
         unevaluated = @()
         configurationErrors = @()
         violations = @()
@@ -25,6 +31,9 @@ function Read-TargetReport($entry, $path, $ruleIds) {
         return $report
     }
     $counts = @{}
+    $summary = $null
+    $details = [Collections.Generic.List[object]]::new()
+    $observed = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $unknown = [Collections.Generic.List[object]]::new()
     $errorsFound = [Collections.Generic.List[string]]::new()
     $violations = [Collections.Generic.List[object]]::new()
@@ -47,9 +56,19 @@ function Read-TargetReport($entry, $path, $ruleIds) {
                     if ($scope.assembly -cne $entry.assembly) {
                         throw "Expected assembly '$($entry.assembly)', found '$($scope.assembly)'."
                     }
-                    if ($report.status -ne 'missing-summary') { throw 'Multiple assembly summaries.' }
-                    $report.status = $scope.status
-                    $report.reason = $scope.reason
+                    if ($summary) { throw 'Multiple assembly summaries.' }
+                    if ($scope.status -cnotin 'configured', 'no-recognized-roles', 'not-evaluated') {
+                        throw "Unrecognized assembly status '$($scope.status)'."
+                    }
+                    $summary = $scope
+                } else {
+                    $details.Add($scope)
+                    if ($scope.status -eq 'evaluated') {
+                        if ($scope.scopeKind -cne 'member' -or !$scope.type -or !$ruleIds.Contains($scope.diagnosticId)) {
+                            throw 'Incomplete APDDD0002 member evaluation evidence.'
+                        }
+                        [void]$observed.Add(($scope.diagnosticId, $scope.type -join [char]0))
+                    }
                 }
                 $counts["$($scope.scopeKind)/$($scope.status)"]++
                 if ($scope.status -eq 'not-evaluated') { $unknown.Add($scope) }
@@ -67,8 +86,16 @@ function Read-TargetReport($entry, $path, $ruleIds) {
                     $region = $location.resultFile.region
                     $message = $item.message
                 }
+                $finding = $item.properties.customProperties
+                if ($finding.type -and $finding.diagnosticId -ceq $id -and $finding.status -ceq 'failed') {
+                    [void]$observed.Add(($id, $finding.type -join [char]0))
+                }
                 $violations.Add([ordered]@{
                     diagnostic = $id
+                    type = $finding.type
+                    ruleId = $finding.ruleId
+                    role = $finding.role
+                    roleEvidence = $finding.roleEvidence
                     severity = $item.level
                     message = $message
                     uri = $uri
@@ -82,6 +109,35 @@ function Read-TargetReport($entry, $path, $ruleIds) {
         $report.reason = $_.Exception.Message
         return $report
     }
+    if ($summary) {
+        $report.status = $summary.status
+        $report.reason = $summary.reason
+        $report.configuration = if ($summary.status -eq 'not-evaluated') { 'invalid' } else { 'loaded' }
+        $report.roleRecognition = switch ($summary.status) {
+            'configured' { 'recognized' }
+            'no-recognized-roles' { 'none' }
+            default { 'unknown' }
+        }
+        $report.layer = $summary.layer
+        $report.profiles = $summary.profiles
+        $report.roles = $summary.roles
+    }
+    # Correlate only within this compilation. One observed check cannot close another member's gap.
+    foreach ($row in $details) {
+        $row.execution = switch ($row.status) {
+            'applicable' {
+                if ($row.scopeKind -ceq 'type' -and $observed.Contains(($row.diagnosticId, $row.type -join [char]0))) {
+                    'observed'
+                } else { 'unknown' }
+            }
+            'evaluated' { 'observed' }
+            'not-applicable' { 'no-targets' }
+            'disabled' { 'disabled' }
+            'not-evaluated' { 'not-evaluated' }
+            default { 'unknown' }
+        }
+    }
+    $report.details = $details
     $report.scopes = @(foreach ($key in ($counts.Keys | Sort-Object)) {
         $kind, $status = $key.Split('/')
         [ordered]@{ scopeKind = $kind; status = $status; count = $counts[$key] }
@@ -114,15 +170,19 @@ $reports = @(foreach ($entry in $targets) {
 $total = 0
 foreach ($report in $reports) { $total += $report.violations.Count }
 if ($Format -eq 'Json') {
-    [ordered]@{ schemaVersion = 1; targetCount = $reports.Count; violationCount = $total; targets = $reports } | ConvertTo-Json -Depth 16
+    [ordered]@{ schemaVersion = 2; targetCount = $reports.Count; violationCount = $total; targets = $reports } | ConvertTo-Json -Depth 16
 } else {
     foreach ($report in $reports) {
         "$($report.project) [$($report.target)] $($report.assembly): $($report.status) $($report.reason)"
         "  SARIF: $($report.sarif)"
+        "  Configuration: $($report.configuration)  Role recognition: $($report.roleRecognition)  Roles: $($report.roles)  Profiles: $($report.profiles)  Layer: $($report.layer)"
         foreach ($row in $report.scopes) { "  $($row.scopeKind) $($row.status): $($row.count)" }
-        foreach ($row in $report.unevaluated) { "  not-evaluated $($row.type) $($row.ruleId) $($row.reason)" }
+        foreach ($row in $report.details) {
+            "  $($row.scopeKind) $($row.type) $($row.diagnosticId) $($row.ruleId) $($row.status)  execution=$($row.execution)"
+            "    Role: $($row.role) $($row.roleEvidence) $($row.confidence)  Reason: $($row.reason)"
+        }
         foreach ($message in $report.configurationErrors) { "  APDDD0001 $message" }
-        foreach ($row in $report.violations) { "  $($row.diagnostic) $($row.severity) $($row.uri):$($row.line):$($row.column) $($row.message)" }
+        foreach ($row in $report.violations) { "  $($row.diagnostic) $($row.severity) $($row.type) $($row.uri):$($row.line):$($row.column) $($row.message)" }
     }
     "Compilation targets: $($reports.Count); reported violations: $total"
 }

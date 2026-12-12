@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -22,11 +23,11 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
     /// <summary>建立以 consumer 編譯符號為準的 Entity 分析器。</summary>
     public EntityPurityAnalyzer() { }
 
-    /// <summary>取得四個可各自設定嚴重性的描述項。</summary>
-    /// <value>目前時間、時鐘相依、方法時鐘參數與 I/O 診斷。</value>
+    /// <summary>取得純度規則與方法參數評估證據的描述項。</summary>
+    /// <value>目前時間、時鐘相依、方法時鐘參數、I/O 與範圍診斷。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(
         RuleDescriptors.EntityCurrentTime, RuleDescriptors.EntityClockDependency,
-        RuleDescriptors.EntityClockParameter, RuleDescriptors.EntityIoDependency);
+        RuleDescriptors.EntityClockParameter, RuleDescriptors.EntityIoDependency, ConfigurationCoverageAnalyzer.Coverage);
 
     /// <summary>依規則設定註冊語意運算、成員及區域變數檢查。</summary>
     /// <param name="context">由 Roslyn 提供的註冊環境。</param>
@@ -41,7 +42,10 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
                 start.RegisterOperationAction(c => AnalyzeTimeRead(c, classifier), OperationKind.PropertyReference, OperationKind.Invocation);
             if (classifier.Configuration.IsEnabled("APDDD1030") || classifier.Configuration.IsEnabled("APDDD1031")
                 || classifier.Configuration.IsEnabled("APDDD1032"))
-                start.RegisterSymbolAction(c => AnalyzeMember(c, classifier), SymbolKind.Field, SymbolKind.Property, SymbolKind.Method);
+            {
+                var expected = ExpectedClockTargets(start.Compilation, classifier);
+                start.RegisterSymbolAction(c => AnalyzeMember(c, classifier, expected), SymbolKind.Field, SymbolKind.Property, SymbolKind.Method);
+            }
             if (classifier.Configuration.IsEnabled("APDDD1032"))
                 start.RegisterSyntaxNodeAction(c => AnalyzeLocal(c, classifier), SyntaxKind.VariableDeclarator,
                     SyntaxKind.SingleVariableDesignation, SyntaxKind.ForEachStatement, SyntaxKind.CatchDeclaration);
@@ -80,8 +84,34 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
         return KnownSymbols.IsBcl(method.ContainingType, compilation, "System.TimeProvider");
     }
 
+    /// <summary>保留 Expected 的 metadata 名稱，讓巢狀與泛型方法所屬型別能對回宣告範圍。</summary>
+    private static IReadOnlyDictionary<ISymbol, (string Type, RoleMatch Match)> ExpectedClockTargets(
+        Compilation compilation, RoleClassifier classifier)
+    {
+        var targets = new Dictionary<ISymbol, (string, RoleMatch)>(SymbolEqualityComparer.Default);
+        var config = classifier.Configuration;
+        var id = RuleDescriptors.EntityClockParameter.Id;
+        if (!config.IsEnabled(id) || config.Severity(id) == "none"
+            || compilation.Options.SpecificDiagnosticOptions.TryGetValue(id, out var option) && option == ReportDiagnostic.Suppress)
+            return targets;
+        foreach (var expected in config.Expected)
+        {
+            if (expected.Value is not ("entity" or "aggregate")
+                || compilation.GetTypeByMetadataName(expected.Key) is not { } type) continue;
+            var match = classifier.Match(type, expected.Value);
+            if (match.Confidence == "high") targets[type] = (expected.Key, match);
+        }
+        return targets;
+    }
+
+    /// <summary>只有一般方法與明確介面實作的明文參數才是 APDDD1031 的檢查對象。</summary>
+    internal static bool HasClockParameterTargets(IMethodSymbol method) =>
+        !method.IsImplicitlyDeclared && method.MethodKind is (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation)
+        && method.Parameters.Length != 0;
+
     /// <summary>按成員種類區分時鐘相依、時鐘參數與非同步方法。</summary>
-    private static void AnalyzeMember(SymbolAnalysisContext context, RoleClassifier classifier)
+    private static void AnalyzeMember(SymbolAnalysisContext context, RoleClassifier classifier,
+        IReadOnlyDictionary<ISymbol, (string Type, RoleMatch Match)> expected)
     {
         var member = context.Symbol;
         if (member.IsImplicitlyDeclared || !IsEntityOwner(classifier, member.ContainingType)) return;
@@ -99,11 +129,26 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
                 var ordinary = method.MethodKind != MethodKind.Constructor;
                 foreach (var parameter in method.Parameters)
                     CheckDependency(context, classifier, parameter, parameter.Type, ordinary);
+                if (HasClockParameterTargets(method) && expected.TryGetValue(method.ContainingType, out var target))
+                    ReportClockEvaluation(context, method, target.Type, target.Match);
                 if (ordinary && (method.IsAsync || IsTask(method.ReturnType, context.Compilation)))
                     DiagnosticReporting.Report(context, RuleDescriptors.EntityIoDependency, method.Locations[0],
                         method.ContainingType.Name, method.ToDisplayString());
                 break;
         }
+    }
+
+    /// <summary>僅在實際完成該方法的參數檢查後回報，無論是否產生可見違規。</summary>
+    private static void ReportClockEvaluation(SymbolAnalysisContext context, IMethodSymbol method, string type, RoleMatch match)
+    {
+        var location = method.Locations[0];
+        var id = RuleDescriptors.EntityClockParameter.Id;
+        if (location.SourceTree is not { } tree || ConfigurationCoverageAnalyzer.IsDisabledInTree(
+            context.Compilation, context.Options, tree, id, context.CancellationToken)) return;
+        var unresolved = method.Parameters.Any(parameter => parameter.Type.TypeKind == TypeKind.Error);
+        var reason = unresolved ? "unresolved parameter type" : "checked method parameters for TimeProvider";
+        context.ReportDiagnostic(ConfigurationCoverageAnalyzer.Status(location, type, match.Role, id,
+            unresolved ? "not-evaluated" : "evaluated", method.ToDisplayString() + ": " + reason, match, scopeKind: "member"));
     }
 
     /// <summary>依宣告位置分別回報服務相依與方法參數。</summary>

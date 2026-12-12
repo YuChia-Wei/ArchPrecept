@@ -34,7 +34,7 @@ Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`
 | Diagnostic ID | 摘要 | 預設嚴重性 |
 |---|---|---|
 | [APDDD0001](APDDD0001.md) | 無效設定／無法解析的明確 mapping，不能當成零診斷通過。 | `error` |
-| [APDDD0002](APDDD0002.md) | 組件角色摘要、明確宣告的型別範圍及部分未評估狀態。 | `info` |
+| [APDDD0002](APDDD0002.md) | 組件角色摘要、明確宣告的型別範圍及成員缺口。開發版另提供 APDDD1031 方法檢查紀錄。 | `info` |
 | [APDDD1001](APDDD1001.md) | 維持 Aggregate、Query 與相容性 Repository 合約的語意邊界。 | `error` |
 | [APDDD1002](APDDD1002.md) | 禁止 Use Case 或 Handler 注入 `IServiceProvider`。 | `error` |
 | [APDDD1003](APDDD1003.md) | 禁止 Aggregate／Entity 相依已辨識 DbContext。 | `warning` |

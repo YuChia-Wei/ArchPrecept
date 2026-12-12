@@ -23,6 +23,70 @@ public sealed class EntityPurityAnalyzerTests
         """;
 
     [Theory]
+    [InlineData("DateTimeOffset", false)]
+    [InlineData("TimeProvider", true)]
+    public async Task Clock_evidence_comes_from_checked_methods_independently_of_findings(string parameter, bool violation)
+    {
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new EntityPurityAnalyzer(), $$"""
+            class Container<T>
+            {
+                public class Offer
+                {
+                    public Offer(int id) {}
+                    public void Observe(System.{{parameter}} observation) {}
+                    public void Reset() {}
+                }
+            }
+            """, """
+            <ArchPrecept version="1" profiles="ddd" namingConventions="false">
+              <Role name="aggregate" metadataName="Container`1+Offer" assembly="AnalyzerTests" />
+              <Expected type="Container`1+Offer" role="aggregate" />
+            </ArchPrecept>
+            """);
+        var evidence = Assert.Single(diagnostics, item => item.Id == "APDDD0002");
+        Assert.Equal("member", evidence.Properties["scopeKind"]);
+        Assert.Equal("evaluated", evidence.Properties["status"]);
+        Assert.Equal("Container`1+Offer", evidence.Properties["type"]);
+        Assert.Equal("APDDD1031", evidence.Properties["diagnosticId"]);
+        Assert.Equal("Observe", At(evidence));
+        Assert.Equal(violation, diagnostics.Any(item => item.Id == "APDDD1031"));
+    }
+
+    [Theory]
+    [InlineData("""<Rule id="APDDD1031" enabled="false"/>""", "Test.cs", false)]
+    [InlineData("""<Rule id="APDDD1031" severity="none"/>""", "Test.cs", false)]
+    [InlineData("", "Test.g.cs", false)]
+    [InlineData("", "Test.cs", true)]
+    public async Task A_disabled_or_generated_clock_check_never_claims_execution(string rule, string path, bool suppress)
+    {
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new EntityPurityAnalyzer(),
+            "class Offer { void Observe(System.TimeProvider clock) {} }", $$"""
+            <ArchPrecept version="1" profiles="ddd">
+              <Role name="entity" metadataName="Offer" assembly="AnalyzerTests" />
+              <Expected type="Offer" role="entity" />
+              {{rule}}
+            </ArchPrecept>
+            """, path: path, severities: suppress
+                ? ImmutableDictionary<string, ReportDiagnostic>.Empty.Add("APDDD1031", ReportDiagnostic.Suppress) : null);
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task A_checked_method_does_not_hide_an_unresolved_parameter_on_another_method()
+    {
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new EntityPurityAnalyzer(),
+            "class Offer { void Observe(System.DateTimeOffset at) {} void Update(Missing clock) {} }", """
+            <ArchPrecept version="1" profiles="ddd">
+              <Role name="entity" metadataName="Offer" assembly="AnalyzerTests" />
+              <Expected type="Offer" role="entity" />
+            </ArchPrecept>
+            """, verifyCompilation: false);
+        var methods = diagnostics.Where(d => d.Id == "APDDD0002").ToDictionary(At);
+        Assert.Equal("evaluated", methods["Observe"].Properties["status"]);
+        Assert.Equal("not-evaluated", methods["Update"].Properties["status"]);
+    }
+
+    [Theory]
     [InlineData("DateTime.Now")]
     [InlineData("DateTime.UtcNow")]
     [InlineData("DateTime.Today")]
