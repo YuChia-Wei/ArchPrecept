@@ -23,9 +23,10 @@ public sealed class EntityPurityAnalyzerTests
         """;
 
     [Theory]
-    [InlineData("DateTimeOffset", false)]
-    [InlineData("TimeProvider", true)]
-    public async Task Clock_evidence_comes_from_checked_methods_independently_of_findings(string parameter, bool violation)
+    [InlineData("System.DateTimeOffset observation", false)]
+    [InlineData("System.TimeProvider observation", true)]
+    [InlineData("System.DateTimeOffset at, System.TimeProvider observation", true)]
+    public async Task Clock_evidence_comes_from_checked_methods_independently_of_findings(string parameters, bool violation)
     {
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new EntityPurityAnalyzer(), $$"""
             class Container<T>
@@ -33,7 +34,7 @@ public sealed class EntityPurityAnalyzerTests
                 public class Offer
                 {
                     public Offer(int id) {}
-                    public void Observe(System.{{parameter}} observation) {}
+                    public void Observe({{parameters}}) {}
                     public void Reset() {}
                 }
             }
@@ -49,7 +50,7 @@ public sealed class EntityPurityAnalyzerTests
         Assert.Equal("Container`1+Offer", evidence.Properties["type"]);
         Assert.Equal("APDDD1031", evidence.Properties["diagnosticId"]);
         Assert.Equal("Observe", At(evidence));
-        Assert.Equal(violation, diagnostics.Any(item => item.Id == "APDDD1031"));
+        Assert.Equal(violation ? new[] { "observation" } : Array.Empty<string>(), Locations(diagnostics, "APDDD1031"));
     }
 
     [Theory]
@@ -75,7 +76,7 @@ public sealed class EntityPurityAnalyzerTests
     public async Task A_checked_method_does_not_hide_an_unresolved_parameter_on_another_method()
     {
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new EntityPurityAnalyzer(),
-            "class Offer { void Observe(System.DateTimeOffset at) {} void Update(Missing clock) {} }", """
+            "class Offer { void Observe(System.DateTimeOffset at) {} void Update(System.DateTimeOffset at, Missing clock) {} }", """
             <ArchPrecept version="1" profiles="ddd">
               <Role name="entity" metadataName="Offer" assembly="AnalyzerTests" />
               <Expected type="Offer" role="entity" />
@@ -158,6 +159,30 @@ public sealed class EntityPurityAnalyzerTests
     }
 
     [Fact]
+    public async Task Individually_enabled_clock_rule_recognizes_a_builtin_aggregate_without_mapping()
+    {
+        var domain = AnalyzerTestHelper.ReferenceAssembly("""
+            namespace ArchPrecept.Contracts.Domain;
+            public interface IDomainEntity<out T> where T : notnull { T Id { get; } }
+            public interface IAggregateRoot<out T> : IDomainEntity<T> where T : notnull { int Version { get; } }
+            """, "ArchPrecept.Contracts.Domain");
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new EntityPurityAnalyzer(), """
+            public record Offer(int Id, int Version) : ArchPrecept.Contracts.Domain.IAggregateRoot<int>
+            {
+                public void Observe(System.TimeProvider clock) {}
+            }
+            public class Plain { public void Observe(System.TimeProvider other) {} }
+            """, """
+            <ArchPrecept version="1" profiles="core" namingConventions="false">
+              <Rule id="APDDD1031" enabled="true" />
+            </ArchPrecept>
+            """, references: new[] { domain });
+        var finding = Assert.Single(diagnostics);
+        Assert.Equal("APDDD1031", finding.Id);
+        Assert.Equal("clock", At(finding));
+    }
+
+    [Fact]
     public async Task Reports_declared_io_dependencies_and_async_method_shapes()
     {
         var results = await Analyze("""
@@ -179,6 +204,25 @@ public sealed class EntityPurityAnalyzerTests
         Assert.All(results, d => Assert.Equal("APDDD1032", d.Id));
         Assert.Equal(new[] { "Bus", "Dispatch", "Load", "Read", "Save", "Size", "archive", "input", "local", "post", "source" },
             Locations(results, "APDDD1032"));
+    }
+
+    [Theory]
+    [InlineData("domain-event-dispatcher")]
+    [InlineData("integration-event-publisher")]
+    [InlineData("outbox-port")]
+    public async Task Reports_the_mapped_event_port_on_an_entity(string role)
+    {
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new EntityPurityAnalyzer(), """
+            interface IChannel {}
+            interface ILocal {}
+            class Order { void Send(IChannel channel, ILocal local) {} }
+            """, $$"""
+            <ArchPrecept version="1" profiles="ddd" namingConventions="false">
+              <Role name="entity" metadataName="Order" assembly="AnalyzerTests" />
+              <Role name="{{role}}" metadataName="IChannel" assembly="AnalyzerTests" />
+            </ArchPrecept>
+            """);
+        Assert.Equal(new[] { "channel" }, Locations(diagnostics, "APDDD1032"));
     }
 
     [Fact]

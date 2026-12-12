@@ -23,3 +23,23 @@
 | 套件結構或相依 | [Build-Packages.ps1](../eng/Build-Packages.ps1) |
 | SDK、安裝與公開 API 相容性 | [Test-PackageConsumer.ps1](../eng/Test-PackageConsumer.ps1) 的對應 consumer 情境 |
 | 合併與發布 | [CI/CD 規則](releases/cicd-plan.md)的適用檢查及[首個正式版條件](releases/cicd-plan.md#首個正式版條件) |
+
+### 選用的 Analyzer 變異測試
+
+變更共用判定或調查漏報時，先選一個測試應能抓到的錯誤。例如 [APDDD1031](../docs/diagnostics/APDDD1031.md) 要檢查一般方法的時鐘參數。即使第一個參數是時間值，第二個參數是 `TimeProvider`，仍須在第二個參數回報違規。只有方法的 `evaluated` 紀錄無法確認這一點。[對照案例](../tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs)
+
+[測試專用工具清單](../tests/Analyzers/.config/dotnet-tools.json) 固定 [Stryker.NET 5.2.0](https://www.nuget.org/packages/dotnet-stryker/5.2.0)。它會暫時替換測試輸出中的 Analyzer DLL。請在獨立的開發副本中從根目錄執行，避免其他建置或測試共用輸出。各步成功後再繼續。
+
+```powershell
+Set-Location tests/Analyzers/ArchPrecept.Analyzers.Core.Tests
+dotnet tool restore
+dotnet test
+dotnet stryker --skip-version-check --output ../../../artifacts/stryker/entity
+dotnet test --no-build
+```
+
+[預設範圍](../tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/stryker-config.json) 只選 `EntityPurityAnalyzer.cs`。可用 [`--mutate`](https://stryker-mutator.io/docs/stryker-net/configuration/) 改選檔案或字元範圍。若中斷或還原失敗，先重建原始組件再重測。
+
+從該次 JSON 或 HTML 核對來源位置、替換內容、狀態和攔截的測試。若只檢查第一個參數的錯誤未被自動產生，可在副本中單獨限制 APDDD1031 的判斷，確認上述案例因第二個參數漏報而失敗，還原後重測。存活時先判斷是否改變契約行為，再決定是否補測。未覆蓋、逾時、編譯失敗與略過須分開判讀。這項檢查不設分數門檻。
+
+PowerShell 報告沿用 [Pester 測試](../tests/Conformance/ScopeReport.Tests.ps1)。例如只有 `applicable` 且無可配對執行證據時，報告須保留 `unknown`。套件載入及下游建置另由 consumer 驗證。

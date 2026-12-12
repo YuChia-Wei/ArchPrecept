@@ -49,13 +49,16 @@ public sealed class RoleClassifierTests
     }
 
     [Theory]
-    [InlineData("ArchPrecept.Contracts.Domain", "0.0.2.0", true)]
-    [InlineData("Unrelated.Assembly", "0.0.2.0", false)]
-    [InlineData("ArchPrecept.Contracts.Domain", "1.0.0.0", false)]
-    public void Builtin_requires_full_metadata_and_compatible_assembly_identity(string assembly, string version, bool expected)
+    [InlineData("ArchPrecept.Contracts.Domain", "0.0.2.0", "", true)]
+    [InlineData("Unrelated.Assembly", "0.0.2.0", "", false)]
+    [InlineData("ArchPrecept.Contracts.Domain", "1.0.0.0", "", false)]
+    [InlineData("ArchPrecept.Contracts.Domain", "0.0.2.0", "fr-FR", false)]
+    public void Builtin_requires_full_metadata_and_compatible_assembly_identity(
+        string assembly, string version, string culture, bool expected)
     {
         var reference = AnalyzerTestHelper.ReferenceAssembly($$"""
             [assembly: System.Reflection.AssemblyVersion("{{version}}")]
+            [assembly: System.Reflection.AssemblyCulture("{{culture}}")]
             namespace ArchPrecept.Contracts.Domain { public interface IValueObject {} }
             """, assembly);
         var compilation = AnalyzerTestHelper.CreateCompilation("class Price : ArchPrecept.Contracts.Domain.IValueObject {}", new[] { reference });
