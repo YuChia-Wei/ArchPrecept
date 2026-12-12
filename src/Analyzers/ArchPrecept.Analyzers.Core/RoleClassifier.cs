@@ -15,7 +15,7 @@ internal sealed class RoleClassifier
     private static readonly ConditionalWeakTable<Compilation, ConcurrentDictionary<AnalyzerOptions, RoleClassifier>> States = new();
     private readonly Compilation compilation;
     private readonly ConcurrentDictionary<ISymbol, ConcurrentDictionary<string, RoleMatch>> matches = new(SymbolEqualityComparer.Default);
-    private readonly Dictionary<string, INamedTypeSymbol> configured = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<ISymbol>> configured = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ImmutableArray<INamedTypeSymbol>> builtIn = new(StringComparer.Ordinal);
     private readonly HashSet<ISymbol> pureQueryControllers = new(SymbolEqualityComparer.Default);
     internal AnalyzerConfiguration Configuration { get; }
@@ -32,13 +32,18 @@ internal sealed class RoleClassifier
         Configuration = AnalyzerConfiguration.Load(options);
         foreach (var mapping in Configuration.Mappings)
         {
-            var symbol = Resolve(mapping.Value.MetadataName, mapping.Value.AssemblyName, false);
-            if (symbol is null)
-                Configuration.Errors.Add($"Role '{mapping.Key}': cannot uniquely resolve {mapping.Value.MetadataName} in assembly {mapping.Value.AssemblyName}.");
-            else if (mapping.Key is "aggregate-repository" or "compatibility-repository" && symbol.Arity != 2)
-                Configuration.Errors.Add($"Role '{mapping.Key}' requires a contract with aggregate and ID type parameters (arity 2).");
-            else
-                configured.Add(mapping.Key, symbol);
+            var contracts = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+            foreach (var contract in mapping.Value)
+            {
+                var symbol = Resolve(contract.MetadataName, contract.AssemblyName, false);
+                if (symbol is null)
+                    Configuration.Errors.Add($"Role '{mapping.Key}': cannot uniquely resolve {contract.MetadataName} in assembly {contract.AssemblyName}.");
+                else if (mapping.Key is "aggregate-repository" or "compatibility-repository" && symbol.Arity != 2)
+                    Configuration.Errors.Add($"Role '{mapping.Key}' requires a contract with aggregate and ID type parameters (arity 2): {contract.MetadataName} in assembly {contract.AssemblyName}.");
+                else if (!contracts.Add(symbol.OriginalDefinition))
+                    Configuration.Errors.Add($"Duplicate contract for role '{mapping.Key}': {contract.MetadataName} in assembly {contract.AssemblyName}.");
+            }
+            configured.Add(mapping.Key, contracts);
         }
         AddBuiltIn("aggregate", "ArchPrecept.Contracts.Domain", "IAggregateRoot`1", "AggregateRoot`1");
         AddBuiltIn("entity", "ArchPrecept.Contracts.Domain", "IDomainEntity`1", "DomainEntity`1");
@@ -129,9 +134,9 @@ internal sealed class RoleClassifier
                 || (InNamespace(candidate, "Grpc.Core") && candidate.ContainingAssembly?.Identity.Name == "Grpc.Core.Api"
                     && !SymbolEqualityComparer.Default.Equals(candidate.ContainingAssembly, compilation.Assembly))))
             return new RoleMatch(role, "built-in-contract", "high", "platform assembly/namespace");
-        if (configured.TryGetValue(role, out var contract))
+        if (configured.TryGetValue(role, out var definitions))
         {
-            var match = chain.FirstOrDefault(candidate => SameDefinition(candidate, contract));
+            var match = chain.FirstOrDefault(candidate => definitions.Contains(candidate.OriginalDefinition));
             if (match is not null) return new RoleMatch(role, "configured-contract", "high", match.ToDisplayString());
         }
         if (builtIn.TryGetValue(role, out var contracts))
@@ -189,7 +194,7 @@ internal sealed class RoleClassifier
     /// <summary>只對候選型別自身判定契約，供需讀取泛型引數的 repository 規則使用。</summary>
     internal bool IsDirectContract(INamedTypeSymbol type, string role)
     {
-        if (configured.TryGetValue(role, out var configuredType) && SameDefinition(type, configuredType)) return true;
+        if (configured.TryGetValue(role, out var definitions) && definitions.Contains(type.OriginalDefinition)) return true;
         if (builtIn.TryGetValue(role, out var contracts) && contracts.Any(contract => SameDefinition(type, contract))) return true;
         return Configuration.NamingConventions && LegacyMatches(type, role);
     }

@@ -25,6 +25,8 @@ AdditionalFiles 的 repository／project 設定重複、不能讀取、違反 Sc
 
 共同設定、權威與角色優先序見 [Analyzer 採用政策](../product/analyzer-policy.md)。
 
+開發版允許在同一檔案將[多個契約映射至同一角色](../product/analyzer-policy.md#同一角色對應多個契約開發版)。重複指定同一角色的同一組件與型別、誤填組件或只讓部分契約符合泛型參數要求，仍會回報 APDDD0001。同檔對同一型別重複或矛盾的 `Expected` 也會被拒絕。
+
 ## 違規範例
 
 ```xml

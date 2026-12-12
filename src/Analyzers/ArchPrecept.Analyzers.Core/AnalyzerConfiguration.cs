@@ -31,7 +31,7 @@ internal sealed class AnalyzerConfiguration
     internal bool HasConfigurationFile { get; private set; }
     internal bool IsTestProject { get; private set; }
     internal string? Layer { get; private set; }
-    internal Dictionary<string, ContractMapping> Mappings { get; } = new(StringComparer.Ordinal);
+    internal Dictionary<string, ImmutableArray<ContractMapping>> Mappings { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, NamingConvention> Conventions { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, string> Expected { get; } = new(StringComparer.Ordinal);
     internal Dictionary<string, RuleSetting> Rules { get; } = new(StringComparer.Ordinal);
@@ -102,10 +102,17 @@ internal sealed class AnalyzerConfiguration
             var selected = profiles?.Split(',').Select(value => value.Trim()).ToImmutableHashSet(StringComparer.Ordinal);
             if (selected is not null && selected.Any(profile => !ProfileNames.Contains(profile)))
                 errors.Add("profiles: use " + string.Join(", ", ProfileNames.OrderBy(profile => profile, StringComparer.Ordinal)) + ".");
-            foreach (var group in root.Elements().GroupBy(element => element.Name.LocalName + ":" +
-                         (string?)(element.Attribute("name") ?? element.Attribute("type") ?? element.Attribute("role") ?? element.Attribute("id"))
-                         + (element.Name == "PureQuery" ? "," + (string?)element.Attribute("assembly") : "")))
-                if (group.Count() > 1) errors.Add($"Duplicate entry {group.Key}.");
+            foreach (var group in root.Elements().GroupBy(element => (
+                         Kind: element.Name.LocalName,
+                         Key: (string?)(element.Attribute("name") ?? element.Attribute("type") ?? element.Attribute("role") ?? element.Attribute("id")),
+                         Metadata: (string?)element.Attribute("metadataName"),
+                         Assembly: (string?)element.Attribute("assembly"))))
+            {
+                if (group.Count() < 2) continue;
+                var key = group.Key;
+                var contract = key.Assembly is null ? "" : $" {key.Metadata ?? key.Key} in assembly {key.Assembly}";
+                errors.Add($"Duplicate entry {key.Kind}:{key.Key}{contract}.");
+            }
             foreach (var element in root.Elements())
             {
                 var role = (string?)(element.Attribute("name") ?? element.Attribute("role"));
@@ -123,14 +130,14 @@ internal sealed class AnalyzerConfiguration
             if (selected is not null) Profiles = selected;
             if (root.Attribute("namingConventions") is { } naming) NamingConventions = (bool)naming;
             if (layer is not null) Layer = layer;
+            // A project replaces the repository's entire set for each role it declares.
+            foreach (var group in root.Elements("Role").GroupBy(element => (string)element.Attribute("name")!))
+                Mappings[group.Key] = group.Select(element => new ContractMapping(
+                    (string)element.Attribute("metadataName")!, (string)element.Attribute("assembly")!)).ToImmutableArray();
             foreach (var element in root.Elements())
             {
                 switch (element.Name.LocalName)
                 {
-                    case "Role":
-                        Mappings[(string)element.Attribute("name")!] = new ContractMapping(
-                            (string)element.Attribute("metadataName")!, (string)element.Attribute("assembly")!);
-                        break;
                     case "Convention":
                         Conventions[(string)element.Attribute("role")!] = new NamingConvention(
                             (string?)element.Attribute("suffix"), (string?)element.Attribute("namespace"));

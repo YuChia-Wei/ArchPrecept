@@ -191,6 +191,10 @@ public sealed class InvalidAggregate : EsAggregateRoot<string>
   <Role name="aggregate" metadataName="Custom.IAggregate`1" assembly="CustomPorts" />
   <Role name="aggregate-repository" metadataName="Custom.IWrite`2" assembly="CustomPorts" />
   <Role name="query-repository" metadataName="Custom.IRead" assembly="CustomPorts" />
+  <Role name="repository" metadataName="Custom.IStock" assembly="CustomPorts" />
+  <Role name="repository" metadataName="Custom.IOrders" assembly="CustomPorts" />
+  <Expected type="Custom.IStock" role="repository" />
+  <Expected type="Custom.IOrders" role="repository" />
   <Role name="controller" metadataName="Custom.Entry" assembly="CustomPorts" />
   <PureQuery type="Custom.ReadEndpoint" assembly="CustomPorts" enabled="true" />
 </ArchPrecept>
@@ -209,6 +213,8 @@ public interface IWrite<T, TId> where T : IAggregate<TId>
 public interface IIntermediate<T> : IWrite<T, string> where T : IAggregate<string> { }
 public interface ICustomers : IIntermediate<Customer> { }
 public interface IRead { }
+public interface IStock { }
+public interface IOrders { }
 public interface IList : IRead { Task<string[]> ListAsync(); }
 public sealed class Store : ICustomers, IWrite<Invoice, int>, IList
 {
@@ -227,6 +233,16 @@ public sealed class ReadEndpoint : Entry
     dotnet build 'custom-ports/Consumer.csproj' -c Release
     $customAssets = Get-Content 'custom-ports/obj/project.assets.json' -Raw | ConvertFrom-Json
     if ($customAssets.libraries.PSObject.Properties.Name -match '^ArchPrecept.Contracts\.') { throw 'Custom ports acquired a Contracts dependency.' }
+    $customConfiguration.Replace('</ArchPrecept>', '<Role name="repository" metadataName="Custom.IStock" assembly="CustomPorts" /></ArchPrecept>') |
+        Set-Content 'custom-ports/archprecept.project.xml'
+    $PSNativeCommandUseErrorActionPreference = $false
+    $diagnostics = dotnet build 'custom-ports/Consumer.csproj' -c Release --no-restore -t:Rebuild 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $PSNativeCommandUseErrorActionPreference = $true
+    if (!$code -or $diagnostics -notmatch 'error APDDD0001.*Duplicate entry' -or $diagnostics -match 'CS8032|CS9057|AD0001|error CS\d+') {
+        throw "Duplicate repository mapping was not rejected: $diagnostics"
+    }
+    $global:LASTEXITCODE = 0
     $customConfiguration.Replace('enabled="true"', 'enabled="false"') | Set-Content 'custom-ports/archprecept.project.xml'
     $PSNativeCommandUseErrorActionPreference = $false
     $diagnostics = dotnet build 'custom-ports/Consumer.csproj' -c Release --no-restore -t:Rebuild 2>&1 | Out-String
@@ -239,6 +255,8 @@ public sealed class ReadEndpoint : Entry
     @'
 namespace Custom;
 public interface IInvalidCustomers : ICustomers { Task<Customer[]> FindByStatusAsync(string status); }
+public class StockStore : IStock { }
+public class OrdersStore : IOrders { }
 public sealed class MixedEndpoint : Entry
 {
     public MixedEndpoint(Store concreteAdapter) { }
@@ -255,6 +273,12 @@ public sealed class MixedEndpoint : Entry
     $analyzerSpec = [xml](Get-Content (Join-Path $analyzerCache 'archprecept.analyzers.core.nuspec') -Raw)
     $packageRevision = $analyzerSpec.package.metadata.repository.commit
     $customSarif = Get-Content 'custom-ports/custom-ports.sarif' -Raw
+    $adapters = ($customSarif | ConvertFrom-Json).runs[0].results | Where-Object { $_.ruleId -eq 'APDDD1021' }
+    foreach ($type in 'Custom.StockStore', 'Custom.OrdersStore') {
+        if (!($adapters | Where-Object { $_.properties.customProperties.type -ceq $type -and $_.properties.customProperties.roleEvidence -eq 'configured-contract' })) {
+            throw "Missing APDDD1021 for explicitly mapped repository implementation $type."
+        }
+    }
     if ($packageRevision -notmatch '^[0-9a-f]{40}$' -or $customSarif -notmatch "blob/$packageRevision/docs/diagnostics/APDDD1001.md") {
         throw 'Installed analyzer HelpLink/SARIF does not identify its packaged source revision.'
     }

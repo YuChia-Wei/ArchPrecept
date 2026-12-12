@@ -5,6 +5,28 @@ namespace ArchPrecept.Analyzers.Core.Tests;
 
 public sealed class RoleClassifierTests
 {
+    [Fact]
+    public void Direct_contracts_with_the_same_metadata_name_are_distinguished_by_assembly()
+    {
+        var references = new[] { "Stock", "Orders", "Other" }.Select(name =>
+            AnalyzerTestHelper.ReferenceAssembly("public interface IWrite<T,TId> {}", name)).ToArray();
+        var compilation = AnalyzerTestHelper.CreateCompilation("", references);
+        var classifier = RoleClassifier.For(compilation, AnalyzerTestHelper.Options("""
+            <ArchPrecept version="1" namingConventions="false">
+              <Role name="aggregate-repository" metadataName="IWrite`2" assembly="Stock" />
+              <Role name="aggregate-repository" metadataName="IWrite`2" assembly="Orders" />
+            </ArchPrecept>
+            """));
+        Assert.Empty(classifier.Configuration.Errors);
+        foreach (var reference in references)
+        {
+            var assembly = (IAssemblySymbol)compilation.GetAssemblyOrModuleSymbol(reference)!;
+            var port = assembly.GetTypeByMetadataName("IWrite`2")!;
+            Assert.Equal(assembly.Name != "Other", classifier.IsDirectContract(port, "aggregate-repository"));
+            Assert.Equal(assembly.Name != "Other", classifier.Is(port, "repository"));
+        }
+    }
+
     [Theory]
     [InlineData("class Subject : IRole { }", "Subject")]
     [InlineData("record Subject : IRole;", "Subject")]

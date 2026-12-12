@@ -19,6 +19,8 @@ public sealed class ConfigurationCoverageAnalyzerTests
     [InlineData("<ArchPrecept version=\"1\"><Role name=\"typo\" metadataName=\"Subject\" assembly=\"AnalyzerTests\" /></ArchPrecept>")]
     [InlineData("<ArchPrecept version=\"1\"><Convention role=\"entity\" /></ArchPrecept>")]
     [InlineData("<ArchPrecept version=\"1\"><Rule id=\"APDDD1001\"/><Rule id=\"APDDD1001\"/></ArchPrecept>")]
+    [InlineData("""<ArchPrecept version="1"><Expected type="Subject" role="repository"/><Expected type="Subject" role="entity"/></ArchPrecept>""")]
+    [InlineData("""<ArchPrecept version="1"><Convention role="repository" suffix="Store"/><Convention role="repository" suffix="Port"/></ArchPrecept>""")]
     [InlineData("<!DOCTYPE x [<!ENTITY a SYSTEM 'file:///not-read'>]><ArchPrecept version=\"1\">&a;</ArchPrecept>")]
     public async Task Invalid_configuration_is_an_actionable_error(string config)
     {
@@ -26,6 +28,54 @@ public sealed class ConfigurationCoverageAnalyzerTests
         Assert.All(diagnostics.Where(diagnostic => diagnostic.Id == "APDDD0001"),
             diagnostic => Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity));
         AssertInvalidAssemblyScope(diagnostics);
+    }
+
+    [Theory]
+    [InlineData("repository", "IStock", "AnalyzerTests", "Duplicate entry")]
+    [InlineData("repository", "IOrders", "WrongAssembly", "cannot uniquely resolve")]
+    [InlineData("repository", "Missing", "AnalyzerTests", "cannot uniquely resolve")]
+    [InlineData("aggregate-repository", "IOrders", "AnalyzerTests", "arity 2")]
+    public async Task An_invalid_contract_invalidates_the_whole_role_set(string role, string second, string assembly, string reason)
+    {
+        var first = role == "repository" ? "IStock" : "IWrite`2";
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ConfigurationCoverageAnalyzer(),
+            "interface IStock {} interface IOrders {} interface IWrite<T,TId> {}", projectConfig: $$"""
+            <ArchPrecept version="1">
+              <Role name="{{role}}" metadataName="{{first}}" assembly="AnalyzerTests" />
+              <Role name="{{role}}" metadataName="{{second}}" assembly="{{assembly}}" />
+            </ArchPrecept>
+            """);
+        Assert.Contains(reason, Assert.Single(diagnostics, d => d.Id == "APDDD0001").GetMessage());
+        AssertInvalidAssemblyScope(diagnostics);
+    }
+
+    [Fact]
+    public async Task Project_replaces_only_the_declared_role_set_and_counts_each_source_type_once()
+    {
+        var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync(new ConfigurationCoverageAnalyzer(), """
+            interface IPrevious {} interface IStock {} interface IOrders {}
+            class Both : IStock, IOrders {} class Model {} namespace Other { interface IOrders {} }
+            """, """
+            <ArchPrecept version="1" namingConventions="false">
+              <Role name="repository" metadataName="IPrevious" assembly="AnalyzerTests" />
+              <Role name="entity" metadataName="Model" assembly="AnalyzerTests" />
+            </ArchPrecept>
+            """, """
+            <ArchPrecept version="1" profiles="adapters">
+              <Role name="repository" metadataName="IStock" assembly="AnalyzerTests" />
+              <Role name="repository" metadataName="IOrders" assembly="AnalyzerTests" />
+              <Expected type="Both" role="repository" />
+              <Expected type="IPrevious" role="repository" />
+              <Expected type="Other.IOrders" role="repository" />
+            </ArchPrecept>
+            """);
+        Assert.Equal("entity:1,repository:3", Assert.Single(diagnostics, d => d.Properties["scopeKind"] == "assembly").Properties["roles"]);
+        var types = diagnostics.Where(d => d.Properties["scopeKind"] == "type").ToArray();
+        var adapter = Assert.Single(types, d => d.Properties["diagnosticId"] == "APDDD1020");
+        Assert.Equal("Both", adapter.Properties["type"]);
+        Assert.Equal("applicable", adapter.Properties["status"]);
+        foreach (var type in new[] { "IPrevious", "Other.IOrders" })
+            Assert.Contains(types, d => d.Properties["type"] == type && d.Properties["status"] == "not-evaluated");
     }
 
     [Fact]

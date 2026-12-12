@@ -27,7 +27,7 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 
 採用者透過 MSBuild `AdditionalFiles` 明確加入 `archprecept.repository.xml` 與／或 `archprecept.project.xml`。檔案必須唯一且符合 `rules/configuration.xsd`。已傳入但無法讀取的檔案、重複、未知鍵／角色／Profile、無效值、無法解析的明確 mapping 均回報 APDDD0001；此狀態不算合規。未加入 AdditionalFiles 的設定檔不會被 Analyzer 看見，不能依沒有 APDDD0001 就推論設定已載入。
 
-固定優先序：本版預設 → repository 設定 → project 設定 → 個別 Rule 的 enabled／severity → 標準 Roslyn `dotnet_diagnostic.APDDDxxxx.severity`／命令列設定。Project 只覆寫明確提供的項目；Profile 集合整組替換，Role mapping／Convention 依 role、Expected 依 type、Rule 依 id 覆寫。`<Rule id>` 使用 Catalog 中的 Roslyn 診斷 ID，例如 `APDDD1018`。選定 Profile 後，個別 Rule 的 enabled 可明確啟用／停用。標準 severity 不會自行啟用被 Profile 排除的規則。
+固定優先序：本版預設 → repository 設定 → project 設定 → 個別 Rule 的 enabled／severity → 標準 Roslyn `dotnet_diagnostic.APDDDxxxx.severity`／命令列設定。Project 只覆寫明確提供的項目。Profile 集合整組替換，Role mapping 依角色整組替換，Convention 依 role、Expected 依 type、Rule 依 id 覆寫。`<Rule id>` 使用 Catalog 中的 Roslyn 診斷 ID，例如 `APDDD1018`。選定 Profile 後，個別 Rule 的 enabled 可明確啟用／停用。標準 severity 不會自行啟用被 Profile 排除的規則。
 
 `layer` 是 `archprecept.project.xml` 專用的選填屬性，接受 `domain`、`application`、`infrastructure`、`persistence`、`delivery` 和 `composition-root`。在 repository 設定填寫 `layer`、填入空值或未知值均會觸發 [APDDD0001](../diagnostics/APDDD0001.md)。省略時分層維持未指定，仍可沿用 repository 設定與預設 Profile。分層描述專案所屬的架構層，個別規則依其規則契約判斷適用性。
 
@@ -54,6 +54,25 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 所有明確契約使用完整 metadata name（泛型 arity 用反引號），assembly 為實際組件名稱；以 Roslyn symbol equality 比對解析後原始定義，沿 interface／base／generic constraint 傳遞。內建來源另檢查組件身分（名稱、culture、public key token；版本採同一 major 的相容範圍），不依簡單型別名取得內建豁免。本產品組件目前未簽章，組件名稱不是防偽或安全邊界。
 
 同一角色優先序：明確 mapping → 內建契約 → 繼承契約 → 明確選用的 Convention。`Convention` 可指定 suffix 與 namespace 前綴，兩者皆指定時必須同時符合；namespace 以完整區段比對。未啟用命名慣例時，同名無關型別不作為角色證據。多角色可同時存在；合法 domain-event-dispatcher 不豁免另一個禁止的 bus／transport／Use Case 角色。
+
+### 同一角色對應多個契約（開發版）
+
+假設 `Shop.Application` 組件分別定義 `Shop.IStock` 與 `Shop.IOrders`，兩者沒有共用基底。在 `archprecept.project.xml` 逐一映射即可。即使停用命名慣例，各介面與其實作仍能取得 `configured-contract` 證據。
+
+```xml
+<ArchPrecept version="1" profiles="core,framework" namingConventions="false" layer="application">
+  <Role name="repository" metadataName="Shop.IStock" assembly="Shop.Application" />
+  <Role name="repository" metadataName="Shop.IOrders" assembly="Shop.Application" />
+  <Expected type="Shop.IStock" role="repository" />
+  <Expected type="Shop.IOrders" role="repository" />
+</ArchPrecept>
+```
+
+同檔以角色、完整 metadata 名稱和組件辨別契約。完全重複、無法唯一解析或不符合該角色的泛型參數要求，都會使設定無效。若 repository 層另綁定 `Shop.ICatalog` 到 `repository`，上例會取代該角色的全部映射。要保留它，請在 project 層一併列出。其他角色沿用原設定。同一類別實作兩個契約，該角色仍只計一次。
+
+`Expected` 要求逐型別回報。介面本身不適用只檢查具體類別的 [APDDD1021](../diagnostics/APDDD1021.md)，但未密封的公開實作類別仍會觸發它。若要檢查 [APDDD1001](../diagnostics/APDDD1001.md) 的特定 port 契約，請依實際用途映射該規則的子角色。
+
+**已發布的 0.2.0** 仍會拒絕同檔第二筆同名 Role。若兩個介面已繼承共用的 `Shop.IStore`，可改為只映射一次 `<Role name="repository" metadataName="Shop.IStore" assembly="Shop.Application" />`，保留上述兩筆 `Expected`。只加 `Expected` 無法建立角色。
 
 ## 宣告的評估範圍
 
