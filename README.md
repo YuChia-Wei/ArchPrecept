@@ -10,6 +10,7 @@ Version **0.3.0** automatically checks types that implement or inherit ArchPrece
 - Generate code with starter and item templates, or use xUnit to check a direct assembly dependency. [Templates](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/docs/templates.md) · [Architecture testing](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/docs/architecture-testing.md)
 - Look up an `APDDD` diagnostic (for example, `APDDD1001`) for its trigger conditions, examples, fixes, and suppression guidance. The prefix identifies ArchPrecept diagnostics for teams applying Domain-Driven Design. [Diagnostic index](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/docs/diagnostics/README.md)
 - Learn how to replay events and confirm commits, or use message contracts and the application publisher port with your own transport. [Event Sourcing contract](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/docs/product/event-sourcing-contract.md) · [Messaging contract](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/docs/product/messaging-contract.md)
+- [Combine ArchPrecept with AICF and Stryker.NET](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/docs/aicf-stryker.md) to check a clock dependency and test an expiration boundary. Both tools are optional.
 
 The documentation site includes installation guides, usage examples, and diagnostic help. [ArchPrecept documentation](https://yuchia-wei.github.io/ArchPrecept/)
 

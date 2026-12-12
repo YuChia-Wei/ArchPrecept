@@ -128,6 +128,8 @@ public sealed class Plain { public Plain(TimeProvider clock) { } }
 
 若第一步沒有命中，請先確認還原版本、Analyzer 載入、契約身分與 suppression。正反例驗證這個專案能辨識指定違規，其他規則與專案須分別判斷。[官方契約對照表](product/analyzer-policy.md#目前預設與選用) · [評估範圍與執行證據](scope-report.md)
 
+想再驗證業務邊界時，請從空白目錄開始[優惠到期練習](aicf-stryker.md)。你可以先用 AICF 設計時間邊界，再用 Stryker.NET 確認測試能否抓到到期當下算錯的問題。
+
 ## 2. 明確選規則與角色
 
 除了官方契約的預設檢查，未指定 Profile 時會採用 `legacy`，啟用 APDDD1001–APDDD1017 與命名慣例。要驗證自有契約，沿用前述 Analyzer-only 練習，把 `Orders.cs` 換成下例，移除命名慣例可識別的 marker。

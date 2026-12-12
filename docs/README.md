@@ -13,6 +13,8 @@ ArchPrecept 在 C# 編譯期間檢查 Repository、Use Case、Controller 與 Val
 | 第一次安裝，選擇專案需要的套件 | [安裝指南](getting-started.md) |
 | 從空目錄建立可執行的 starter，再新增 `Price` | [Price 範例與範本命令](templates.md) |
 | 測試 Domain 是否直接參考指定的 Infrastructure 組件 | [加入可自訂的 xUnit 邊界測試](architecture-testing.md) |
+| 確認架構規則能攔截違規，並驗證測試能抓到到期時間算錯 | [AICF、ArchPrecept 與 Stryker.NET 整合練習](aicf-stryker.md) |
+| 從 SARIF 分辨規則適用、可見的執行證據與違規 | [評估範圍報告](scope-report.md) |
 | 修正 Value Object 的可變狀態 | [APDDD1018 修正說明](diagnostics/APDDD1018.md#修正指引) |
 | 保留自己的領域介面，只加入 Analyzer | [安裝 Analyzer 與設定 AdditionalFiles](getting-started.md)，再[映射契約型別並選擇 Profile](product/analyzer-policy.md) |
 | 在 Domain 或 Application 採用參考契約 | [各套件的最小使用範例、相依與 API 說明](package-usage.md) |

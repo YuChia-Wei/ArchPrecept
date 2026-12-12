@@ -32,7 +32,7 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 - **文件與規則來源。** `docs/` 保存對外產品語意，`rules/` 保存機器規則與設定結構，`.dev/` 保存需求與開發治理。Markdown 是正式文件來源，Word 與 PDF 由正式文件衍生。規則、需求、執行機制、實作與驗證應可雙向追溯。
 - **發布與相容。** 套件依版本 tag 各自發布到支援的 registry，說明網站依網站內容部署。已發布成品內容固定。`0.1.x` 修補版與 `0.1.0` 保持相容，破壞性變更使用下一條 `0.y.0` 版本線。穩定版提供逐規則設計依據、套件使用說明及隨包可讀的公開 API XML。[版本與支援政策](../releases/version-policy.md)
 
-規則的設計與交付由 ArchPrecept 維護。採用團隊管理自己的 role mapping、Profile、例外與執行結果，也可以獨立使用 AI Collaboration Framework 的工程知識與審查方法。ArchPrecept 的執行與設定無須安裝該 Framework。
+規則的設計與交付由 ArchPrecept 維護。採用團隊管理自己的 role mapping、Profile、例外與執行結果。若團隊想驗證規則與測試各自能攔截哪些錯誤，可參考[優惠到期的整合練習](../aicf-stryker.md)。AI Collaboration Framework（AICF）可協助設計案例，Stryker.NET 可驗證測試能否攔下具體變異。兩者都可獨立選用。
 
 本版交付範圍、套件內容與升級步驟見 [0.3.0 版本說明](../releases/0.3.0.md)。
 

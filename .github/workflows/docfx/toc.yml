@@ -8,6 +8,10 @@
   href: templates.md
 - name: 診斷目錄
   href: diagnostics/README.md
+- name: 評估範圍報告
+  href: scope-report.md
+- name: AICF 與 Stryker.NET
+  href: aicf-stryker.md
 - name: Contracts API
   href: api/toc.yml
   homepage: api/ArchPrecept.Contracts.Domain.yml
