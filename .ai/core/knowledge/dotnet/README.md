@@ -21,21 +21,19 @@ and embedded rule text uses its semantic owner's link base.
 | Design or implement the selected DDD/CQRS architecture | [Overview](architecture/ddd-cqrs/overview.md), then the relevant boundary |
 | Work with a persistence adapter or read model | [Configuration](integration/persistence/configuration.md), then the applicable port or mapping contract |
 | Configure messaging or verify local atomicity | [Persistence and messaging](integration/messaging/persistence-and-messaging.md), [Transactional messaging](integration/messaging/transactional-messaging-standards.md) |
-| Design or implement a test | [Test standards](testing/test-standards.md), [Profile testing](testing/profile-based-testing.md) where selected |
+| Design, implement or review a test | [Test standards](testing/test-standards.md) section 3.1 compares GWT for dispatch with 3A for integer division. See [Profile testing](testing/profile-based-testing.md) where selected. |
+| Check whether a specific fault is caught | [Optional Stryker.NET experiment](testing/mutation-testing.md) |
 | Develop from a specification or interface without an IDE | [Low-dependency development workflow](tooling/development-tools.md) |
 | Generate editable source | [Generation guide](tooling/generation/README.md) |
 | Diagnose an observed failure | [Troubleshooting](references/troubleshooting.md) |
 
-The package depends on `engineering-common@0.4.3`. Use the
+The `dotnet` package depends on `engineering-common@0.4.6`. Use the
 [rule catalog](engineering-rule-catalog.yaml) and [identity
 bindings](references/engineering-identity-bindings.md) to identify retained rule
-IDs and their conditions. `dotnet@0.3.0` replaces the previous package identity.
-Targets that selected `dotnet-backend` must explicitly migrate their package
-and resource selection. This package supplies no automatic aliases. Existing
-`dotnet-backend` technology-profile tokens identify their original adoption
-scope. Target owners retain per-domain persistence choices, ES selection,
-style, BDDfy opt-out and mocking decisions. See [policy
+IDs and their conditions. Target owners retain per-domain persistence choices,
+ES selection, style, BDDfy opt-out and mocking decisions. See [policy
 rationale](references/policy-rationale.md) for provenance and unresolved choices.
+For earlier package selections, follow [package migration](#package-migration).
 
 [Mechanical validation materials](tooling/on-demand-mechanical-validation/README.md)
 are reference-only. A target with a verified legacy .NET compliance adoption
@@ -44,7 +42,25 @@ rules](references/legacy-dotnet-compliance/spec-compliance-rules.md),
 [validation steps](references/legacy-dotnet-compliance/test-validation-steps.md)
 and [command examples](references/legacy-dotnet-compliance/validation-command-templates.md)
 for its compatible format. The legacy helper is unavailable until the target
-can resolve its original supported route.
+can resolve its original supported route. A mandatory GWT gate explicitly
+adopted by a legacy target still applies within that gate's scope.
+
+## Package migration
+
+Since `0.3.0`, the package identity is `dotnet`, replacing `dotnet-backend`.
+There are no automatic aliases. Targets using the earlier identity must migrate
+explicitly against the selected catalog:
+
+- Change the `knowledge` package selection and affected bindings' `package`
+  from `dotnet-backend` to `dotnet`, retaining unrelated selections.
+- Explicitly select the corresponding `member:<path>` resource IDs from that
+  catalog and update affected resource references. The `engineering-rule-catalog`
+  resource ID, retained rule IDs and rule catalog ID
+  `engineering-rule-catalog-dotnet-backend` remain unchanged.
+- Preserve existing `technology_profile: dotnet-backend` selectors: those tokens
+  identify their original adoption scope, not an alias for the package name.
+  The rename preserves the target's persistence, ES, style and testing decisions;
+  it does not adopt rules for another technology.
 
 ## Migrating from 0.1.9 examples
 

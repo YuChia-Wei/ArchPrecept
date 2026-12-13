@@ -14,7 +14,7 @@ ordering:
   array_contents: retain declared source order
 catalog_digest:
   algorithm: sha256
-  value: ed69c3981d09911062560d0f42a6259bd26c29e586d1cbebc8d3914c5fc75ffb
+  value: 487e1c93cd1b1757c5d80d6abad590635af27c514bedfb9d7a64567d106e2935
   canonicalization: UTF-8 encoding of compact JSON with Unicode preserved, object keys sorted by Unicode code
     point, array order preserved, and exactly one terminal LF; the complete catalog_digest field is excluded
     from the input.
@@ -26,6 +26,87 @@ constraints: []
 constraint_policy: No existing constraint IDs are registered for these rules. This catalog fabricates no constraints;
   a future constraint requires an explicitly allocated stable constraint_id.
 rules:
+- rule_id: AGGREGATE-CLOCK-001
+  kind: normative-rule
+  semantic_owner:
+    path: architecture/ddd-cqrs/aggregate-standards.md
+    anchor: '### Supplied time values'
+  catalog_projection:
+    path: engineering-rule-catalog.yaml
+    selector:
+      rule_id: AGGREGATE-CLOCK-001
+  domain: domain-time
+  strength: invariant
+  scope: dotnet-backend
+  applicability:
+    text: target adopts the encapsulated domain Aggregate/Entity profile
+    selectors:
+      capability:
+        state: unconstrained-by-source
+        values: []
+      execution_mode:
+        state: unconstrained-by-source
+        values: []
+      technology_profile:
+        state: fixed-profile
+        values:
+        - dotnet-backend
+      file_type:
+        state: unconstrained-by-source
+        values: []
+  override_policy: forbidden
+  decision_evidence: null
+  derived_consumers:
+  - references/review-routing.yaml
+  status: active
+  source_file_sha256: 5bab123334d5d6d3bffb58ca4f79be7a1fdc5f3dbbd26e34760db5e13b659309
+  normative_text_sha256: 6eb91640ebe29cb787d0be3c0c3558295cd51ea80b5f23ab1b6261155f9a3c09
+  normative_text: |
+    ### Supplied time values
+
+    Rule ID: `AGGREGATE-CLOCK-001`.
+
+    Entities do not read ambient clocks (`DateTime.Now`/`UtcNow`/`Today`,
+    `DateTimeOffset.Now`/`UtcNow`, `DateProvider.Now`) or query/store a clock or
+    `TimeProvider`. Pass `DateOnly`, `DateTimeOffset` or a meaningful business-time
+    value instead. An existing clock method parameter is a migration case to
+    replace with a value, not the pattern for a new command.
+
+    When a business fact needs "now", the application observes the clock once at
+    the decision that establishes that fact. Supply the same instant to its state
+    change, domain event and any outbox event representing that occurrence.
+    An effective business date can come from the command, including a rerun for a
+    past date. When deriving a date, use the selected business timezone.
+    Infrastructure may separately stamp a technical write time for audit.
+    Complex calendar logic can use supplied holiday data or a pure domain calendar
+    with already-loaded data; it must not hide clock reads or I/O.
+
+    - **Place an order.** Preserve the requested `OrderDate`. Use `OccurredOn` for
+      the placement event and its integration event. A store's write timestamp
+      describes persistence; replay reads the occurrence time from the saved event.
+    - **Record a supplier outcome.** Persist the initial purchase reservation with
+      its own time. After the remote call, the adapter locks and loads the current
+      row. The application decision then observes the time for the separately
+      persisted outcome and supplies it to the aggregate. A timestamp supplied by
+      the supplier, if required, describes the supplier's own observation.
+    - **Replay a goods receipt.** On first receipt, persist `ReceivedAt` at the
+      precision required by the receipt contract. On redelivery of the same
+      receipt, return its saved time without taking a new observation.
+
+    ```csharp
+    // Application boundary; businessZone and clock are application dependencies.
+    var occurredOn = clock.GetUtcNow(); // the renewal decision
+    var effectiveOn = command.EffectiveOn
+        ?? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(occurredOn, businessZone).DateTime);
+    subscription.RequestRenewal(effectiveOn, occurredOn);
+
+    // Entity predicates can use time without deciding what "now" means.
+    public bool IsExpiredOn(DateOnly asOf) => ContractEndDate < asOf;
+    ```
+
+    See [policy rationale](../../references/policy-rationale.md#supplied-time-and-rule-ownership)
+    and the [ownership decision guide](../../../engineering-common/ddd/tactical-design.md#place-a-decision-with-its-business-owner)
+    for business calculations, single-value classification and Query-only display.
 - rule_id: AGGREGATE-ES-001
   kind: normative-rule
   semantic_owner:
@@ -141,6 +222,115 @@ rules:
     source_normative_text_sha256: 262144bbec5431033e252c4c128025a5563f13f2d6c5610e86d51f7c19b4e4a3
     semantic_change: false
     target_adoption: not-implied
+- rule_id: AGGREGATE-MUTATION-001
+  kind: normative-rule
+  semantic_owner:
+    path: architecture/ddd-cqrs/aggregate-standards.md
+    anchor: '### Controlled mutation'
+  catalog_projection:
+    path: engineering-rule-catalog.yaml
+    selector:
+      rule_id: AGGREGATE-MUTATION-001
+  domain: aggregate-mutation
+  strength: invariant
+  scope: dotnet-backend
+  applicability:
+    text: target adopts the encapsulated domain Aggregate/Entity profile
+    selectors:
+      capability:
+        state: unconstrained-by-source
+        values: []
+      execution_mode:
+        state: unconstrained-by-source
+        values: []
+      technology_profile:
+        state: fixed-profile
+        values:
+        - dotnet-backend
+      file_type:
+        state: unconstrained-by-source
+        values: []
+  override_policy: forbidden
+  decision_evidence: null
+  derived_consumers:
+  - references/review-routing.yaml
+  status: active
+  source_file_sha256: 5bab123334d5d6d3bffb58ca4f79be7a1fdc5f3dbbd26e34760db5e13b659309
+  normative_text_sha256: 0c9e079af052cd677bd7513c264532c78541d80921f88e2e6175525555876e7a
+  normative_text: |
+    ### Controlled mutation
+
+    Rule ID: `AGGREGATE-MUTATION-001`.
+
+    External mutation enters through the root's business commands, never public or
+    assembly-wide setters, mutable collection aliases or publicly mutable children.
+    The root protects aggregate-wide invariants and invokes child methods for their
+    local rules; it does not replace a child with an anemic bag of fields. A domain
+    service can call root commands but cannot write root/child fields directly.
+
+    | Property meaning | Permitted shape and obligation |
+    | --- | --- |
+    | Identity or a fact immutable after creation | Get-only, or restricted `init` when every exposed construction path validates completeness and cross-field invariants. `required` only checks assignment at compile time; it does not validate null/default/invalid values. |
+    | Business state that changes during a lifecycle | Private setter or private backing field, changed only by the owning behavior. `init` cannot implement a transition. |
+    | Persisted version or other reconstruction state | Restore through a controlled reconstruction entry, without making setters public or adding an initialization bypass. |
+
+    Use business verbs such as `RequestPause`, not a renamed `SetStatus`. Return a
+    read-only wrapper, immutable values or snapshots for collections; merely typing
+    a mutable `List<T>` as `IReadOnlyCollection<T>` does not prevent a cast back.
+    Likewise, `internal` child commands are assembly-wide access, not root-only
+    enforcement: choose nesting/access boundaries or a verified target convention
+    that prevents bypasses. Child methods enforce their own local constraints.
+    Tests and persistence code do not gain permission to manufacture invalid usable
+    entities through object initializers. An existing initializer-based migration
+    needs explicit target scope and a replacement plan, not a universal exception.
+- rule_id: AGGREGATE-PURITY-001
+  kind: normative-rule
+  semantic_owner:
+    path: architecture/ddd-cqrs/aggregate-standards.md
+    anchor: '### Domain purity'
+  catalog_projection:
+    path: engineering-rule-catalog.yaml
+    selector:
+      rule_id: AGGREGATE-PURITY-001
+  domain: domain-purity
+  strength: invariant
+  scope: dotnet-backend
+  applicability:
+    text: target adopts the encapsulated domain Aggregate/Entity profile
+    selectors:
+      capability:
+        state: unconstrained-by-source
+        values: []
+      execution_mode:
+        state: unconstrained-by-source
+        values: []
+      technology_profile:
+        state: fixed-profile
+        values:
+        - dotnet-backend
+      file_type:
+        state: unconstrained-by-source
+        values: []
+  override_policy: forbidden
+  decision_evidence: null
+  derived_consumers:
+  - references/review-routing.yaml
+  status: active
+  source_file_sha256: 5bab123334d5d6d3bffb58ca4f79be7a1fdc5f3dbbd26e34760db5e13b659309
+  normative_text_sha256: a89e22f600124c4c5701157ac60695875bee835f70dc6d46df5ebd97fc51308e
+  normative_text: |
+    ### Domain purity
+
+    Rule ID: `AGGREGATE-PURITY-001`.
+
+    Entities and value objects perform no infrastructure I/O and hold no injected
+    repository, DbContext, HTTP client, logger, message bus or service locator.
+    Their constructors accept domain facts, not service dependencies. Do not hide
+    I/O behind an interface or an asynchronous entity method. Pure domain values
+    and already-loaded domain policy inputs are not infrastructure services.
+    The application acquires external facts and coordinates persistence/effects.
+    A cross-aggregate domain service/policy follows the explicit-port boundary in
+    [tactical ownership](../../../engineering-common/ddd/tactical-design.md#place-a-decision-with-its-business-owner).
 - rule_id: ARCH-UOW-001
   kind: normative-rule
   semantic_owner:
@@ -287,8 +477,8 @@ rules:
   - references/review-routing.yaml
   - testing/test-standards.md
   status: active
-  source_file_sha256: 7a604334c2a4560417e614c57ba0e9ab2c62665bced466b56352303d0163cc60
-  normative_text_sha256: 45292a7bbc1fc9e6d4e845aa660681efda68e0e2394cecf1c6c2c76ebf3814f7
+  source_file_sha256: 2bbe59c26ffe02fdaf92648f825234433e41e255f98d64008cd22ab1cd07d33c
+  normative_text_sha256: f8722820847181a8b9379c34e0832a2606f2001cf8b418ccc757e8da99849ccc
   normative_text: |
     ## Contract Categories
 
@@ -297,6 +487,20 @@ rules:
       operation.
     - An invariant must hold for every externally observable valid Aggregate or
       Entity state.
+
+    Commands enforce their own preconditions on every entry path. A caller may use
+    `Can*`/`Is*`/`Has*` for feedback, but that answer is not authorization to skip the
+    command's checks. Reuse the same domain predicate rather than maintaining a
+    different caller-side rule. A command valid from every state needs an explicit
+    business justification, not an arbitrary guard merely to look validated.
+
+    Validate all inputs, required loaded state, child-local rules and aggregate-wide
+    conditions before committing mutation. A rejected command preserves all root
+    and child state and the entire pending-event collection. Checking after changing
+    one child is insufficient when a later child can reject. Prepare and validate a
+    candidate change, or use another verified atomic mechanism when checks cannot
+    all precede mutation. A postcondition exception does not roll back state/events;
+    do not catch it and continue saving a partially changed aggregate.
   relocation_provenance:
     source_identity:
       path: .ai/assets/tech-stacks/dotnet-backend/standards/DESIGN-BY-CONTRACT.md
@@ -413,7 +617,7 @@ rules:
   - integration/persistence/mapper-standards.md
   - references/review-routing.yaml
   status: active
-  source_file_sha256: 13199853ade6aa058c45b08d680ef79575e1e42328ca22f57f7427db0644e2a0
+  source_file_sha256: 5bab123334d5d6d3bffb58ca4f79be7a1fdc5f3dbbd26e34760db5e13b659309
   normative_text_sha256: 5e5370bef9fae1d46a6df8518ab380422368a25d7bb0ca00affc1af3f726cfa7
   normative_text: |
     ### 0. Soft-Delete Default Profile
@@ -503,8 +707,8 @@ rules:
   - integration/persistence/mapper-standards.md
   - references/review-routing.yaml
   status: active
-  source_file_sha256: d9e79d6ba6dc1462f2bf5a51e1eeb0d31376eb3becce493c541ff2b1e97574b6
-  normative_text_sha256: e67976723bb52de47525674fef9e3fac1851bf27729f5a31350f8ccb4a5d26f5
+  source_file_sha256: b8bea8be6836c3d322a22e6b7ed7be0b8f31b047bfd063861fceca67f7dd39b4
+  normative_text_sha256: 761fc614825ee37a4a1f1328ed479e8d8eab0d2f00a992989af663aac9ec2368
   normative_text: |
     ### Pending Domain Events After Reconstruction
 
@@ -529,6 +733,15 @@ rules:
       requires storage-side reconciliation using the selected operation identity or
       idempotency/query protocol before retry or local acknowledgement. Do not blindly
       resend, clear pending or infer durable success from a local method.
+
+    Current-state reconstruction uses a dedicated validated snapshot/rehydration
+    constructor or restoration entry, never creation commands or public setters.
+    Validate supported schema and historical invariant compatibility, nondefault
+    identities, valid statuses, required child state and cross-field completeness.
+    Copy mutable supplied state; no command-usable partial instance escapes failure.
+    Do not rerun today's creation eligibility or produce new effects/events. A
+    static `Rehydrate` belongs to restoration, not the creation-factory restriction.
+    ES replay/snapshot-plus-tail remains a separate selected protocol.
   relocation_provenance:
     source_identity:
       path: .ai/assets/tech-stacks/dotnet-backend/standards/coding-standards/mapper-standards.md
@@ -712,7 +925,7 @@ rules:
   kind: normative-rule
   semantic_owner:
     path: testing/test-standards.md
-    anchor: '### 3. Use GWT; Default to BDDfy'
+    anchor: '### 3.2. BDDfy default and explicit opt-out'
   catalog_projection:
     path: engineering-rule-catalog.yaml
     selector:
@@ -750,61 +963,26 @@ rules:
   - integration/persistence/mapper-standards.md
   - references/review-routing.yaml
   - testing/profile-based-testing.md
+  - testing/test-scenario-review.md
+  - testing/test-spec-guide.md
   - testing/test-standards.md
   status: active
-  source_file_sha256: ef48f4dca5af6d63afced986469c5f17e082d66c45c8ae70fbee936acc0dca27
-  normative_text_sha256: b969fc0b217b1d55fbd3933e49dd9e313501aeb98c88225015df1a0592ccb91d
+  source_file_sha256: bc72358f971df8b6ac0a284c454c3cee13899be1ca09fef07214985a6ff2c24d
+  normative_text_sha256: 9c6cebd4dda1d4e6f9e0b5b355789f2b5a6df8305c28a5544f10cab847172a19
   normative_text: |
-    ### 3. Use GWT; Default to BDDfy
+    ### 3.2. BDDfy default and explicit opt-out
 
-    **Mandatory**: All tests must use Given-When-Then semantics and recognizable step names. Arrange-Act-Assert (3A) must not replace GWT. Use Case and integration tests default to BDDfy; plain xUnit may implement the same GWT structure only when the target team explicitly opts out of that package.
+    `TEST-BDDFY-001` defaults to BDDfy for Use Case and integration scenarios
+    in the adopted profile. Use plain xUnit for those scenarios only when the
+    team explicitly opts out. Check the target's decision and test configuration.
+    Choosing 3A does not opt out of a runner requirement. Either runner retains
+    the applicable `TEST-GWT-001` steps. Inspect the actual assertions even
+    when the test calls `.BDDfy()`.
 
-    `.feature` files and runners are not minimum dependencies. When requirements directly provide a `.feature` file, its design or production is explicitly requested, or the target profile has adopted a runner, create or maintain it according to the [Gherkin Feature Storage Guide](gherkin-feature-storage.md). Otherwise, express the scenario directly as a GWT-style C# test.
+    These alternative excerpts query a period without a budget. Supply the
+    real steps and fixture for the target.
 
-    #### Step Methods And Scenario Readability
-
-    For scenario-style unit, Use Case and integration tests, the test method must
-    read as Given/When/Then step calls, directly or through the selected fluent
-    runner. Give methods behavior-specific names such as `GivenMonthlyBudget`,
-    `WhenQueryingBudget` and `ThenAmountShouldBe`; comments or generic `Setup`,
-    `Execute` and `Check` methods alone do not satisfy this form. Preserve the
-    compact exception-contract form explicitly permitted in section 5; it still
-    needs an observable exception assertion and source traceability.
-
-    | Step | Responsibility | Must not substitute for |
-    | --- | --- | --- |
-    | Given | Establish the scenario's data/state and controlled dependency responses. Put reusable construction mechanics in helpers. | The primary action or the scenario's outcome assertions. Fixture guards may fail fast but are not Then coverage. |
-    | When | Execute the real subject's primary behavior once per scenario/data row and capture its result, state or exception. An intentional multi-operation behavior must be explicit in the design. | A mock of the subject, a fabricated result, or a hidden repeat of the action during verification. |
-    | Then / And | Assert each specified observable value, relation, state, event or exception against the result of that When. | Re-executing the subject, calculating the expected answer using its algorithm, or merely checking that no exception occurred when a value is specified. |
-
-    Keep material inputs and expected values visible in the scenario method or its
-    explicitly bound theory row. A business-named builder may encapsulate irrelevant
-    defaults; it must not hide the values that distinguish scenarios. Use fresh
-    per-test state, instance fixtures with isolated scenario state, or explicit
-    arguments/results. Avoid static mutable scenario fields and test-order coupling.
-    A result field must distinguish "not executed" from a legitimate default result
-    (for example, nullable captured data with a Then assertion that it is present).
-
-    For asynchronous behavior, await the step to completion using the selected
-    runner's supported Task API. Do not use `async void`, fire-and-forget actions,
-    `.Wait()` or `.Result`. Capture expected exceptions during When (for example
-    with xUnit `Record.ExceptionAsync`) and assert the required type and relevant
-    details during Then; do not swallow exceptions to make the test green. A bounded
-    eventual assertion may wait for an observable asynchronous outcome, but must not
-    repeat the command/query that caused it.
-
-    Use the [GWT handoff contract](../../engineering-common/references/GWT-TEST-HANDOFF-CONTRACT.md)
-    to preserve scenario/data-row IDs, source/AC bindings and every Then-to-assertion
-    mapping. Parameterized cases are valid when each row remains identifiable and
-    uses the same behavior and assertion responsibilities. A generated report,
-    method-name match, successful build or passing run alone cannot prove that the
-    scenario was implemented faithfully.
-
-    #### Default BDDfy Form
-
-    These test-method excerpts illustrate a query returning zero for a month with
-    no budget. They show call structure; implement the fixture, real subject and
-    step bodies in the target. Keep the distinguishing data and expected amount visible.
+    #### Default BDDfy form
 
     ```csharp
     [Fact]
@@ -818,10 +996,7 @@ rules:
     }
     ```
 
-    #### Explicit Plain-xUnit Opt-Out Form
-
-    With an explicit BDDfy opt-out, the equivalent form preserves the same step
-    responsibilities and GWT semantics.
+    #### Plain xUnit after opt-out
 
     ```csharp
     [Fact]
@@ -833,12 +1008,6 @@ rules:
         ThenAmountShouldBe(actual, 0m);
     }
     ```
-
-    Test the concrete Use Case directly for business-flow behavior and mock its
-    outbound ports. Handler adapter tests remain separate and narrow: verify only
-    Command-to-Input mapping, exactly one Use Case invocation, and delivery-specific
-    failure mapping. A Handler test that mocks a Repository must not duplicate
-    responsibility for business-flow testing.
 
     ---
   relocation_provenance:
@@ -856,7 +1025,7 @@ rules:
   kind: normative-rule
   semantic_owner:
     path: testing/test-standards.md
-    anchor: '### 3. Use GWT; Default to BDDfy'
+    anchor: '### 3.1. Given-When-Then semantics'
   catalog_projection:
     path: engineering-rule-catalog.yaml
     selector:
@@ -867,7 +1036,7 @@ rules:
   strength: invariant
   scope: dotnet-backend
   applicability:
-    text: always
+    text: adopted .NET test profile for business decisions and other required GWT scenarios
     selectors:
       capability:
         state: unconstrained-by-source
@@ -892,26 +1061,87 @@ rules:
   - integration/persistence/mapper-standards.md
   - references/review-routing.yaml
   - testing/profile-based-testing.md
+  - testing/test-scenario-review.md
+  - testing/test-spec-guide.md
   - testing/test-standards.md
   status: active
-  source_file_sha256: ef48f4dca5af6d63afced986469c5f17e082d66c45c8ae70fbee936acc0dca27
-  normative_text_sha256: b969fc0b217b1d55fbd3933e49dd9e313501aeb98c88225015df1a0592ccb91d
+  source_file_sha256: bc72358f971df8b6ac0a284c454c3cee13899be1ca09fef07214985a6ff2c24d
+  normative_text_sha256: 1ac95addb77ad819ca0552ed462deec6c3882f0fb9ca89a44111e9c992fadd17
   normative_text: |
-    ### 3. Use GWT; Default to BDDfy
+    ### 3.1. Given-When-Then semantics
 
-    **Mandatory**: All tests must use Given-When-Then semantics and recognizable step names. Arrange-Act-Assert (3A) must not replace GWT. Use Case and integration tests default to BDDfy; plain xUnit may implement the same GWT structure only when the target team explicitly opts out of that package.
+    Under `TEST-GWT-001`, start with the requirement, acceptance example or
+    contract. What decision would a wrong result change, and for whom?
 
-    `.feature` files and runners are not minimum dependencies. When requirements directly provide a `.feature` file, its design or production is explicitly requested, or the target profile has adopted a runner, create or maintain it according to the [Gherkin Feature Storage Guide](gherkin-feature-storage.md). Otherwise, express the scenario directly as a GWT-style C# test.
+    - **Business behavior requires GWT.** For Specification by Example (SbE)
+      and BDD, choose a concrete case that explains why the rule matters.
+      Show the relevant party and circumstances, the action and the observable
+      result in domain language. Keep the reason in the example or its source.
+      This includes refusals, calculations and mixed business/technical cases,
+      regardless of test level, method length or a "contract test" label.
+    - **A purely technical check may use Arrange-Act-Assert (3A)** when it
+      verifies only a mechanism or mathematical property and no supplied
+      scenario or target rule requires GWT. Inline setup, one operation and
+      direct assertions can suffice for a compact technical contract. Keep
+      independent expectations, source traceability and all required effects.
+      A helper check cannot replace the business example it supports.
+    - Preserve existing scenario and step obligations. If intent is unclear,
+      inspect the linked examples and callers before choosing. Surface a
+      missing decision or reason instead of inventing one or assuming the
+      technical exception.
+
+    #### Same numbers, different questions
+
+    In this example the warehouse must ship the entire order in the fewest
+    boxes, each holding at most six items. Seven items need two boxes. One
+    would leave an item behind and three would waste a box. Use the target's
+    actual rule, values and API. A single observed result cannot establish capacity.
+
+    ```csharp
+    [Fact]
+    public void Should_reserve_two_boxes_when_seven_items_exceed_one_box()
+    {
+        var shipment = GivenShipment(items: 7, capacityPerBox: 6);
+        var boxes = WhenPlanningDispatch(shipment);
+        ThenBoxesRequired(boxes, expected: 2);
+    }
+
+    private static Shipment GivenShipment(int items, int capacityPerBox) =>
+        new Shipment(items, capacityPerBox);
+    private static int WhenPlanningDispatch(Shipment shipment) => shipment.BoxCount();
+    private static void ThenBoxesRequired(int actual, int expected) => Assert.Equal(expected, actual);
+    ```
+
+    The generic helper must return the smallest integer greater than or equal
+    to the quotient. A technical 3A test can check it directly.
+
+    ```csharp
+    [Fact]
+    public void Should_round_up_when_positive_division_has_a_remainder()
+    {
+        const int dividend = 7, divisor = 6;
+        var quotient = IntegerMath.DivideRoundingUp(dividend, divisor);
+        Assert.Equal(2, quotient);
+    }
+    ```
+
+    The helper can pass while dispatch uses the wrong capacity. Conversely,
+    `boxes >= 0` accepts both one and three even inside a named Then step.
+    Check scenario readability and the ability to detect a wrong answer separately.
+
+    #### Scenario expression
+
+    Create or maintain a `.feature` file when supplied by requirements, explicitly
+    requested or required by the target's Gherkin runner profile. Follow the
+    [Gherkin Feature Storage Guide](gherkin-feature-storage.md) in those cases.
+    Otherwise express the selected GWT scenario directly in C#.
 
     #### Step Methods And Scenario Readability
 
-    For scenario-style unit, Use Case and integration tests, the test method must
-    read as Given/When/Then step calls, directly or through the selected fluent
-    runner. Give methods behavior-specific names such as `GivenMonthlyBudget`,
-    `WhenQueryingBudget` and `ThenAmountShouldBe`; comments or generic `Setup`,
-    `Execute` and `Check` methods alone do not satisfy this form. Preserve the
-    compact exception-contract form explicitly permitted in section 5; it still
-    needs an observable exception assertion and source traceability.
+    For business and other GWT scenarios, the test method must read as
+    behavior-specific Given/When/Then step calls, directly or through the
+    selected fluent runner. Comments alone or generic `Setup`, `Execute` and
+    `Check` calls cannot express those steps. A plain xUnit choice retains them.
 
     | Step | Responsibility | Must not substitute for |
     | --- | --- | --- |
@@ -941,46 +1171,6 @@ rules:
     uses the same behavior and assertion responsibilities. A generated report,
     method-name match, successful build or passing run alone cannot prove that the
     scenario was implemented faithfully.
-
-    #### Default BDDfy Form
-
-    These test-method excerpts illustrate a query returning zero for a month with
-    no budget. They show call structure; implement the fixture, real subject and
-    step bodies in the target. Keep the distinguishing data and expected amount visible.
-
-    ```csharp
-    [Fact]
-    public void Should_return_zero_when_query_month_has_no_budget()
-    {
-        this.Given(x => x.GivenMonthlyBudget("202102", 28m))
-            .When(x => x.WhenQueryingBudget(
-                new DateOnly(2021, 1, 1), new DateOnly(2021, 1, 2)))
-            .Then(x => x.ThenAmountShouldBe(0m))
-            .BDDfy();
-    }
-    ```
-
-    #### Explicit Plain-xUnit Opt-Out Form
-
-    With an explicit BDDfy opt-out, the equivalent form preserves the same step
-    responsibilities and GWT semantics.
-
-    ```csharp
-    [Fact]
-    public async Task Should_return_zero_when_query_month_has_no_budget()
-    {
-        GivenMonthlyBudget("202102", 28m);
-        var actual = await WhenQueryingBudget(
-            new DateOnly(2021, 1, 1), new DateOnly(2021, 1, 2));
-        ThenAmountShouldBe(actual, 0m);
-    }
-    ```
-
-    Test the concrete Use Case directly for business-flow behavior and mock its
-    outbound ports. Handler adapter tests remain separate and narrow: verify only
-    Command-to-Input mapping, exactly one Use Case invocation, and delivery-specific
-    failure mapping. A Handler test that mocks a Repository must not duplicate
-    responsibility for business-flow testing.
 
     ---
   relocation_provenance:
@@ -1039,7 +1229,7 @@ rules:
   - testing/profile-based-testing.md
   - testing/test-standards.md
   status: active
-  source_file_sha256: ef48f4dca5af6d63afced986469c5f17e082d66c45c8ae70fbee936acc0dca27
+  source_file_sha256: bc72358f971df8b6ac0a284c454c3cee13899be1ca09fef07214985a6ff2c24d
   normative_text_sha256: 2c19a84c144f1a39b3cd719a6d9cfc2e9ce7a4ac52124d32e6e50a8bf22d6cd8
   normative_text: |
     ### 6. Mocking Library Selection
@@ -1088,7 +1278,7 @@ unpacketized_documents:
     path: README.md
   migration_provenance:
     legacy_path: .dev/standards/coding-standards.md
-  source_file_sha256: 73672b834a21c963f259bb1b703de8ed9cfba6541ce3bc4252fac65d64eef873
+  source_file_sha256: 55fd7324039c2894c38154fcdd41c920a94f751e78712c04e565aa4e471c8421
   packet_state: identity-allocation-required
   resolver_disposition: unpacketized-fail-closed
   reason: Retained guidance has no separately allocated stable rule_id. Moving or consolidating its source
@@ -1558,7 +1748,7 @@ unpacketized_documents:
     path: references/policy-rationale.md
   migration_provenance:
     legacy_path: .dev/standards/USECASE-COMMAND-HANDLER-RELATIONSHIP.MD
-  source_file_sha256: fcf52dde41277b65b544ea06629a16c614f9f382a69f94ffb4233bdc06cd60d2
+  source_file_sha256: f852e83a6af3c4081508040c33c205c9f28258a7e875081f07ce1c5483c9763a
   packet_state: identity-allocation-required
   resolver_disposition: unpacketized-fail-closed
   reason: Retained guidance has no separately allocated stable rule_id. Moving or consolidating its source
@@ -1674,7 +1864,7 @@ unpacketized_documents:
     path: testing/test-standards.md
   migration_provenance:
     legacy_path: .dev/standards/best-practices.md
-  source_file_sha256: ef48f4dca5af6d63afced986469c5f17e082d66c45c8ae70fbee936acc0dca27
+  source_file_sha256: bc72358f971df8b6ac0a284c454c3cee13899be1ca09fef07214985a6ff2c24d
   packet_state: identity-allocation-required
   resolver_disposition: unpacketized-fail-closed
   reason: Retained guidance has no separately allocated stable rule_id. Moving or consolidating its source

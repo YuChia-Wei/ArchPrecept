@@ -5,7 +5,7 @@ status: "adopted"
 
 # ArchPrecept 的 AI Collaboration Framework 採用
 
-本專案採用 AI Collaboration Framework v0.23.1。選配能力、參考知識與讀取條件見[專案安裝設定](../../.ai/project/installation.json)。受管檔案及安裝一致性由 Framework installer 維護。安裝一致性、特定工作的資源適用性、用戶端實際發現與執行各需對應證據。
+本專案採用 AI Collaboration Framework v0.25.1。選配能力、參考知識與讀取條件見[專案安裝設定](../../.ai/project/installation.json)。受管檔案及安裝一致性由 Framework installer 維護。安裝一致性、特定工作的資源適用性、用戶端實際發現與執行各需對應證據。
 
 ## 適用範圍
 

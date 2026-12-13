@@ -3,15 +3,16 @@
 Create or maintain `.feature` files when supplied by requirements, explicitly
 requested, or selected by the target's Gherkin runner profile. Their presence in
 installed knowledge does not enable a runner or create target tests. C# tests
-retain GWT under the [test standard](test-standards.md),
-including an explicitly selected BDDfy opt-out.
+for these scenarios retain GWT under the [test standard](test-standards.md),
+including after an explicit BDDfy opt-out.
 
 ## Knowledge and target artifacts
 
 | Artifact | Location and responsibility |
 | --- | --- |
 | Shared expression and design examples | [Common BDD knowledge](../../engineering-common/bdd/README.md); instructional resources, without executable bindings. |
-| Target scenario design | `.dev/specs/tests/`; source/AC IDs, assertion mapping, boundary, fixture needs and unresolved outcomes. |
+| Product Behavior Scenarios | Target-selected system spec or standalone history; sourced behavior, identities, quantities, documents and legal next actions, owned by spec-author. |
+| Target test design | Target-selected notes or formal Test Spec (`.dev/specs/tests/` is an example); source/scenario IDs, assertion mapping, boundary, fixture needs and unresolved outcomes. A scenario does not require a formal Test Spec. |
 | Official target Gherkin | `tests/Features/`; maintained scenarios linked from the test design. |
 | Step bindings and fixtures | The selected test project; connect steps to the real subject and meaningful assertions. |
 
