@@ -5,14 +5,15 @@ status: "adopted"
 
 # ArchPrecept 的 AI Collaboration Framework 採用
 
-本專案採用 AI Collaboration Framework v0.25.1。選配能力、參考知識與讀取條件見[專案安裝設定](../../.ai/project/installation.json)。受管檔案及安裝一致性由 Framework installer 維護。安裝一致性、特定工作的資源適用性、用戶端實際發現與執行各需對應證據。
+本專案採用 AI Collaboration Framework v0.25.3。選配能力、參考知識與讀取條件見[專案安裝設定](../../.ai/project/installation.json)。受管檔案及安裝一致性由 Framework installer 維護。安裝一致性、特定工作的資源適用性、用戶端實際發現與執行各需對應證據。
 
 ## 適用範圍
 
 - 開發 ArchPrecept 的 Analyzer、Contracts、套件、文件與測試時，依[產品決策](../../docs/product/README.md#已確認的產品決策)、[需求與驗收](../product/prd.md)及[規則目錄](../../rules/catalog.xml)。Analyzer 與參考契約保持解耦，支援獨立使用 Analyzer 以及 consumer 使用自有契約。Backend Application 的四層結構、broker、資料庫及 DI 應用慣例只在對應的下游情境適用。
 - 定義或驗證下游應用規則時，依該工作明選的領域、架構角色、Profile 與例外判斷。只有明選 `dotnet-backend` 時才可依專案設定和 skill 讀取交集參考相關的 .NET 知識。Consumer 自行決定業務規則、角色映射和適用例外。
 - Consumer 範例與測試按所選情境說明契約、host、相容性及預期 Diagnostic。反例應保留其預期行為；若缺少角色映射或執行條件，按該項能力標示未評估。
-- 本專案的 Framework 知識選配供設計和審查參考。目前無 Framework normative-rule bindings。公開 Rule／Diagnostic 的適用性、覆蓋與執行契約由本產品維護。規範來源與實作不一致時，明確標出受影響的行為與規則，按[文件治理與規則追溯](../governance/document-governance-and-traceability.md#來源與衝突)處理。
+- 明選 `dotnet-backend` 的 `direct` 工作，可依技能與綁定的交集，在設計、實作、審查及測試設計時參考 [ArchPrecept 0.3.0 整合說明](../../.ai/core/knowledge/dotnet/references/policy-rationale.md#archprecept-030-domain-integration)，核對官方契約預設啟用的檢查、自訂角色映射及評估報告的證據範圍。
+- 本專案的 Framework 知識僅供參考，目前無 Framework normative-rule bindings。公開 Rule／Diagnostic 的適用性、覆蓋與執行契約由本產品維護。規範來源與實作不一致時，明確標出受影響的行為與規則，按[文件治理與規則追溯](../governance/document-governance-and-traceability.md#來源與衝突)處理。
 
 ## 下游應用慣例
 
@@ -32,3 +33,5 @@ status: "adopted"
 ## 維護與安裝
 
 Framework 安裝與升級依授權範圍核對來源、適用性、相依及實際變更。Installer 維護選配與受管檔案。專案依各自的正式來源維護產品文件與規則。提交、合併與發布依[本專案的 CI/CD 規則](../releases/cicd-plan.md)及當次授權執行。
+
+安裝器持續核對 `.ai/project/installation.json`。根目錄的 [AGENTS.md](../../AGENTS.md) 由專案透過 Git 維護，目前沒有規則綁定以它作為採用依據。每次升級將路徑與當時的 SHA-256 列入 `protected_inputs`，並在 `operation_only` 指定 `AGENTS.md`。驗收或復原完成前保持檔案不變。日常修改無須更新 lock。若日後有規則綁定引用它作為採用依據，須將它移出 `operation_only`，改按規則依據核對檔案與綁定的摘要。
