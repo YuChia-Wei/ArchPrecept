@@ -13,6 +13,9 @@
     "globalMetadata": {
       "_appName": "ArchPrecept",
       "_appTitle": "ArchPrecept",
+      "_appLogoPath": "public/arch.svg",
+      "_appFaviconPath": "public/arch.svg",
+      "_appFooter": "ArchPrecept · <a href=\"https://github.com/YuChia-Wei/ArchPrecept\">GitHub</a> · <a href=\"https://yuchia-wei.github.io/\">小佑的筆記</a>",
       "_lang": "zh-Hant",
       "_disableContribution": true,
       "_enableSearch": true

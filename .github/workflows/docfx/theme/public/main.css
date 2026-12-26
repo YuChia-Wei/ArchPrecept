@@ -1,36 +1,228 @@
-:root {
-  --bs-body-font-family: "Source Sans 3", "Segoe UI", "Microsoft JhengHei", sans-serif;
+/* Match the notebook palette without replacing DocFX's navigation and syntax themes. */
+:root, [data-bs-theme="light"] {
+  --ink: #192630;
+  --muted-ink: #5d6b79;
+  --accent-ink: #086f68;
+  --rule: #e1e8eb;
+  --tint: #f3f8f8;
+  --bs-link-color-rgb: 8, 111, 104;
+  --bs-link-hover-color-rgb: 4, 78, 74;
 }
-
-[data-bs-theme="light"] {
-  --bs-link-color-rgb: 12, 102, 99;
-  --bs-link-hover-color-rgb: 7, 66, 67;
-}
-
 [data-bs-theme="dark"] {
-  --bs-link-color-rgb: 116, 210, 197;
-  --bs-link-hover-color-rgb: 178, 234, 226;
+  --ink: #edf3f5;
+  --muted-ink: #b0bdc6;
+  --accent-ink: #76d9ca;
+  --rule: #323d43;
+  --tint: #172729;
+  --bs-body-bg: #11191c;
+  --bs-link-color-rgb: 118, 217, 202;
+  --bs-link-hover-color-rgb: 160, 246, 235;
 }
-
+html[data-bs-theme] {
+  --bs-body-color: var(--ink);
+  --bs-secondary-color: var(--muted-ink);
+  --bs-border-color: var(--rule);
+  --bs-code-color: var(--accent-ink);
+  --bs-body-font-family: system-ui, "Segoe UI", "Microsoft JhengHei", sans-serif;
+  --gutter: clamp(1.25rem, 2.25vw, 3rem);
+  scroll-padding-top: 5rem;
+}
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+.container-xxl {
+  max-width: 112rem;
+  padding-inline: var(--gutter);
+}
 .navbar-brand {
-  font-weight: 700;
+  gap: .55rem;
+  font-size: 1.1rem;
+  font-weight: 720;
   letter-spacing: -.025em;
+  color: var(--ink);
+}
+.navbar-brand #logo { width: 1.85rem; height: 1.85rem; margin: 0; }
+.navbar .nav-link { font-size: .94rem; color: var(--muted-ink); }
+.navbar .navbar-nav { flex-shrink: 0; }
+@media (min-width: 768px) {
+  #navbar { align-items: center; justify-content: flex-end; }
+  .navbar #navbar form.icons { margin-left: .45rem; order: 60; }
+  #navbar .search { margin-left: 1rem; }
+  #navbar .search input { width: clamp(8rem, 15vw, 13rem); }
+}
+@media (min-width: 768px) and (max-width: 960px) {
+  .navbar-brand { margin-right: .35rem; font-size: 1rem; }
+  .navbar .navbar-nav .nav-link { padding-inline: .35rem; font-size: .85rem; }
+  #navbar .search { margin-left: .35rem; }
+  .navbar #navbar form.icons { margin: 0; }
+  #navbar .icons .btn { padding-inline: .35rem; }
+}
+.navbar .nav-link:is(.active, :hover, :focus), .navbar .btn:hover { color: var(--accent-ink); }
+#navbar .search input {
+  border: 1px solid var(--rule);
+  background: var(--tint);
+  border-radius: .6rem;
+  font-size: .9rem;
+}
+.form-control:focus {
+  border-color: var(--accent-ink);
+  box-shadow: 0 0 0 .18rem color-mix(in srgb, var(--accent-ink) 16%, transparent);
+}
+.dropdown-menu { --bs-dropdown-link-active-bg: var(--accent-ink); --bs-dropdown-link-active-color: var(--bs-body-bg); }
+#search-results { overflow-wrap: anywhere; }
+#search-results .sr-items .sr-item .item-title { font-size: 1.15rem; font-weight: 650; }
+#search-results .sr-items .sr-item .item-href { color: var(--muted-ink); }
+#search-results .sr-items .sr-item .item-brief {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: .92rem;
+  line-height: 1.7;
+}
+footer { font-size: .89rem; }
+footer .container-xxl { text-align: center; }
+footer a, article a { text-underline-offset: .2em; }
+article { line-height: 1.8; overflow-wrap: anywhere; }
+article :is(h1, h2, h3, h4) { color: var(--ink); line-height: 1.42; text-wrap: pretty; }
+article h1 { font-size: clamp(1.55rem, 2.65vw, 2.35rem); font-weight: 750; margin-bottom: 1.5rem; }
+article h2 { font-size: clamp(1.3rem, 2vw, 1.65rem); margin: 2.4rem 0 1rem; font-weight: 700; }
+article h3 { font-size: 1.24rem; margin: 2rem 0 .8rem; font-weight: 650; }
+article :not(pre) > code { background: var(--tint); padding: .12em .33em; border-radius: .28em; }
+article pre {
+  background: var(--tint);
+  border: 1px solid var(--rule);
+  border-radius: .65rem;
+  padding: 1.1rem 1.25rem;
+  font-size: .92rem;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+article pre code, [data-bs-theme] article pre code.hljs {
+  white-space: pre;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  color: var(--ink);
+}
+article pre .hljs :is(.hljs-tag, .hljs-name, .hljs-keyword, .hljs-selector-tag) { color: var(--accent-ink); }
+article pre .hljs :is(.hljs-comment, .hljs-quote) { color: var(--muted-ink); }
+article pre .hljs :is(.hljs-attr, .hljs-attribute, .hljs-type, .hljs-title) { color: #2559a0; }
+article pre .hljs :is(.hljs-string, .hljs-literal, .hljs-number) { color: #904125; }
+[data-bs-theme="dark"] article pre .hljs :is(.hljs-attr, .hljs-attribute, .hljs-type, .hljs-title) { color: #a3c8fa; }
+[data-bs-theme="dark"] article pre .hljs :is(.hljs-string, .hljs-literal, .hljs-number) { color: #fcb997; }
+article blockquote { padding: .7rem 1rem; background: var(--tint); border-left: 3px solid var(--accent-ink); }
+article blockquote :last-child { margin-bottom: 0; }
+article table { font-size: .95rem; }
+article .table { --bs-table-border-color: var(--rule); }
+article .table th { background: var(--tint); text-align: start; }
+article .table :is(th,td) { padding: .65rem .9rem; }
+body[data-yaml-mime="ManagedReference"] article h3[data-uid] { font-weight: 650; color: var(--accent-ink); }
+body[data-yaml-mime="ManagedReference"] article h4.section { font-size: 1.05rem; font-weight: 650; }
+body[data-yaml-mime="ManagedReference"] article div.facts { margin: .5rem 0 1.3rem; color: var(--muted-ink); }
+body:not([data-search])[data-layout=""] > main > .content {
+  margin-inline: 0;
+  padding-bottom: 3rem;
+}
+.content, .codewrapper, article { min-width: 0; }
+.affix #affix { border-inline-start: 1px solid var(--rule); padding: 0 .5rem 1rem 1.25rem; }
+.affix #affix h5 { font-weight: 700; letter-spacing: .03em; padding-top: 0; }
+.affix #affix a { font-size: .89rem; line-height: 1.65; color: var(--muted-ink); }
+.affix #affix ul ul { padding-left: .9rem; }
+.affix #affix a:is(:hover, .active, [aria-current]), #toc a.active {
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+@media (min-width: 768px) {
+  body:not([data-search]) > main { gap: clamp(1.5rem, 2.2vw, 3rem); }
+  body:not([data-search])[data-layout=""] > main > .affix { width: clamp(14rem, 18.5vw, 19rem); }
+}
+.page-outline { display: none; }
+@media screen and (max-width: 1140px) {
+  .page-outline { display: block; margin: -.5rem 0 1.5rem; font-size: .95rem; }
+  .page-outline summary { cursor: pointer; color: var(--accent-ink); }
+  .page-outline[open] { background: var(--tint); padding: .75rem 1rem; border-radius: .5rem; }
+  .page-outline a { display: block; padding-block: .4rem; text-decoration: none; }
 }
 
-.navbar-brand img {
-  display: none;
+/* The landing page is built separately from the manual included in NuGet. */
+body[data-layout="landing"] main.container-xxl {
+  max-width: 65rem;
+  padding: 3rem 1.5rem;
 }
-
-article {
-  line-height: 1.8;
+body[data-layout="landing"] article { font-size: .95rem; }
+body[data-layout="landing"] article h1 {
+  display: grid;
+  justify-items: center;
+  gap: .85rem;
+  font-size: clamp(1.95rem, 3vw, 2.55rem);
+  letter-spacing: .01em;
+  margin: 0;
 }
-
-article h1,
-article h2 {
-  line-height: 1.35;
-  letter-spacing: -.025em;
+body[data-layout="landing"] article h1::before {
+  display: block;
+  content: "";
+  width: 5.4rem;
+  height: 5.4rem;
+  background: url("arch.svg") center / contain no-repeat;
 }
-
-article th {
-  text-align: start;
+body[data-layout="landing"] h1 ~ p { text-align: center; color: var(--muted-ink); }
+body[data-layout="landing"] h1 + p { font-size: 1.06rem; margin: .3rem 0 1.2rem; }
+body[data-layout="landing"] h1 + p + p { display: flex; justify-content: center; gap: 1.3rem; align-items: center; }
+body[data-layout="landing"] h1 + p + p a { font-weight: 600; text-decoration: none; }
+body[data-layout="landing"] h1 + p + p a:first-child {
+  background: #08746b;
+  color: white;
+  border-radius: .5rem;
+  padding: .48rem 1.13rem;
+}
+body[data-layout="landing"] h1 + p + p a:first-child::after { content: " →"; }
+body[data-layout="landing"] h1 + p + p a:first-child:hover { background: #065851; }
+body[data-layout="landing"] h1 + p + p a + a:hover { text-decoration: underline; }
+body[data-layout="landing"] article h2 {
+  font-size: 1.38rem;
+  margin: 2.75rem 0 .9rem;
+  padding: 0;
+  border: 0;
+}
+body[data-layout="landing"] article ul { list-style: none; padding: 0; margin: 0; }
+body[data-layout="landing"] article li { margin: 0; border-top: 1px solid var(--rule); }
+body[data-layout="landing"] article li a {
+  display: grid;
+  grid-template-columns: 3.6rem minmax(0, 1fr) 2rem;
+  align-items: center;
+  row-gap: .22rem;
+  padding-block: 1.05rem;
+  color: var(--muted-ink);
+  text-decoration: none;
+  line-height: 1.7;
+}
+body[data-layout="landing"] article li i { grid-row: 1 / 3; font-size: 1.42rem; color: var(--accent-ink); justify-self: center; }
+body[data-layout="landing"] article li strong { color: var(--ink); font-weight: 650; font-size: 1.075rem; }
+body[data-layout="landing"] article li a::after {
+  content: "→";
+  grid-area: 1 / 3 / 3;
+  justify-self: center;
+  font-size: 1.2rem;
+}
+body[data-layout="landing"] article li a:is(:hover, :focus-visible) strong,
+body[data-layout="landing"] article li a:is(:hover, :focus-visible)::after { color: var(--accent-ink); }
+body[data-layout="landing"] #官網固定手冊 + ul { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+body[data-layout="landing"] #官網固定手冊 + ul li { border: none; }
+body[data-layout="landing"] #官網固定手冊 + ul a { display: inline; padding: 0; color: var(--accent-ink); }
+body[data-layout="landing"] #官網固定手冊 + ul a:hover { text-decoration: underline; }
+body[data-layout="landing"] #官網固定手冊 + ul a::after { content: none; }
+@media (max-width: 767.98px) {
+  body[data-layout="landing"] main.container-xxl { padding: 1.9rem 1.25rem 2.5rem; }
+  body[data-layout="landing"] article h1::before { width: 4.25rem; height: 4.25rem; }
+  body[data-layout="landing"] h1 + p { font-size: .94rem; }
+  body[data-layout="landing"] article h2 { margin-top: 2rem; font-size: 1.23rem; }
+  body[data-layout="landing"] article li a {
+    grid-template-columns: 2.35rem minmax(0, 1fr) 1.5rem;
+    padding-block: .95rem;
+    font-size: .9rem;
+  }
+  body[data-layout="landing"] article li strong { font-size: 1rem; }
+  body[data-layout="landing"] article li i { font-size: 1.2rem; align-self: start; justify-self: start; }
+  article pre { padding: .85rem; font-size: .85rem; }
+  article table { display: block; overflow-x: auto; }
+  article :is(th, td) { min-width: 8rem; }
 }

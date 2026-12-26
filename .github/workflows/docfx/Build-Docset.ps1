@@ -45,9 +45,13 @@ try {
         ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup.Version
     }
     $taggedSource = '(?<=\]\()' + [regex]::Escape("$sourceBase/v$manualVersion/") + '(?=(?:src|tests|eng|samples/Products)/)'
+    $stableLink = if ($StableVersion) {
+        $label = if ($Candidate) { '穩定版入口預覽' } else { '穩定版手冊' }
+        "[$label $StableVersion]($sitePath/stable/)"
+    }
     foreach ($file in Get-ChildItem -LiteralPath $docs -File -Recurse) {
         $relative = [IO.Path]::GetRelativePath($docs, $file.FullName)
-        if ($relative -ceq 'README.md') { $relative = 'index.md' }
+        if ($relative -ceq 'README.md') { $relative = 'manual.md' }
         $target = Join-Path $docset $relative
         New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
         if ($file.Extension -ne '.md') {
@@ -61,29 +65,33 @@ try {
             $path = [IO.Path]::GetFullPath($match.Value, $file.DirectoryName)
             $docsPath = [IO.Path]::GetRelativePath($docs, $path).Replace('\', '/')
             if (!$docsPath.StartsWith('../')) {
-                if ($docsPath -ceq 'README.md') { return $match.Value -creplace 'README\.md$', 'index.md' }
+                if ($docsPath -ceq 'README.md') { return $match.Value -creplace 'README\.md$', 'manual.md' }
                 return $match.Value
             }
             $repoPath = [IO.Path]::GetRelativePath($repo, $path).Replace('\', '/')
             return "$sourceBase/$SourceCommit/$repoPath"
         })
-        if ($relative -ceq 'index.md') {
+        if ($relative -ceq 'manual.md') {
             if ($notice) {
                 $markdown = $markdown -replace '\A(# [^\r\n]+)', "`$1`n`n$notice"
             }
-            if ($StableVersion) {
-                $label = if ($Candidate) { '穩定版入口預覽' } else { '穩定版手冊' }
-                $markdown = $markdown -replace '\A(# [^\r\n]+)', "`$1`n`n[$label]($sitePath/stable/)"
-            }
-            if ($PublishedVersions) {
-                $markdown += "`n## 官網固定手冊`n"
-                foreach ($version in $PublishedVersions) {
-                    $markdown += "`n- [ArchPrecept $version]($sitePath/versions/$version/)"
-                }
+            if ($stableLink) {
+                $markdown = $markdown -replace '\A(# [^\r\n]+)', "`$1`n`n$stableLink"
             }
         }
         [IO.File]::WriteAllText($target, $markdown)
     }
+
+    # Keep the website landing page separate from the README shipped in the packages.
+    $landingPage = Get-Content -LiteralPath "$PSScriptRoot/index.md" -Raw
+    $landingPage = $landingPage.Replace('{{notice}}', [string]$notice).Replace('{{stable}}', [string]$stableLink)
+    if ($PublishedVersions) {
+        $landingPage += "`n## 官網固定手冊`n`n"
+        foreach ($version in $PublishedVersions) {
+            $landingPage += "- [ArchPrecept $version]($sitePath/versions/$version/)`n"
+        }
+    }
+    [IO.File]::WriteAllText("$docset/index.md", $landingPage)
 
     if ($StableVersion) {
         $title = if ($Candidate) { '穩定版入口預覽' } else { '穩定版手冊' }
