@@ -47,6 +47,8 @@ GitHub Packages 與 NuGet.org 使用獨立的 workflow。新版本的發布使�
 
 `docs/` 的 Markdown、`.github/workflows/docfx/` 的建置程式與設定、文件工作流程、`Build-Documentation.ps1` 及 `.config/dotnet-tools.json` 變更，會在以 `main` 為目標的 PR 執行建置檢查，在推送至 `main` 時建置並部署。根手冊與其 API 文件取自觸發建置的提交。每個固定版本取自已登錄的發布 tag 提交，並使用該提交的 Contracts、XML 註解、DocFX 建置程式、設定與工具版本。原始碼連結亦指向對應提交。
 
+所有版本共用[網站主題](../../.github/workflows/docfx/theme/)。建置時只將目前的 `public/` 靜態資源和 `token.json` 介面用語套用到各版的暫存副本。固定版保留當時的首頁、導覽、文章、API 與連結。調整主題時，請一併預覽舊版的長導覽列及 API 頁面。
+
 1. 在本機準備及檢查候選文件。使用 `Build-Documentation.ps1 -ScratchRoot <暫存目錄> -OutputDirectory <新輸出目錄> -CandidateVersion 0.1.0`，輸出候選標記、`stable/` 導覽和 `versions/0.1.0/` 文件。本機 HTTP 預覽將輸出目錄掛載在 `/ArchPrecept/`。內容讀取目前工作樹，原始碼連結指向目前 HEAD。發布前將最終網站來源納入同一份受審查的候選提交。[本機與 CI 建置入口](../../.github/workflows/scripts/Build-Documentation.ps1)
 2. 套件從該版 tag 發布且通過 NuGet.org 匿名安裝驗收後，於 [versions.txt](../../.github/workflows/docfx/versions.txt) 依發布順序新增一行版號，例如 `0.1.0`。建置會解析對應的 annotated tag，為每筆登錄保留 `/versions/<版本>/`，根手冊可查閱各固定版，`/stable/` 提供最後一筆的手冊與安裝入口。首版登錄前，部署只提供根手冊，候選版入口僅在本機預覽時生成。
 3. 完成發布前審查後，將網站來源變更推送至 `main`，或在 Actions 手動選取 `main` 並啟用 `deploy`。手動執行預設只驗證建置。工作流程部署 DocFX 靜態成品到 GitHub Pages 的 `/ArchPrecept/` 專案路徑。同一 PR 的新執行可取消舊建置，`main` 的自動與手動部署共用獨立佇列。[文件工作流程](../../.github/workflows/documentation.yml)

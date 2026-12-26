@@ -50,6 +50,13 @@ try {
         # Run each release's own builder, tool manifest, and sources together.
         git archive --format=zip --output=$archive $releaseCommit
         Expand-Archive -LiteralPath $archive -DestinationPath $releaseRoot
+
+        # Share only the reading interface in the extracted copy. The release owns its
+        # navigation, content, API generation, source links and DocFX version.
+        $releaseTheme = Join-Path $releaseRoot '.github/workflows/docfx/theme'
+        Copy-Item -Path "$docfx/theme/public/*" -Destination "$releaseTheme/public" -Recurse -Force
+        Copy-Item -LiteralPath "$docfx/theme/token.json" -Destination $releaseTheme -Force
+
         & "$releaseRoot/.github/workflows/docfx/Build-Docset.ps1" -ScratchDirectory "$work/versions/$version" `
             -OutputDirectory "$output/versions/$version" -SourceCommit $releaseCommit -SiteVersion $version
     }

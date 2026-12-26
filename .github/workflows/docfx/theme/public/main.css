@@ -39,13 +39,14 @@ html[data-bs-theme] {
   letter-spacing: -.025em;
   color: var(--ink);
 }
-.navbar-brand #logo { width: 1.85rem; height: 1.85rem; margin: 0; }
-.navbar .nav-link { font-size: .94rem; color: var(--muted-ink); }
-.navbar .navbar-nav { flex-shrink: 0; }
+.navbar-brand #logo { content: url("arch.svg"); width: 1.85rem; height: 1.85rem; margin: 0; }
+.navbar .nav-link { font-size: .94rem; color: var(--muted-ink); white-space: nowrap; }
+.navbar .navbar-nav { flex-wrap: wrap; }
 @media (min-width: 768px) {
   #navbar { align-items: center; justify-content: flex-end; }
   .navbar #navbar form.icons { margin-left: .45rem; order: 60; }
-  #navbar .search { margin-left: 1rem; }
+  #navbar .search { margin-left: 1rem; flex-shrink: 0; }
+  #navbar .navbar-nav { justify-content: flex-end; }
   #navbar .search input { width: clamp(8rem, 15vw, 13rem); }
 }
 @media (min-width: 768px) and (max-width: 960px) {
@@ -165,7 +166,7 @@ body[data-layout="landing"] article h1::before {
   background: url("arch.svg") center / contain no-repeat;
 }
 body[data-layout="landing"] h1 ~ p { text-align: center; color: var(--muted-ink); }
-body[data-layout="landing"] h1 + p { font-size: 1.06rem; margin: .3rem 0 1.2rem; }
+body[data-layout="landing"] h1 + p { font-size: 1.06rem; margin: .3rem auto 1.2rem; text-wrap: balance; }
 body[data-layout="landing"] h1 + p + p { display: flex; justify-content: center; gap: 1.3rem; align-items: center; }
 body[data-layout="landing"] h1 + p + p a { font-weight: 600; text-decoration: none; }
 body[data-layout="landing"] h1 + p + p a:first-child {
