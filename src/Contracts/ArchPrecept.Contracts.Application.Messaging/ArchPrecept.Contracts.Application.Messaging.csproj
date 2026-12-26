@@ -9,4 +9,17 @@
   <ItemGroup>
     <ProjectReference Include="../ArchPrecept.Contracts.Messaging/ArchPrecept.Contracts.Messaging.csproj" />
   </ItemGroup>
+
+  <!-- 編譯器合成的 record 方法沒有可附加 XML 註解的宣告。讓 SDK、NuGet 和 DocFX 共用補齊後的文件。 -->
+  <Target Name="DocumentDeliveryRecordMembers" AfterTargets="CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true' and '@(DocFileItem)' != ''"
+          Inputs="@(DocFileItem);IntegrationMessageDelivery.xslt"
+          Outputs="$(IntermediateOutputPath)DeliveryDocumentation.xml">
+    <XslTransformation XmlInputPaths="@(DocFileItem)" XslInputPath="IntegrationMessageDelivery.xslt"
+                       OutputPaths="$(IntermediateOutputPath)DeliveryDocumentation.xml" />
+    <Copy SourceFiles="$(IntermediateOutputPath)DeliveryDocumentation.xml" DestinationFiles="@(DocFileItem)" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)DeliveryDocumentation.xml" />
+    </ItemGroup>
+  </Target>
 </Project>

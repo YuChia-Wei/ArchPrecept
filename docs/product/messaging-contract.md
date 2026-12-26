@@ -32,6 +32,24 @@
 `PartitionKey` 是供應商中立的分組提示；實際 broker 映射由 adapter 定義。
 它不是 Kafka client 的 partition 物件，也不應讓 Application 決定特定 broker API。
 
+### 重試時如何比較傳遞參數
+
+`IntegrationMessageDelivery` 是 record。兩筆傳遞參數的 `MessageId` 和 `PartitionKey` 都相同時，兩個 `Equals` 多載和 `==` 都回傳 `true`，`!=` 回傳 `false`。分割鍵區分大小寫，`null` 與空字串也不同。例如同一筆訊息改用另一個分割鍵重送，識別碼仍相同，但傳遞參數已經改變。
+
+```csharp
+using System;
+using ArchPrecept.Contracts.Application.Messaging;
+
+var messageId = Guid.NewGuid();
+var first = new IntegrationMessageDelivery(messageId, "north");
+var retry = first with { PartitionKey = "south" };
+var (id, key) = retry; // Deconstruct 依序取出原本的 messageId 與 "south"
+bool sameMessage = first.MessageId == retry.MessageId; // true
+bool sameDelivery = first == retry;                    // false
+```
+
+接收端應依約定的識別碼範圍與去重政策判斷重複交付。`GetHashCode()` 供雜湊集合使用，可能碰撞，也不保證跨程序穩定。`ToString()` 的偵錯文字包含分割鍵，記錄前須考量資料敏感性。傳輸時請明確映射這兩個屬性。
+
 ## 傳輸設定的責任
 
 `MessagingTransportOptions` 與 `MessagingTransportProfile` 範例位於 [`samples/Messaging/Host/MessagingTransportOptions.cs`](../../samples/Messaging/Host/MessagingTransportOptions.cs)，
