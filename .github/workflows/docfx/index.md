@@ -10,7 +10,7 @@ _disableNextArticle: true
 
 # ArchPrecept
 
-.NET 架構分析器與參考契約
+在 C# 編譯時檢查架構規則。可以沿用專案裡的介面，也可以選用 ArchPrecept 提供的參考契約。
 
 [開始使用](getting-started.md) {{stable}}
 
@@ -18,25 +18,25 @@ _disableNextArticle: true
 
 ## 開始使用
 
-- [<i class="bi bi-box-seam" aria-hidden="true"></i> **安裝 ArchPrecept** 從 NuGet 安裝分析器與選用的契約。](getting-started.md)
-- [<i class="bi bi-code-slash" aria-hidden="true"></i> **建立第一個 Price 範例** 用 dotnet new 建立專案，練習定義值物件。](templates.md)
-- [<i class="bi bi-diagram-3" aria-hidden="true"></i> **沿用既有領域模型** 將自己的介面對應到架構角色。](product/analyzer-policy.md)
+- [<i class="bi bi-box-seam" aria-hidden="true"></i> **安裝分析器，確認規則有生效** 試著在查詢介面加上刪除方法，看看編譯器會在哪一行指出問題。](getting-started.md)
+- [<i class="bi bi-code-slash" aria-hidden="true"></i> **用範本建立第一個值物件** 從 dotnet new 建立的範例專案開始，加入代表價格的 Price 型別。](templates.md)
+- [<i class="bi bi-diagram-3" aria-hidden="true"></i> **沿用專案裡的領域模型** 在設定檔指定哪些介面代表實體、值物件或查詢服務。](product/analyzer-policy.md)
 
 <div id="查詢建置診斷"></div>
 
 ## 查閱文件
 
-- [<i class="bi bi-search" aria-hidden="true"></i> **診斷目錄** 依 APDDD 編號查詢範例和修正方法。](diagnostics/README.md)
-- [<i class="bi bi-wrench-adjustable" aria-hidden="true"></i> **修正 APDDD1018** 移除值物件中可變更狀態的 setter。](diagnostics/APDDD1018.md#修正指引)
-- [<i class="bi bi-braces" aria-hidden="true"></i> **Contracts API** 查閱 Domain、Application、Event Sourcing 與 Messaging 的型別及成員。](xref:ArchPrecept.Contracts.Domain)
-- [<i class="bi bi-journal-text" aria-hidden="true"></i> **套件使用手冊** 比較採用方式、相依套件、整合範例與評估範圍。](manual.md)
+- [<i class="bi bi-search" aria-hidden="true"></i> **查詢編譯器的診斷訊息** 依 APDDD 編號查閱觸發條件、程式碼範例和規則的限制。](diagnostics/README.md)
+- [<i class="bi bi-wrench-adjustable" aria-hidden="true"></i> **為什麼把 setter 改成 private 還會出現 APDDD1018？** 以 Price 為例，看看值物件建立後還有哪些方式可以修改它的內容。](diagnostics/APDDD1018.md#修正指引)
+- [<i class="bi bi-braces" aria-hidden="true"></i> **參考契約 API** 從領域模型開始，查閱各個型別的用途、方法參數、回傳值與使用限制。](xref:ArchPrecept.Contracts.Domain)
+- [<i class="bi bi-journal-text" aria-hidden="true"></i> **套件使用手冊** 依需求選擇套件，查閱相依關係、整合範例與各版的變更。](manual.md)
 
 <div id="產品範圍與方向"></div>
 
 ## 深入了解
 
-- [<i class="bi bi-compass" aria-hidden="true"></i> **產品範圍與方向** 了解各套件的責任、適用情境及已確認的產品決策。](product/README.md)
-- [<i class="bi bi-book" aria-hidden="true"></i> **規則設計依據** 閱讀架構規則的來源、選擇理由與取捨。](product/rule-design-rationale.md)
+- [<i class="bi bi-compass" aria-hidden="true"></i> **ArchPrecept 能檢查哪些問題？** 看看哪些規則可以交給編譯器，哪些設計決定還是要由團隊判斷。](product/README.md)
+- [<i class="bi bi-book" aria-hidden="true"></i> **規則設計依據** 了解每條規則想避免的問題，以及採用這條規則要付出的代價。](product/rule-design-rationale.md)
 
 <div id="依版本閱讀"></div>
 

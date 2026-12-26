@@ -4,6 +4,6 @@
   href: getting-started.md
 - name: 診斷目錄
   href: diagnostics/README.md
-- name: Contracts API
+- name: 參考契約 API
   href: api/toc.yml
   homepage: api/ArchPrecept.Contracts.Domain.yml

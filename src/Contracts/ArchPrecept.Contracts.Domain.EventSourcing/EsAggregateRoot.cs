@@ -3,11 +3,11 @@ using ArchPrecept.Contracts.Domain;
 namespace ArchPrecept.Contracts.Domain.EventSourcing;
 
 /// <summary>
-/// 提供事件重播、待提交事件與提交確認的聚合根基底。
+/// 以歷史事件重建聚合根的狀態，並將新事件保留到儲存端確認寫入成功為止。
 /// </summary>
 /// <remarks>
 /// Version 表示已重播或確認提交的事件數，空事件流為 0；新事件不立即增加版本。
-/// 儲存端必須自行以 expected revision 原子附加事件，成功後才呼叫 MarkChangesAsCommitted。
+/// 儲存端須在同一個原子操作中核對預期版本並附加整批事件，成功後才呼叫 MarkChangesAsCommitted。
 /// 本型別不支援並行操作；附加期間不得修改同一實例。When 必須只轉換狀態，
 /// 不得執行外部副作用或再次套用事件。轉換或重播失敗後必須丟棄實例並重新載入。
 /// </remarks>
@@ -19,9 +19,9 @@ public abstract class EsAggregateRoot<TId> : DomainEntity<TId>, IESAggregateRoot
     private bool _isTransitioning;
     private bool _isFaulted;
 
-    /// <summary>取得此次附加待提交事件前可用的預期版本。</summary>
+    /// <summary>取得已重播或確認提交的事件總數，供儲存端核對寫入前的版本。</summary>
     /// <value>已重播或確認提交的事件總數。空事件流為 0，套用新事件時維持原值。</value>
-    /// <remarks>儲存端須將此計數轉換為自身的 revision，並在原子附加時核對。</remarks>
+    /// <remarks>儲存端須將此計數換算成事件儲存區使用的版本號，並在附加事件時一併核對。</remarks>
     public int Version { get; private set; }
 
     /// <summary>依套用順序取得目前待提交事件的唯讀檢視。</summary>
@@ -43,7 +43,7 @@ public abstract class EsAggregateRoot<TId> : DomainEntity<TId>, IESAggregateRoot
     /// <summary>
     /// 初始化尚未指派識別碼的聚合根；識別碼可由建立事件設定。
     /// </summary>
-    /// <remarks>在建立事件或重建程序指派 Id 前讀取 Id 會失敗；空歷史不自行產生 identity。</remarks>
+    /// <remarks>在建立事件或重建程序指派 Id 前讀取 Id 會失敗；重播空的事件序列不會產生識別碼。</remarks>
     protected EsAggregateRoot()
     {
     }
@@ -57,7 +57,7 @@ public abstract class EsAggregateRoot<TId> : DomainEntity<TId>, IESAggregateRoot
     /// <exception cref="InvalidOperationException">已開始處理事件、正在轉換或實例已失敗。</exception>
     /// <exception cref="OverflowException">歷史事件數超出 Int32 版本範圍。</exception>
     /// <remarks>逐項列舉傳入序列，不複製事件。列舉器或 When 的例外直接傳遞，失敗實例須丟棄；
-    /// 已套用的部分狀態不會 rollback。重播不表示來源事件流或 storage correctness 已驗證。</remarks>
+    /// 已套用的變更不會自動復原。呼叫端仍須確認事件來源、順序及完整性。</remarks>
     protected void LoadFromHistory(IEnumerable<IDomainEvent> events)
     {
         ArgumentNullException.ThrowIfNull(events);
@@ -97,7 +97,7 @@ public abstract class EsAggregateRoot<TId> : DomainEntity<TId>, IESAggregateRoot
     /// <exception cref="ArgumentNullException">事件為 null。</exception>
     /// <exception cref="InvalidOperationException">實例正在轉換或已因轉換失敗而失效。</exception>
     /// <exception cref="OverflowException">提交後的事件總數將超出 Int32 範圍。</exception>
-    /// <remarks>When 失敗時不加入 pending，例外直接傳遞；已變更的狀態不會 rollback，須丟棄該實例。</remarks>
+    /// <remarks>若 When 擲回例外，事件不會加入待提交集合，例外會直接傳給呼叫端。已變更的狀態不會自動復原，請丟棄此實例。</remarks>
     protected void Apply(IDomainEvent @event)
     {
         ArgumentNullException.ThrowIfNull(@event);
@@ -128,7 +128,7 @@ public abstract class EsAggregateRoot<TId> : DomainEntity<TId>, IESAggregateRoot
     /// <param name="committedVersion">附加成功後的事件總數，必須等於 Version 加上待提交事件數。</param>
     /// <exception cref="InvalidOperationException">版本不符、實例正在轉換或已失效。</exception>
     /// <exception cref="OverflowException">計算的事件總數超出 Int32 範圍。</exception>
-    /// <remarks>呼叫者須先確認全部 pending 已原子附加；本方法不查詢 storage。失敗時不清除 pending。</remarks>
+    /// <remarks>呼叫端須先確認整批事件已在同一個原子操作中寫入。此方法不會查詢事件儲存區，版本核對失敗時仍保留待提交事件。</remarks>
     public void MarkChangesAsCommitted(int committedVersion)
     {
         EnsureCanTransition();
@@ -146,7 +146,7 @@ public abstract class EsAggregateRoot<TId> : DomainEntity<TId>, IESAggregateRoot
     /// <summary>
     /// 取得最後一個待提交事件；事件不存在時傳回 null。
     /// </summary>
-    /// <returns>pending 中最後一個事件的原參考，或空集合時的 null。</returns>
+    /// <returns>最後一筆待提交事件的原始參考。集合為空時回傳 null。</returns>
     protected IDomainEvent? GetLastDomainEvent() => _pending.LastOrDefault();
 
     /// <summary>
@@ -164,7 +164,7 @@ public abstract class EsAggregateRoot<TId> : DomainEntity<TId>, IESAggregateRoot
     /// 根據事件轉換內部狀態；無法識別的事件應擲回例外，避免靜默略過歷史。
     /// </summary>
     /// <param name="event">非 null 的歷史或新事件；本方法不區分其來源。</param>
-    /// <remarks>只更新 Aggregate 狀態，不 I/O、不再次 Apply，也不自行記錄 pending。
+    /// <remarks>此方法只負責更新聚合根狀態。請勿讀寫外部資源、再次呼叫 Apply 或自行記錄待提交事件。
     /// 衍生實作的例外會使外層 Apply／LoadFromHistory 將實例標為失效。</remarks>
     protected abstract void When(IDomainEvent @event);
 }

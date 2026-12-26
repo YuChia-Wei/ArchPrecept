@@ -1,12 +1,12 @@
 namespace ArchPrecept.Contracts.Application.Messaging;
 
 /// <summary>
-/// 定義在重試傳遞時必須維持穩定的傳輸中立中繼資料。
+/// 保存整合事件的訊息識別碼與選用的分割鍵。重試同一筆訊息時，請沿用這兩個值。
 /// </summary>
 /// <param name="MessageId">同一邏輯訊息跨重試維持不變的識別碼；不在此處產生或驗證。</param>
-/// <param name="PartitionKey">選用的分割鍵；null 表示未指定，由 adapter 決定路由。</param>
-/// <remarks>不可變 record 的 value equality、複製及解構遵循兩個屬性值。
-/// 本型別只攜帶中繼資料，不實作去重、排序、分割或交付保證。</remarks>
+/// <param name="PartitionKey">選用的分割鍵；null 表示未指定，由轉接器決定傳送位置。</param>
+/// <remarks>比較兩筆傳遞參數是否相等時，會同時比較訊息識別碼與分割鍵。複製及解構時也會保留這兩個值。
+/// 這個型別只保存傳遞參數。如何排除重複訊息、排序、分割及確認交付，由傳輸實作負責。</remarks>
 public sealed record IntegrationMessageDelivery(Guid MessageId, string? PartitionKey = null)
 {
     /// <summary>取得或於初始化時指定跨重試維持穩定的訊息識別碼。</summary>

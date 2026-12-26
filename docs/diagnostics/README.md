@@ -9,7 +9,7 @@ canonical_path: docs/diagnostics/README.md
 
 # 分析器 Diagnostic 說明書
 
-本目錄是 `ArchPrecept.Analyzers.Core` 目前所有 Roslyn Diagnostic 的可閱讀正式說明來源。每份手冊說明實際觸發條件、違規與合規範例、修正方式、已知限制、設定／suppression 選項，以及對應的實作與測試。
+建置時看到 `APDDD` 開頭的診斷訊息，可以用完整編號在這裡查詢。每一頁都會說明 `ArchPrecept.Analyzers.Core` 在什麼情況下回報問題，並列出修改前後的程式碼、已知限制、設定與抑制方式，以及對應的實作和測試。
 
 產品規則的 Rule ID、Diagnostic ID、Profile 與診斷描述項由同一份 [Catalog](../../rules/catalog.xml) 提供。設定錯誤與評估範圍另由 `APDDD0001` 和 `APDDD0002` 回報。共同設定與角色證據見 [Analyzer 採用政策](../product/analyzer-policy.md)。
 

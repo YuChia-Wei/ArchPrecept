@@ -11,17 +11,21 @@ canonical_path: docs/diagnostics/APDDD1018.md
 
 ## 目的與預設嚴重性
 
-檢查 VO 的執行個體狀態是否可變。官方 VO 契約預設啟用，嚴重性為 Warning。
+把 `Price.Amount` 的 setter 改成 `private`，外部程式就不能直接改價格了。為什麼還會看到 `APDDD1018`？
+
+因為 `Price` 自己的方法仍然可以改寫金額。這條規則檢查值物件建立後，執行個體的狀態是否還能改變。採用 ArchPrecept 的值物件契約時預設啟用，嚴重性為 Warning。
 
 ## 設計理由與取捨
 
-[Evans 的值語意與不變性](../product/methodology-references.md#s1)支持避免值共用後被修改。產品選擇比外部唯讀更嚴的 instance 狀態政策，連 private／protected setter 也限制，避免內部變更或集合別名使同一值悄悄改變。
+假設兩筆訂單共用同一個 `Price` 實例。調整其中一筆訂單的價格時，如果直接修改這個實例，另一筆訂單讀到的金額也會跟著變。依照 [Evans 對值語意與不變性的說明](../product/methodology-references.md#s1)，ArchPrecept 也會檢查 `private set` 與 `protected set`。
 
-代價是以建立新值表達變化，並安排符合需求的持久化／序列化方式；允許 init 仍須檢查成員型別。自有 VO 可用 `ddd` 或個別 Rule 啟用。read-only、record 或唯讀集合介面不證明深層不可變，未知路徑保持未評估，完整理由見 [領域值政策](../product/rule-design-rationale.md#domain)。
+改用新的 `Price` 取代原本的價格，就能只更新其中一筆訂單。採用這種寫法時，也要考慮如何從資料庫或序列化資料重建值物件。更多取捨見[領域值政策](../product/rule-design-rationale.md#domain)。
 
 ## 適用範圍與觸發條件
 
-VO 必須由真正 IValueObject／ValueObject 或明確自有 mapping 辨識；單純同名不算。一般 setter（包含 private／protected）、非 readonly field、陣列或已知可變集合命中。init 本身允許，但仍檢查型別。繼承成員會納入；同一被辨識來源基底已處理的成員不在衍生型別重複診斷。
+分析器會辨識實作 `ArchPrecept.Contracts.Domain.IValueObject` 或繼承 `ArchPrecept.Contracts.Domain.ValueObject` 的型別。若使用自己的介面或基底類別，請在設定檔中明確對應值物件角色，再透過 `ddd` 規則組或個別規則啟用檢查。只取相同的名稱並不會生效。
+
+一般 setter、未宣告為 `readonly` 的欄位、陣列與已知可變集合都會觸發診斷。可以使用 `init`，但分析器仍會檢查屬性的型別。繼承的成員也在檢查範圍內，已在辨識出的原始基底類別回報的成員不會在衍生類別重複回報。
 
 共同設定、權威與角色優先序見 [Analyzer 採用政策](../product/analyzer-policy.md)。
 
@@ -44,11 +48,13 @@ public readonly record struct Price(decimal Amount) : IValueObject;
 
 ## 修正指引
 
-移除一般 setter，以 constructor 或 init 初始化純量。欄位使用 `readonly`，集合使用符合需求的不可變結構，並檢查元素型別。只有 getter 的 `List<T>` 仍允許呼叫端修改集合內容。
+上例改由建構子提供金額，移除了 `private set`。也可以用 `init` 初始化金額，或把欄位宣告為 `readonly`。若成員是集合，還要檢查集合與元素的型別。即使 `List<T>` 屬性只有 getter，呼叫端仍然可以用 `Add` 加入項目。
 
 ## 已知限制與例外
 
-不是 deep immutability 證明；object／dynamic、未知 metadata reference type、無約束泛型、循環或深度 16 上限以 APDDD0002 回報未評估。已知不可變集合仍檢查元素；read-only collection interface 不證明其 backing state 不可變。靜態成員、方法副作用、反射及 runtime alias 行為不在此 instance 宣告範圍。generated code 排除。
+即使使用 `record` 或唯讀集合介面，底層的資料仍可能改變。分析器會繼續檢查已知不可變集合的元素，但無法保證整個物件及其成員都不可變。
+
+遇到 `object`、`dynamic`、無法判定的外部組件參考型別、未加條件約束的泛型、循環參考，或檢查深度達到 16 層上限時，會以 `APDDD0002` 回報未評估。檢查範圍限於執行個體的成員宣告，排除產生的程式碼、靜態成員、方法的副作用、反射，以及執行時透過其他參考修改同一個物件的行為。
 
 ## 設定與 Suppression
 

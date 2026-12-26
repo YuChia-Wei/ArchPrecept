@@ -1,16 +1,16 @@
 namespace ArchPrecept.Contracts.Domain;
 
 /// <summary>
-/// 表示領域實體的介面
-/// 領域實體是具有唯一識別碼的物件
+/// 提供領域實體的識別碼，讓呼叫端能辨認同一個實體。
+/// 即使其他屬性改變，同一個實體仍應沿用原本的識別碼。
 /// </summary>
-/// <typeparam name="TId">實體識別碼的類型</typeparam>
-/// <remarks>只需識別實體的呼叫端可使用此介面。</remarks>
+/// <typeparam name="TId">實體識別碼的型別。</typeparam>
+/// <remarks>此介面只要求能讀取識別碼，如何產生識別碼由實作者決定。</remarks>
 public interface IDomainEntity<out TId> where TId : notnull
 {
     /// <summary>
-    /// 取得實體的識別碼
+    /// 取得實體的識別碼。
     /// </summary>
-    /// <value>實體已建立的非 null identity；未完成重建的實作可拒絕讀取。</value>
+    /// <value>已指派且不為 null 的識別碼。實作可以拒絕在重建完成前讀取。</value>
     TId Id { get; }
 }

@@ -1,8 +1,8 @@
 # 安裝與使用 ArchPrecept
 
-官方契約預設檢查、角色映射和報告格式的升級影響見 [0.3.0 版本說明](releases/0.3.0.md)。
+第一次試用時，只要安裝分析器就能跑完[查詢介面的練習](#首次安裝與診斷驗證)。範例會刻意讓第一次建置失敗，讓你確認編譯器真的有載入分析器，也有檢查到指定的程式碼。
 
-本指南使用七個套件共用的精確版號 **0.3.0**。NuGet.org 支援匿名還原，GitHub Packages 需要具套件讀取權的憑證。本機試裝請使用同一次封裝的套件。[0.3.0 套件來源與升級](releases/0.3.0.md) · [Preview.2 發布與驗收紀錄](releases/0.1.0-preview.2.md#取得套件)
+七個套件都使用 **0.3.0**。從 NuGet.org 還原套件可以直接使用下方設定。選用 GitHub Packages 時，需要有讀取套件權限的憑證。本機試裝請使用同一次封裝的套件。從舊版升級前，請先確認[官方契約的預設檢查、角色設定與報告格式變更](releases/0.3.0.md)。[0.1.0-preview.2 發布與驗收紀錄](releases/0.1.0-preview.2.md#取得套件)
 
 ## 選擇還原來源
 
@@ -85,11 +85,11 @@ dotnet build QuickStart.csproj --no-restore
 |---|---|
 | ArchPrecept.Templates | 安裝至 .NET SDK 的 [starter、儲存庫設定與 item 範本](templates.md)以及[組件邊界測試](architecture-testing.md) |
 | ArchPrecept.Analyzers.Core | 編譯期檢查；無 Contracts runtime 相依 |
-| ArchPrecept.Contracts.Domain | 選配的 Entity／Aggregate／VO／Domain Event 契約 |
-| ArchPrecept.Contracts.Application | Repository、Result、程序內領域事件 port；依賴 Domain |
-| ArchPrecept.Contracts.Domain.EventSourcing | 選配 ES 聚合生命週期；依賴 Domain，不包含 Event Store |
-| ArchPrecept.Contracts.Messaging | 獨立訊息契約 |
-| ArchPrecept.Contracts.Application.Messaging | Publisher port；依賴 Messaging，不包含 transport adapter |
+| ArchPrecept.Contracts.Domain | 定義領域實體、聚合根、值物件與領域事件的契約。 |
+| ArchPrecept.Contracts.Application | 定義儲存庫、操作結果、分頁結果及同一程序內的領域事件分派介面。依賴 ArchPrecept.Contracts.Domain。 |
+| ArchPrecept.Contracts.Domain.EventSourcing | 讓聚合根重播歷史事件、記錄待提交事件並確認提交。依賴 ArchPrecept.Contracts.Domain，事件儲存由應用程式自行整合。 |
+| ArchPrecept.Contracts.Messaging | 定義跨系統交換的整合事件與請求訊息，可單獨使用。 |
+| ArchPrecept.Contracts.Application.Messaging | 提供整合事件發布介面、訊息識別碼與選用的分割鍵。依賴 ArchPrecept.Contracts.Messaging，實際傳輸由轉接器負責。 |
 
 自有模型可以單獨使用 Analyzer。需要參考契約時再加入對應套件；單獨採用 Contracts 的最小用法與相依見[各套件使用範例](package-usage.md)。
 

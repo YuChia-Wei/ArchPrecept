@@ -1,17 +1,17 @@
 namespace ArchPrecept.Contracts.Domain;
 
 /// <summary>
-/// 表示聚合根的介面
-/// 聚合根是領域模型中的一個概念，它代表一個由多個相關實體組成的集合，並負責確保這些實體的一致性
+/// 將領域實體標記為聚合根，讓儲存庫能讀取它的識別碼和版本。
+/// 聚合根負責維護聚合內的業務規則。
 /// </summary>
-/// <typeparam name="TId">聚合根識別碼的類型</typeparam>
-/// <remarks>標記 Aggregate 邊界，不提供交易、持久化或跨實例一致性實作。</remarks>
+/// <typeparam name="TId">聚合根識別碼的型別。</typeparam>
+/// <remarks>儲存庫實作負責保存資料、比對版本及處理交易。介面本身無法阻止其他實例同時寫入。</remarks>
 public interface IAggregateRoot<out TId>
     : IDomainEntity<TId> where TId : notnull
 {
     /// <summary>
-    /// 聚合根的版本，用於處理高併發控制
+    /// 取得聚合根目前的版本，供儲存時比對是否有其他寫入。
     /// </summary>
-    /// <value>實作所維護的版本；其遞增及儲存比較策略由實作與 adapter 決定。</value>
+    /// <value>版本如何遞增、如何與儲存端比對，由聚合根與儲存庫的實作約定。</value>
     int Version { get; }
 }
