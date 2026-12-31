@@ -45,6 +45,7 @@ try {
         ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup.Version
     }
     $taggedSource = '(?<=\]\()' + [regex]::Escape("$sourceBase/v$manualVersion/") + '(?=(?:src|tests|eng|samples/Products)/)'
+    $rustGuides = [regex]::Escape("$sourceBase/main/docs/rust/")
     $stableLink = if ($StableVersion) {
         $label = if ($Candidate) { '穩定版入口預覽' } else { '穩定版手冊' }
         "[$label $StableVersion]($sitePath/stable/)"
@@ -64,6 +65,13 @@ try {
             $area = $match.Groups['area'].Value
             $language = if ($area -ne 'samples') { 'dotnet/' }
             return "$sourceBase/$SourceCommit/$area/$language"
+        })
+        # The NuGet packages omit the Rust guides. Keep those links usable on
+        # GitHub and in the packages, and resolve them locally on Pages.
+        $markdown = [regex]::Replace($markdown, '(?<=\]\()' + $rustGuides + '(?<guide>[\w-]+\.md)', {
+            param($match)
+            $guide = Join-Path $docs "rust/$($match.Groups['guide'].Value)"
+            return [IO.Path]::GetRelativePath($file.DirectoryName, $guide).Replace('\', '/')
         })
         $markdown = [regex]::Replace($markdown, '(?<=\]\()(?<path>(?:\.\./)+[^\s#)]+)', {
             param($match)
@@ -132,6 +140,30 @@ $introduction
         Copy-Item -LiteralPath "$binary.dll", "$binary.xml" -Destination $assemblies
     }
     dotnet tool run docfx -- "$docset/docfx.json" --output $OutputDirectory
+
+    # Existing bookmarks point to the six guides at the site root. Keep
+    # their query strings and fragments when moving to the .NET section.
+    if (!$SiteVersion) {
+        foreach ($guide in 'getting-started', 'package-usage', 'templates', 'architecture-testing', 'scope-report', 'aicf-stryker') {
+            $destination = "dotnet/$guide.html"
+            if (!(Test-Path -LiteralPath "$OutputDirectory/$destination" -PathType Leaf)) {
+                throw "Missing guide: $destination"
+            }
+            @"
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>ArchPrecept .NET 使用指南</title>
+<link rel="canonical" href="$destination">
+<script>location.replace("$destination" + location.search + location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0;url=$destination"></noscript>
+</head>
+<body><a href="$destination">前往 .NET 使用指南</a></body>
+</html>
+"@ | Set-Content -LiteralPath "$OutputDirectory/$guide.html" -Encoding utf8NoBOM
+        }
+    }
 } finally {
     Pop-Location
 }

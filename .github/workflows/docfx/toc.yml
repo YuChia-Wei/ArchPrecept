@@ -4,8 +4,8 @@
   href: dotnet/getting-started.md
 - name: Rust 試用
   href: rust/getting-started.md
-- name: 診斷目錄
+- name: .NET 診斷目錄
   href: diagnostics/README.md
-- name: 參考契約 API
+- name: .NET 契約 API
   href: api/toc.yml
   homepage: api/ArchPrecept.Contracts.Domain.yml
