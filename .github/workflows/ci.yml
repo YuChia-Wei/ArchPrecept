@@ -27,13 +27,13 @@ jobs:
         shell: pwsh
         run: |
           ./.github/workflows/tests/PreviewReleaseState.Tests.ps1
-          ./.github/workflows/scripts/Build-Packages.ps1
+          ./eng/dotnet/Build-Packages.ps1
       - name: Verify packaged scope report
         shell: pwsh
         run: |
           $version = & ./.github/workflows/scripts/Get-PackageVersion.ps1
           $env:ARCHPRECEPT_TEST_PACKAGE = (Resolve-Path "artifacts/packages/ArchPrecept.Analyzers.Core.$version.nupkg").Path
-          $result = Invoke-Pester ./tests/Conformance -PassThru
+          $result = Invoke-Pester ./tests/dotnet/Conformance -PassThru
           if ($result.FailedCount -or !$result.PassedCount -or $result.Result -eq 'Failed') {
             throw 'Packaged scope report tests failed.'
           }
@@ -67,4 +67,4 @@ jobs:
           path: artifacts/packages
       - name: Install and run package consumers with the selected SDK
         shell: pwsh
-        run: ./.github/workflows/scripts/Test-PackageConsumer.ps1 -SdkMajor ${{ matrix.sdk }} -ExpectedSourceCommit (git rev-parse HEAD)
+        run: ./eng/dotnet/Test-PackageConsumer.ps1 -SdkMajor ${{ matrix.sdk }} -ExpectedSourceCommit (git rev-parse HEAD)

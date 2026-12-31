@@ -35,10 +35,10 @@ GitHub Packages 與 NuGet.org 使用獨立的 workflow。新版本的發布使�
 
 ## 首個正式版條件
 
-`0.1.0` 共同交付 Analyzer、Domain、Application、Domain.EventSourcing、Messaging、Application.Messaging 與 Templates。交付範圍包括已文件化的 Analyzer 規則、自有角色映射、Domain 與 Event Sourcing 能力契約、starter、Domain／Application items、薄入口及採用者自訂的直接組件邊界測試。獨立 Architecture Testing 類別庫、傳遞依賴圖、Conformance CLI 與 IDE 外掛留待後續版本。[範本指南](../../docs/templates.md) · [組件邊界測試](../../docs/architecture-testing.md)
+`0.1.0` 共同交付 Analyzer、Domain、Application、Domain.EventSourcing、Messaging、Application.Messaging 與 Templates。交付範圍包括已文件化的 Analyzer 規則、自有角色映射、Domain 與 Event Sourcing 能力契約、starter、Domain／Application items、薄入口及採用者自訂的直接組件邊界測試。獨立 Architecture Testing 類別庫、傳遞依賴圖、Conformance CLI 與 IDE 外掛留待後續版本。[範本指南](../../docs/dotnet/templates.md) · [組件邊界測試](../../docs/dotnet/architecture-testing.md)
 
 1. 每條公開產品規則須交代外部方法論或原作者來源、來源支持範圍、產品選擇、理由與代價，並說明與相關方法論的對齊或加強。設定與範圍 Diagnostic 須說明其證據契約。缺少權威來源時須明列缺口。[規則設計依據](../../docs/product/rule-design-rationale.md) · [方法論來源](../../docs/product/methodology-references.md)
-2. 每個套件須具備完整使用說明，涵蓋安裝與認證前提、支援平台、採用模式、最小範例、設定、角色與相依邊界、失敗修正與已知限制。Analyzer-only 與 custom-contract 採用模式須能獨立使用。[安裝指南](../../docs/getting-started.md) · [套件使用指南](../../docs/package-usage.md)
+2. 每個套件須具備完整使用說明，涵蓋安裝與認證前提、支援平台、採用模式、最小範例、設定、角色與相依邊界、失敗修正與已知限制。Analyzer-only 與 custom-contract 採用模式須能獨立使用。[安裝指南](../../docs/dotnet/getting-started.md) · [套件使用指南](../../docs/dotnet/package-usage.md)
 3. 公開 API 的 XML 文件須供人與 AI 讀取，說明責任、不變條件、所有權或可變性、生命週期與限制。XML 須提供有意義的 `summary`，並按簽章及行為補充 `typeparam`、`param`、`returns` 或 `value`、`exception` 與必要的 `remarks`。須核對原始註解、生成的 XML、隨 `.nupkg` 交付的內容及從 feed 還原後的型別與成員文件。
 4. 完成建置、測試、套件、發布前文件與規則檢查、來源及授權檢查。原始碼、文件及封裝須保留適用授權與歸屬，第三方內容須符合其再散布條款。[LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [第三方授權聲明](../../THIRD-PARTY-NOTICES.md)
 5. 在 NuGet.org 確認七個套件 ID 的組織所有權並完成 SDK 8 與 10 的匿名還原及套件驗收。官網的穩定版導覽須可開啟該版的固定文件與 NuGet.org 安裝說明。

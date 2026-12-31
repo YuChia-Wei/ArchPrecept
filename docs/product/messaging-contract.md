@@ -77,7 +77,7 @@ Central Package Management、NuGet source mapping、lock file 與容器還原設
 
 ### 執行訊息與發布範例
 
-從同版 `.nupkg` 解壓縮後，可在 `samples/Messaging/` 取得下列原始碼。每一列使用獨立的 Console 專案，請在與來源檔分開的空目錄操作，放入 [NuGet.Config](../getting-started.md#選擇還原來源)。下例用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
+從同版 `.nupkg` 解壓縮後，可在 `samples/Messaging/` 取得下列原始碼。每一列使用獨立的 Console 專案，請在與來源檔分開的空目錄操作，放入 [NuGet.Config](../dotnet/getting-started.md#選擇還原來源)。下例用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
 
 ```sh
 dotnet new console --framework net8.0 --no-restore

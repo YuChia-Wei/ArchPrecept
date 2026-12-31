@@ -152,7 +152,7 @@ $manifestPath = (Get-Item -LiteralPath $Manifest).FullName
 $targets = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
 if ($targets -isnot [array] -or !$targets.Count) { throw 'Expected a non-empty JSON array of compilation targets.' }
 $catalog = Join-Path $PSScriptRoot '../rules/catalog.xml'
-if (!(Test-Path -LiteralPath $catalog)) { $catalog = Join-Path $PSScriptRoot '../../rules/catalog.xml' }
+if (!(Test-Path -LiteralPath $catalog)) { $catalog = Join-Path $PSScriptRoot '../../../rules/catalog.xml' }
 $rules = [xml](Get-Content -LiteralPath $catalog -Raw)
 $ruleIds = [Collections.Generic.HashSet[string]]::new([string[]]$rules.RuleCatalog.Rule.diagnostic)
 $paths = [Collections.Generic.HashSet[string]]::new($(if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }))

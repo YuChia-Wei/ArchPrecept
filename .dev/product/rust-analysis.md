@@ -1,6 +1,6 @@
 # Rust 靜態分析的第一階段驗證與套件規劃
 
-2026-12-31 完成技術驗證。以下為開發提案，尚未發布 Rust 產品或變更 .NET 診斷契約。
+2026-12-31 完成技術驗證。本次結果對應下列提交。後續採用語言分層與共用規則目錄。Rust 產品尚未發布。
 
 **建議先交付兩個入口共用的一套規則。** 以 Clippy 辨識編譯器解析出的指定 API、欄位與型別，以 archrules 檢查模組關係和宣告。ArchPrecept 負責把使用位置對回架構角色，說明規則何時適用，以及哪些程式碼確實受檢。先讓試用者確認結果，不宜將所有候選直接設為建置錯誤。
 
@@ -111,14 +111,14 @@ let result = rule("Domain should not use Application")
 
 ## 產品套件與執行入口提案
 
-沿用 [ArchPrecept 的獨立採用原則](../../docs/product/README.md#已確認的產品決策)。建議在同一個 repository 以 `rust/` 下的 Cargo workspace 維護 Rust 實作，共用規則理由與編號，分開驗證各語言的適用範圍。.NET 七包沿用[現行版本政策](../../docs/releases/version-policy.md)與 `v*` 標籤，Rust 另用 `rust-v*`，不因 Rust 試作替 .NET 升版。預計 NuGet 仍供 .NET 使用，Rust 則在確定數量與命名後才透過 crates.io 發行。以下皆為候選名稱，尚未保留或發布。
+沿用 [ArchPrecept 的獨立採用原則](../../docs/product/README.md#已確認的產品決策)。建議在同一個 repository 以 `src/rust/` 下的 Cargo workspace 維護 Rust 實作，共用規則理由與編號，分開驗證各語言的適用範圍。.NET 七包沿用[現行版本政策](../../docs/releases/version-policy.md)與 `v*` 標籤，Rust 另用 `rust-v*`，不因 Rust 試作替 .NET 升版。預計 NuGet 仍供 .NET 使用，Rust 則在確定數量與命名後才透過 crates.io 發行。以下皆為候選名稱，尚未保留或發布。
 
 | 時機 | crate 名稱 | 使用者取得的能力 |
 |---|---|---|
 | 首批函式庫 | `archprecept-analyzers-core` | 以 dev-dependency 引入，用一般 `cargo test` 執行架構測試。封裝角色、規則與結構化結果，避免公開 API 綁死 archrules 型別。 |
 | 首批命令列 | `cargo-archprecept` | 依賴同一個核心，負責選取 workspace、呼叫工具、呈現位置與退出狀態。無須修改採用端的 `Cargo.toml` 即可掃描。 |
 | 首個契約候選 | `archprecept-contracts-domain` | 有具體跨專案需求時，再決定哪些 Entity、Aggregate 與值物件的共通條件適合用 trait 表達。不要預設所有 Aggregate 皆有版本欄位。 |
-| 依個別需求評估 | `archprecept-contracts-application`、`archprecept-contracts-event-sourcing` | 分開應用 port 與事件重播、待提交事件、版本責任。由採用端擁有持久化與交易。 |
+| 依個別需求評估 | `archprecept-contracts-application`、`archprecept-contracts-domain-event-sourcing` | 分開應用 port 與事件重播、待提交事件、版本責任。由採用端擁有持久化與交易。 |
 | 依個別需求評估 | `archprecept-contracts-messaging`、`archprecept-contracts-application-messaging` | 訊息資料和應用層發布 port 分開，契約不保證 broker 交付。 |
 
 **首批建議 2 包，另有 5 個獨立評估的契約候選。** 若只有命令列使用者，分析核心可先留為內部模組，首發縮為 1 包。等確有獨立架構測試的採用者，再承諾公開函式庫相容性。暫不建立同名門面包 `archprecept`，範本也先用文件範例，未排定 `archprecept-templates`。保留 `contracts` 能直接看出參考契約的責任。分析器可辨識官方或自有契約，兩者都不成為彼此的必要相依。

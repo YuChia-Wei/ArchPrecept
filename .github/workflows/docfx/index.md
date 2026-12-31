@@ -12,14 +12,14 @@ _disableNextArticle: true
 
 在 C# 編譯時檢查架構規則。可以沿用專案裡的介面，也可以選用 ArchPrecept 提供的參考契約。
 
-[開始使用](getting-started.md) {{stable}}
+[開始使用](dotnet/getting-started.md) {{stable}}
 
 {{notice}}
 
 ## 開始使用
 
-- [<i class="bi bi-box-seam" aria-hidden="true"></i> **安裝分析器，確認規則有生效** 試著在查詢介面加上刪除方法，看看編譯器會在哪一行指出問題。](getting-started.md)
-- [<i class="bi bi-code-slash" aria-hidden="true"></i> **用範本建立第一個值物件** 從 dotnet new 建立的範例專案開始，加入代表價格的 Price 型別。](templates.md)
+- [<i class="bi bi-box-seam" aria-hidden="true"></i> **安裝分析器，確認規則有生效** 試著在查詢介面加上刪除方法，看看編譯器會在哪一行指出問題。](dotnet/getting-started.md)
+- [<i class="bi bi-code-slash" aria-hidden="true"></i> **用範本建立第一個值物件** 從 dotnet new 建立的範例專案開始，加入代表價格的 Price 型別。](dotnet/templates.md)
 - [<i class="bi bi-diagram-3" aria-hidden="true"></i> **沿用專案裡的領域模型** 在設定檔指定哪些介面代表實體、值物件或查詢服務。](product/analyzer-policy.md)
 
 <div id="查詢建置診斷"></div>

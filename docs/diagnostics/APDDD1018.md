@@ -68,7 +68,7 @@ public readonly record struct Price(decimal Amount) : IValueObject;
 
 ## 對應實作與測試
 
-- 實作：ValueObjectAnalyzer.cs、RoleClassifier.cs（src/Analyzers/ArchPrecept.Analyzers.Core）。
+- 實作：ValueObjectAnalyzer.cs、RoleClassifier.cs（src/dotnet/Analyzers/ArchPrecept.Analyzers.Core）。
 - 語意測試：ValueObjectAnalyzerTests、RoleClassifierTests。
 - 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/eng/Test-PackageConsumer.ps1)。
 - Descriptor／文件連結由 DiagnosticDocumentationCoverageTests 核對；產品規則另由 [唯一 Catalog](../../rules/catalog.xml) 連接來源、實作與測試。

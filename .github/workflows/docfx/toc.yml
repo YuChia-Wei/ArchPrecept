@@ -1,7 +1,7 @@
 - name: 使用手冊
   href: manual.md
 - name: 安裝指南
-  href: getting-started.md
+  href: dotnet/getting-started.md
 - name: 診斷目錄
   href: diagnostics/README.md
 - name: 參考契約 API

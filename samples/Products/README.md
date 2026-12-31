@@ -6,7 +6,7 @@ API 透過 NuGet 精確引用 Contracts.Application 與 Analyzers.Core，並取�
 
 ## 還原與執行
 
-將整個 `samples/Products` 複製到 checkout 外的練習目錄。進入複本的根目錄，準備 .NET SDK 8 或 10，並依安裝指南建立 `NuGet.Config`。正式版發布前請使用同版的本機成品。發布後可從提供 `0.3.1` 的套件來源還原。NuGet.org 仍提供 xUnit 等外部相依。[選擇還原來源與認證](../../docs/getting-started.md#選擇還原來源) · [0.1.0-preview.2 範例與命令](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/samples/Products/README.md)
+將整個 `samples/Products` 複製到 checkout 外的練習目錄。進入複本的根目錄，準備 .NET SDK 8 或 10，並依安裝指南建立 `NuGet.Config`。正式版發布前請使用同版的本機成品。發布後可從提供 `0.3.1` 的套件來源還原。NuGet.org 仍提供 xUnit 等外部相依。[選擇還原來源與認證](../../docs/dotnet/getting-started.md#選擇還原來源) · [0.1.0-preview.2 範例與命令](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/samples/Products/README.md)
 
 ```powershell
 $version = '0.3.1'

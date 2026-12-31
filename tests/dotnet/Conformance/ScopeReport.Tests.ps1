@@ -102,7 +102,7 @@ public sealed class Empty : IModel { public void Reset() {} }
     }
     It 'keeps local evaluation gaps, configuration failures and findings distinct' {
         $root = (Get-Item TestDrive:\).FullName
-        $tool = Join-Path $PSScriptRoot '../../src/Conformance/Get-ArchPreceptReport.ps1'
+        $tool = Join-Path $PSScriptRoot '../../../src/dotnet/Conformance/Get-ArchPreceptReport.ps1'
         function Scope($kind, $status, $reason) {
             @{ruleId='APDDD0002'; properties=@{customProperties=@{
                 scopeKind=$kind; status=$status; assembly='Model'; type='Price'; ruleId='AP-VO-001'; reason=$reason

@@ -90,7 +90,7 @@ dotnet build Offers/Offers.csproj --no-restore -t:Rebuild -p:ErrorLog=violation.
 dotnet build Offers/Offers.csproj --no-restore -t:Rebuild -p:ErrorLog=repaired.sarif
 ```
 
-這組對照可確認本專案的 [APDDD1030](diagnostics/APDDD1030.md) 能攔下建構式時鐘相依。若還想確認 `IsExpired` 的方法參數受 [APDDD1031](diagnostics/APDDD1031.md) 檢查，可透過 `AdditionalFiles` 在專案 XML 明列 `<Expected type="Offers.Offer" role="entity" />`，並依[評估範圍報告](scope-report.md#用方法參數核對執行證據)保留 APDDD0002。未提供設定時沒有組件摘要，單看零違規無法確認每條規則都已執行。
+這組對照可確認本專案的 [APDDD1030](../diagnostics/APDDD1030.md) 能攔下建構式時鐘相依。若還想確認 `IsExpired` 的方法參數受 [APDDD1031](../diagnostics/APDDD1031.md) 檢查，可透過 `AdditionalFiles` 在專案 XML 明列 `<Expected type="Offers.Offer" role="entity" />`，並依[評估範圍報告](scope-report.md#用方法參數核對執行證據)保留 APDDD0002。未提供設定時沒有組件摘要，單看零違規無法確認每條規則都已執行。
 
 ## 3. 用 Stryker.NET 驗證測試判別力
 

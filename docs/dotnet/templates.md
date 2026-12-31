@@ -1,6 +1,6 @@
 # 建立 starter、集中掛載 Analyzer 與新增程式碼
 
-`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.3.1**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。依所選來源使用下列安裝命令。NuGet.org 支援匿名還原，GitHub Packages 需要套件讀取權，本機來源使用同一次封裝的 `.nupkg`。[0.3.1 套件來源](releases/0.3.1.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/templates.md)
+`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.3.1**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。依所選來源使用下列安裝命令。NuGet.org 支援匿名還原，GitHub Packages 需要套件讀取權，本機來源使用同一次封裝的 `.nupkg`。[0.3.1 套件來源](../releases/0.3.1.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/templates.md)
 
 ## 安裝範本
 
@@ -47,7 +47,7 @@ dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-con
 
 | 項目 | 預設與用途 |
 |---|---|
-| `--profiles` | `core`。傳入逗號分隔的 Profile，例如上例同時啟用外圍檢查。可選值及規則見 [Analyzer 設定](product/analyzer-policy.md)。 |
+| `--profiles` | `core`。傳入逗號分隔的 Profile，例如上例同時啟用外圍檢查。可選值及規則見 [Analyzer 設定](../product/analyzer-policy.md)。 |
 | `--naming-conventions` | `false`。允許 `true` 或 `false`，適用於辨識角色的名稱推測。 |
 | `Directory.Build.props` | 以同版 `ArchPreceptVersion` 與 `PrivateAssets="all"` 掛載 Analyzer，將 CS8032／CS9057／AD0001 視為錯誤，載入共用 XML 和存在的專案 XML。 |
 | `archprecept.repository.xml` | 寫入選定的 Profile 與命名慣例，套用到匯入共用 props 的專案。分層與專案特有角色放在各自的 `archprecept.project.xml`。 |
@@ -63,11 +63,11 @@ dotnet new ap-repo-config -o ./repo-config-example
 ```
 
 1. 將生成的屬性與項目合併到現有 `<Project>`。保留自訂 import 與 `WarningsAsErrors`，並調整專案排除規則。每個受檢專案只保留一個 Analyzer `PackageReference` 與各一份共用、專案 AdditionalFile。若 `.csproj` 已經加入同一份套件或設定，確認集中匯入生效後移除重複項目。
-2. 將選定的 Profile 與其他共享規則合併到現有 `archprecept.repository.xml`，保留單一 `<ArchPrecept>` 根元素。將 `layer`、只在特定組件能解析的角色 mapping 及其 `Expected` 放在該專案 XML 內。依設定鍵合併已有項目，避免同檔重複宣告。[設定合併與優先序](product/analyzer-policy.md#設定合併)
+2. 將選定的 Profile 與其他共享規則合併到現有 `archprecept.repository.xml`，保留單一 `<ArchPrecept>` 根元素。將 `layer`、只在特定組件能解析的角色 mapping 及其 `Expected` 放在該專案 XML 內。依設定鍵合併已有項目，避免同檔重複宣告。[設定合併與優先序](../product/analyzer-policy.md#設定合併)
 3. 若子目錄已有自己的 `Directory.Build.props`，MSBuild 從每個專案向上找到最近的檔案後就停止。讓需要共同掛載的子層 props 顯式匯入上一層，保留各自的本機屬性。例如 `src/Directory.Build.props` 可加入 `<Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />` 匯入根目錄設定。依實際層級調整路徑，讓任何受檢專案只匯入一次共享設定。[MSBuild 階層式 props 說明](https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory#use-case-multi-level-merging)
 4. 使用 NuGet Central Package Management 時，將 `[0.3.1]` 放進有效的 `Directory.Packages.props`，並從生成的 `PackageReference` 移除 `Version`，保留 `PrivateAssets="all"`。若各子樹有自己的 `Directory.Packages.props`，核對它匯入的上層及有效版本。[CPM XML 範例](package-usage.md#多專案共用安裝) · [NuGet 中央版本管理](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)
 
-合併後可用 `dotnet msbuild path/to/Project.csproj '-getItem:PackageReference,AdditionalFiles'` 查看實際項目，再執行 restore 與 build。檢查每個受檢專案的有效設定與 APDDD0002。[MSBuild 項目查詢](https://learn.microsoft.com/en-us/visualstudio/msbuild/evaluate-items-and-properties) · [組件紀錄判讀](diagnostics/APDDD0002.md)
+合併後可用 `dotnet msbuild path/to/Project.csproj '-getItem:PackageReference,AdditionalFiles'` 查看實際項目，再執行 restore 與 build。檢查每個受檢專案的有效設定與 APDDD0002。[MSBuild 項目查詢](https://learn.microsoft.com/en-us/visualstudio/msbuild/evaluate-items-and-properties) · [組件紀錄判讀](../diagnostics/APDDD0002.md)
 
 
 ## 參考契約
@@ -99,7 +99,7 @@ dotnet run --no-build -- Paper
 
 ## 確認 APDDD1018 確實執行
 
-在任一模式下，將 `Domain/Price.cs` 的 `public decimal Value { get; }` 改成 `public decimal Value { get; set; }`，執行 `dotnet build`。starter 選用 ddd 並把 APDDD1018 提升為 error，因此這次建置應指向 Price 的可變成員並失敗。移除 `set;` 後再次建置，APDDD1018 應消失。未調整 severity 的既有專案可能只收到 warning。詳見 [APDDD1018 的適用範圍](diagnostics/APDDD1018.md)。
+在任一模式下，將 `Domain/Price.cs` 的 `public decimal Value { get; }` 改成 `public decimal Value { get; set; }`，執行 `dotnet build`。starter 選用 ddd 並把 APDDD1018 提升為 error，因此這次建置應指向 Price 的可變成員並失敗。移除 `set;` 後再次建置，APDDD1018 應消失。未調整 severity 的既有專案可能只收到 warning。詳見 [APDDD1018 的適用範圍](../diagnostics/APDDD1018.md)。
 
 若同名檔案將被覆寫，先檢查衝突並調整名稱或位置。更新 SDK 已安裝的範本只影響後續生成。使用 `dotnet new uninstall ArchPrecept.Templates` 可移除範本並保留專案原始碼。
 
@@ -122,7 +122,7 @@ dotnet run --no-build -- Paper
 
 自有契約使用者在上述命令指定既有基底。Aggregate 的 `--base` 接受開放泛型類別名稱，其建構子需接受該 ID。事件的 `--contract` 接受具備相同 EventId／OccurredOn getters 的介面。兩種 port 的 `--base` 分別接受有 FindByIdAsync／SaveAsync 的雙泛型契約及 query marker。使用完整型別名稱，例如 `--base Shop.Domain.IdentityRoot`，不在參數內加泛型引數。這些 item 不會新增套件或修改 mapping。
 
-在列入 AdditionalFiles 的 `archprecept.project.xml` 內補入實際角色。例如 starter 已選用 core、framework、ddd 並關閉命名推測，可將下列節點加入現有 ArchPrecept 根元素。若把 HTTP 放在獨立專案，請按該專案實際的 assembly 名稱設定。自有 Aggregate 基底及寫入／查詢契約也要以實際 metadata name（例如 ``Shop.Domain.IdentityRoot`1``）與 assembly 映射為 `aggregate`、`aggregate-repository`、`query-repository`。於開發情境新增 Expected 可查看哪些型別確實已被辨識。見[角色設定及診斷](product/analyzer-policy.md)。
+在列入 AdditionalFiles 的 `archprecept.project.xml` 內補入實際角色。例如 starter 已選用 core、framework、ddd 並關閉命名推測，可將下列節點加入現有 ArchPrecept 根元素。若把 HTTP 放在獨立專案，請按該專案實際的 assembly 名稱設定。自有 Aggregate 基底及寫入／查詢契約也要以實際 metadata name（例如 ``Shop.Domain.IdentityRoot`1``）與 assembly 映射為 `aggregate`、`aggregate-repository`、`query-repository`。於開發情境新增 Expected 可查看哪些型別確實已被辨識。見[角色設定及診斷](../product/analyzer-policy.md)。
 
 ```xml
 <!-- starter 已將 Shop.Application.IUseCase 的雙泛型契約映射為 use-case。 -->
@@ -142,7 +142,7 @@ dotnet run --no-build -- Paper
 dotnet new ap-execute --input-type Shop.Application.PlaceOrderInput --output-type Shop.Application.PlaceOrderOutput -o snippets
 ```
 
-`snippets/ExecuteAsync.txt` 包含有必要 CancellationToken 的單一宣告。使用完整 C# 型別名稱時無須額外 using。先確認介面缺少此操作，再將內容貼到該介面的大括號內、補齊實作、啟用 framework Profile、映射介面為 use-case 並建置。缺少必要參數會由 SDK 拒絕，既有 C# 檔案由使用者掌控。用 optional CancellationToken 會觸發 [APDDD1015](diagnostics/APDDD1015.md)；還原必要參數後重新建置。
+`snippets/ExecuteAsync.txt` 包含有必要 CancellationToken 的單一宣告。使用完整 C# 型別名稱時無須額外 using。先確認介面缺少此操作，再將內容貼到該介面的大括號內、補齊實作、啟用 framework Profile、映射介面為 use-case 並建置。缺少必要參數會由 SDK 拒絕，既有 C# 檔案由使用者掌控。用 optional CancellationToken 會觸發 [APDDD1015](../diagnostics/APDDD1015.md)；還原必要參數後重新建置。
 
 同樣是需要一個 ExecuteAsync，依放置位置選擇入口：
 

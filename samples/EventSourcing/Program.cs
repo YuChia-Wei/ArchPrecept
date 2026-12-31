@@ -1,7 +1,7 @@
 using ArchPrecept.Contracts.Domain;
 using ArchPrecept.Contracts.Domain.EventSourcing;
 
-// Executed against packed NuGet assets by eng/Test-PackageConsumer.ps1 on SDK 8 and 10.
+// Executed against packed NuGet assets by eng/dotnet/Test-PackageConsumer.ps1 on SDK 8 and 10.
 var history = new IDomainEvent[] { new QuantityChanged(2) };
 var basket = Basket.Rehydrate("basket-1", history);
 if (basket.Quantity != 2 || basket.Version != 1 || basket.DomainEvents.Count != 0)

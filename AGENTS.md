@@ -63,7 +63,7 @@ ALWAYS prefer MCP graph tools over grep/glob/file-search for code discovery.
 - 驗證範圍依變更影響決定。文件修改核對內容、來源、連結與差異。Analyzer 行為修改驗證相關正反例、誤判與自有契約案例。套件邊界改變時驗證受影響的 consumer 情境。受檢內容與相關條件相同時可沿用既有結果。發布前另須完成適用的發布檢查。
 - 開發與封裝先用開發主機的 `dotnet --list-sdks` 盤點已安裝 SDK，優先選主機已有的最新正式版，以 `dotnet --version` 核對實際解析結果；[global.json](global.json) 應與此選擇一致。遇到舊 pin 或 PATH 未找到 dotnet，先查主機既有安裝並調整選擇。唯一允許使用已安裝舊版的情境是處理具體安全性或相容性議題，例如驗證明列支援的 consumer SDK。
 - 禁止主動下載或安裝指定版本的 .NET SDK，不得為滿足舊 pin 下載、安裝舊版；RAM 磁碟、暫存目錄、隔離安裝及工作區同樣適用。只有主機尚未安裝所需新版時，才可詢問使用者是否要更新至新版，須取得明確同意後才能執行。
-- 完整建置／測試／封裝入口為 [eng/Build-Packages.ps1](eng/Build-Packages.ps1)；consumer 驗證入口為 [eng/Test-PackageConsumer.ps1](eng/Test-PackageConsumer.ps1)。依實際影響選擇驗證。
+- 完整建置／測試／封裝入口為 [eng/dotnet/Build-Packages.ps1](eng/dotnet/Build-Packages.ps1)；consumer 驗證入口為 [eng/dotnet/Test-PackageConsumer.ps1](eng/dotnet/Test-PackageConsumer.ps1)。依實際影響選擇驗證。
 - 文件與程式直接修改有效內容。完成可審閱且已檢查的功能／任務時，以聚焦的 Git commit 保存。提交前評估尚未分享的零碎提交是否適合整理。已分享歷史不得僅為減少提交數量而重寫。
 - 提交、合併與發布沿 [現行 CI/CD 規則](.dev/releases/cicd-plan.md) 及當次授權。Framework 的 PR skill 不會替本專案新增必經 PR、required reviewer 或 branch protection。
 

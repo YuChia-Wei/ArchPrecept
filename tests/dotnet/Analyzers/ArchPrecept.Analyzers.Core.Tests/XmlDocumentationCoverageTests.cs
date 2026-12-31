@@ -11,7 +11,7 @@ public sealed class XmlDocumentationCoverageTests
     public void Interfaces_and_methods_in_product_source_have_chinese_summaries()
     {
         var repositoryRoot = FindRepositoryRoot();
-        var sourceRoot = Path.Combine(repositoryRoot, "src");
+        var sourceRoot = Path.Combine(repositoryRoot, "src", "dotnet");
         // These files are SDK template inputs and are never compiled into an ArchPrecept assembly.
         var templateContent = Path.Combine(sourceRoot, "Templates", "ArchPrecept.Templates", "content") + Path.DirectorySeparatorChar;
         var missingDocumentation = new List<string>();

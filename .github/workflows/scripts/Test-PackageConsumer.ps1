@@ -392,7 +392,7 @@ namespace Fake
 </ArchPrecept>
 '@
     $policyConfiguration | Set-Content 'policy/archprecept.project.xml'
-    Get-Content -LiteralPath "$root/tests/Consumers/PolicyMatrix.cs.txt", "$root/tests/Consumers/AdapterPolicyMatrix.cs.txt", "$root/tests/Consumers/DeliveryPolicyMatrix.cs.txt" |
+    Get-Content -LiteralPath "$root/tests/dotnet/Consumers/PolicyMatrix.cs.txt", "$root/tests/dotnet/Consumers/AdapterPolicyMatrix.cs.txt", "$root/tests/dotnet/Consumers/DeliveryPolicyMatrix.cs.txt" |
         Set-Content 'policy/Cases.cs'
     dotnet restore 'policy/Consumer.csproj'
     $policyAssets = Get-Content 'policy/obj/project.assets.json' -Raw | ConvertFrom-Json

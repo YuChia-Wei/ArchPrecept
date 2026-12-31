@@ -2,7 +2,7 @@
 
 第一次試用時，只要安裝分析器就能跑完[查詢介面的練習](#首次安裝與診斷驗證)。範例會刻意讓第一次建置失敗，讓你確認編譯器真的有載入分析器，也有檢查到指定的程式碼。
 
-本指南使用 **0.3.1**。七個套件共用版號，可以依需要個別安裝。請先從[版本說明](releases/0.3.1.md#取得套件)確認來源是否已提供這個版本。NuGet.org 支援匿名還原，GitHub Packages 需要套件讀取權限。本機試裝請使用同一次封裝的套件。若從 0.2.0 或更早的版本升級，請先確認 [0.3.0 的官方契約預設檢查、角色設定與報告格式變更](releases/0.3.0.md)。[0.1.0-preview.2 發布與驗收紀錄](releases/0.1.0-preview.2.md#取得套件)
+本指南使用 **0.3.1**。七個套件共用版號，可以依需要個別安裝。請先從[版本說明](../releases/0.3.1.md#取得套件)確認來源是否已提供這個版本。NuGet.org 支援匿名還原，GitHub Packages 需要套件讀取權限。本機試裝請使用同一次封裝的套件。若從 0.2.0 或更早的版本升級，請先確認 [0.3.0 的官方契約預設檢查、角色設定與報告格式變更](../releases/0.3.0.md)。[0.1.0-preview.2 發布與驗收紀錄](../releases/0.1.0-preview.2.md#取得套件)
 
 ## 選擇還原來源
 
@@ -75,7 +75,7 @@ dotnet restore QuickStart.csproj --configfile NuGet.Config --packages ./.package
 dotnet build QuickStart.csproj --no-restore
 ```
 
-還原成功後，第一次建置預期在 `Delete` 出現 **error APDDD1001**。預設的 `legacy` Profile 透過 `IQueryRepository` 辨識查詢角色。從查詢介面移除 `Delete`，保留 `FindName`，再次執行同一條 build 應成功。實際專案可將刪除命令交給負責寫入的 port。[APDDD1001 規則與修正](diagnostics/APDDD1001.md)
+還原成功後，第一次建置預期在 `Delete` 出現 **error APDDD1001**。預設的 `legacy` Profile 透過 `IQueryRepository` 辨識查詢角色。從查詢介面移除 `Delete`，保留 `FindName`，再次執行同一條 build 應成功。實際專案可將刪除命令交給負責寫入的 port。[APDDD1001 規則與修正](../diagnostics/APDDD1001.md)
 
 ## 1. 選擇套件
 
@@ -126,7 +126,7 @@ public sealed class Plain { public Plain(TimeProvider clock) { } }
 </ArchPrecept>
 ```
 
-若第一步沒有命中，請先確認還原版本、Analyzer 載入、契約身分與 suppression。正反例驗證這個專案能辨識指定違規，其他規則與專案須分別判斷。[官方契約對照表](product/analyzer-policy.md#目前預設與選用) · [評估範圍與執行證據](scope-report.md)
+若第一步沒有命中，請先確認還原版本、Analyzer 載入、契約身分與 suppression。正反例驗證這個專案能辨識指定違規，其他規則與專案須分別判斷。[官方契約對照表](../product/analyzer-policy.md#目前預設與選用) · [評估範圍與執行證據](scope-report.md)
 
 想再驗證業務邊界時，請從空白目錄開始[優惠到期練習](aicf-stryker.md)。你可以先用 AICF 設計時間邊界，再用 Stryker.NET 確認測試能否抓到到期當下算錯的問題。
 
@@ -163,7 +163,7 @@ public interface IOrderQueries : IReadPort
 </ItemGroup>
 ```
 
-再次建置會得到 **error APDDD1001**。移除 `Delete` 後，建置應成功。此例的型別與組件名稱對應前述檔案。移入其他專案時請替換實際名稱，泛型 metadata name 須含 arity，例如 ``Shop.IReadPort`1``。找不到明確 mapping 會回報 APDDD0001。Profile 可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd`、`adapters`、`delivery` 的聯集。[設定契約、Profile、角色、合併與例外](product/analyzer-policy.md)
+再次建置會得到 **error APDDD1001**。移除 `Delete` 後，建置應成功。此例的型別與組件名稱對應前述檔案。移入其他專案時請替換實際名稱，泛型 metadata name 須含 arity，例如 ``Shop.IReadPort`1``。找不到明確 mapping 會回報 APDDD0001。Profile 可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd`、`adapters`、`delivery` 的聯集。[設定契約、Profile、角色、合併與例外](../product/analyzer-policy.md)
 
 `framework` 是規則慣例 Profile。VO 採嚴格不可變政策，private setter 亦受檢查。APDDD1018 與 APDDD1019 對官方 VO 契約預設生效，嚴重性為 Warning。自有 VO 契約可配合 `ddd` 或個別 `enabled="true"` 啟用。
 
@@ -243,7 +243,7 @@ dotnet restore $solution --configfile NuGet.Config
 dotnet build $solution --no-restore -p:ErrorLog=scope.sarif
 ```
 
-第一次建置預期因 Infrastructure 將 storage context 暴露在 Outbox adapter 的公開成員，以及 Delivery worker 依賴 Domain Service 而失敗。讓 context 保持私有並移除 worker 的 Domain Service 相依，再重新建置。實際應用的 worker 可依其行為注入 Application UseCase。[APDDD1020](diagnostics/APDDD1020.md) · [APDDD1024](diagnostics/APDDD1024.md)
+第一次建置預期因 Infrastructure 將 storage context 暴露在 Outbox adapter 的公開成員，以及 Delivery worker 依賴 Domain Service 而失敗。讓 context 保持私有並移除 worker 的 Domain Service 相依，再重新建置。實際應用的 worker 可依其行為注入 Application UseCase。[APDDD1020](../diagnostics/APDDD1020.md) · [APDDD1024](../diagnostics/APDDD1024.md)
 
 ```powershell
 $adapter.Replace('public StorageContext Context', 'private StorageContext Context') | Set-Content Infrastructure/Store.cs
@@ -317,7 +317,7 @@ if ($buildExit -ne 0 -or $failures.Count -gt 0) { exit 1 }
 pwsh -NoProfile -File ./Test-AnalyzerScope.ps1 -Solution $solution
 ```
 
-修正違規後預期建置成功、四個組件均通過納管檢查。Domain 與 Application 可以回報 `no-recognized-roles`，Infrastructure 與 Delivery 的角色命中會回報 `configured`。每次完整重建都使用新的 SARIF 檔名，先前成功的輸出可以留在原地。組件狀態為 `not-evaluated` 時，檢查 APDDD0001。缺少摘要時，檢查套件參考、AdditionalFiles、全域 severity 及本次實際編譯的專案。[APDDD0002 狀態與 SARIF 欄位](diagnostics/APDDD0002.md)
+修正違規後預期建置成功、四個組件均通過納管檢查。Domain 與 Application 可以回報 `no-recognized-roles`，Infrastructure 與 Delivery 的角色命中會回報 `configured`。每次完整重建都使用新的 SARIF 檔名，先前成功的輸出可以留在原地。組件狀態為 `not-evaluated` 時，檢查 APDDD0001。缺少摘要時，檢查套件參考、AdditionalFiles、全域 severity 及本次實際編譯的專案。[APDDD0002 狀態與 SARIF 欄位](../diagnostics/APDDD0002.md)
 
 在練習複本的 `Infrastructure/Infrastructure.csproj` 內加入以下項目，模擬產品專案退出掛載。保留上一輪的 SARIF，重新執行 `dotnet restore $solution --configfile NuGet.Config`，再跑同一個腳本。預期建置退出碼為 0，納管檢查指出 `Infrastructure/Infrastructure.csproj` 缺少組件摘要，腳本退出碼為 1。移除此項目、重新 restore 並執行腳本即可恢復。
 
@@ -344,21 +344,21 @@ Error 會使 build 非零退出；Warning 預設不阻擋，除非採用端設�
 dotnet_diagnostic.APDDD1018.severity = error
 ```
 
-標準 severity 最後套用，但不會啟用被 Profile 排除的規則。IDE HelpLink 或 [Diagnostic 索引](diagnostics/README.md) 說明修正方向。SARIF 可讀到規則 ID、角色證據、信心及狀態。命令列建置可能省略 APDDD0002 的 Info，需要保留組件及型別範圍時，請用全域 severity 將它提升為 Warning。`applicable` 僅表示宣告符合適用條件。[APDDD0002 的 `.globalconfig` 範例與狀態說明](diagnostics/APDDD0002.md#設定與-suppression)
+標準 severity 最後套用，但不會啟用被 Profile 排除的規則。IDE HelpLink 或 [Diagnostic 索引](../diagnostics/README.md) 說明修正方向。SARIF 可讀到規則 ID、角色證據、信心及狀態。命令列建置可能省略 APDDD0002 的 Info，需要保留組件及型別範圍時，請用全域 severity 將它提升為 Warning。`applicable` 僅表示宣告符合適用條件。[APDDD0002 的 `.globalconfig` 範例與狀態說明](../diagnostics/APDDD0002.md#設定與-suppression)
 
 採用端 CI 應將 CS8032／CS9057／AD0001 當作 Analyzer 載入／執行失敗，例如 csproj 設定 `<WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>`。NuGet 安裝本身不會替整個 repository 建立 CI gate，仍需 CI 實際執行受檢查的 project。
 
 ## 4. 從小範例開始
 
-Repository 中的 `samples/Products/README.md` 說明如何執行 Products Web API、無外部服務的 adapter、HTTP／UseCase 測試及故意違規。從 `.nupkg` 開始時，可用 `.nuspec` 的 repository commit 取得完整方案。Event Sourcing 與 Messaging 練習的可複製原始碼位於解壓後的 `samples/`。[Event Sourcing 範例](product/event-sourcing-contract.md#執行-basket-範例) · [Messaging 範例](product/messaging-contract.md#執行訊息與發布範例)
+Repository 中的 `samples/Products/README.md` 說明如何執行 Products Web API、無外部服務的 adapter、HTTP／UseCase 測試及故意違規。從 `.nupkg` 開始時，可用 `.nuspec` 的 repository commit 取得完整方案。Event Sourcing 與 Messaging 練習的可複製原始碼位於解壓後的 `samples/`。[Event Sourcing 範例](../product/event-sourcing-contract.md#執行-basket-範例) · [Messaging 範例](../product/messaging-contract.md#執行訊息與發布範例)
 
 ## 5. 理解規則與版本範圍
 
-[規則設計依據](product/rule-design-rationale.md) 說明每條規則保護的責任、採用限制及成本；[方法論來源](product/methodology-references.md) 區分作者原則與產品具體政策。先確認規則適用的角色與 Profile，再依 Diagnostic 的 predicate／限制判讀結果。自有契約 mapping 讓 Analyzer 辨識角色，不會自動免除該角色已選的契約限制。
+[規則設計依據](../product/rule-design-rationale.md) 說明每條規則保護的責任、採用限制及成本；[方法論來源](../product/methodology-references.md) 區分作者原則與產品具體政策。先確認規則適用的角色與 Profile，再依 Diagnostic 的 predicate／限制判讀結果。自有契約 mapping 讓 Analyzer 辨識角色，不會自動免除該角色已選的契約限制。
 
 例如 Aggregate Repository 的 criteria 查詢應由 query port 找候選 ID，再由命令端載入 Aggregate 並驗證目前狀態；純 Mapper 不負責查詢資料；UseCase 的 Input 不直接承載 HTTP 或 broker 型別。這些都是具體採用政策，其方法論支持與適用條件在各規則說明中列出。
 
-升級請核對採用的套件版號、Diagnostic ID 與 CI 設定。[升級影響](releases/0.3.1.md#升級影響) · [穩定線相容政策](releases/version-policy.md#穩定版相容與維護)
+升級請核對採用的套件版號、Diagnostic ID 與 CI 設定。[升級影響](../releases/0.3.1.md#升級影響) · [穩定線相容政策](../releases/version-policy.md#穩定版相容與維護)
 
 Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的對應 DLL/XML 在 `analyzers/dotnet/cs/`，不作為 runtime reference。每包的 `docs/` 直接封裝同一份原創說明，`rules/catalog.xml` 保持唯一機器來源。編譯器／IDE 從 DLL 旁 XML 讀 tooltip，AI 或人工可直接讀 XML 的 member ID、summary／param／returns／value／remarks。此版的 HelpLink／SARIF 指向組件 informational version 的來源 SHA；無 Git source revision 的開發 build 不符合文件交付驗收。
 

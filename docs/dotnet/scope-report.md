@@ -2,7 +2,7 @@
 
 在建置後執行 Analyzer 套件內的 `tools/Get-ArchPreceptReport.ps1`，可核對每個預期納管目標的組件摘要，列出各範圍與狀態的筆數、未評估原因、設定錯誤及規則違規。需要 PowerShell 7 與同一套件的 `rules/catalog.xml`。報告在本機執行。
 
-1. 讓每個專案及目標框架各自輸出本次編譯的 Roslyn SARIF。支援 1.0.0 與 2.1.0（`ErrorLog` 的 `version=1` 或 `version=2.1`）。使用當次建置專屬路徑，避免讀到舊檔。需要保留無來源位置的組件摘要時，請參考 [APDDD0002 設定](diagnostics/APDDD0002.md#設定與-suppression)。
+1. 讓每個專案及目標框架各自輸出本次編譯的 Roslyn SARIF。支援 1.0.0 與 2.1.0（`ErrorLog` 的 `version=1` 或 `version=2.1`）。使用當次建置專屬路徑，避免讀到舊檔。需要保留無來源位置的組件摘要時，請參考 [APDDD0002 設定](../diagnostics/APDDD0002.md#設定與-suppression)。
 2. 建立 JSON 清單，例如以下的 `targets.json`。每個項目的專案與目標組合須唯一；SARIF 路徑相對於清單所在目錄，每次編譯各用一個檔案。
 
 ```json
@@ -23,7 +23,7 @@ pwsh -File ./tools/Get-ArchPreceptReport.ps1 /path/to/targets.json -Format Json 
 
 **0.2.0** 輸出 JSON `schemaVersion=1`。`targetCount` 計算編譯目標，`violationCount` 只加總輸入中可見的 Catalog 規則違規。每個 `targets` 項目保留狀態與來源檔，並分列 `scopes`、`unevaluated`、`configurationErrors` 和 `violations`。
 
-從 **0.3.0** 起，報告輸出 `schemaVersion=2`，保留上述欄位。讀取 JSON 的程式應先辨識版本。終端與 JSON 都會列出各目標的設定載入狀態、角色辨識結果、分層、Profile、角色筆數與逐筆範圍明細。Profile 欄位只列出有效 Profile。未列 `ddd` 時，官方 Entity 仍有對應的預設檢查。這裡的載入證據來自符合預期組件的 [APDDD0002](diagnostics/APDDD0002.md) 摘要。
+從 **0.3.0** 起，報告輸出 `schemaVersion=2`，保留上述欄位。讀取 JSON 的程式應先辨識版本。終端與 JSON 都會列出各目標的設定載入狀態、角色辨識結果、分層、Profile、角色筆數與逐筆範圍明細。Profile 欄位只列出有效 Profile。未列 `ddd` 時，官方 Entity 仍有對應的預設檢查。這裡的載入證據來自符合預期組件的 [APDDD0002](../diagnostics/APDDD0002.md) 摘要。
 
 | 目標 `status` | `configuration` | `roleRecognition` | 可確認的範圍 |
 |---|---|---|---|
@@ -77,7 +77,7 @@ public sealed class Offer
 | 移除 Role 並保留 Expected | 組件 `no-recognized-roles`，該型別 `not-evaluated`，無規則 ID | 無 |
 | 讀取 0.2.0 的原始正例 | 型別 `applicable`，執行 `unknown` | 無 |
 
-目前只有 [APDDD1031](diagnostics/APDDD1031.md) 對明列的型別提供這種方法檢查紀錄。其他規則即使適用，也可能只有違規時才有可見的執行證據。
+目前只有 [APDDD1031](../diagnostics/APDDD1031.md) 對明列的型別提供這種方法檢查紀錄。其他規則即使適用，也可能只有違規時才有可見的執行證據。
 
 ## CI 的阻擋條件
 

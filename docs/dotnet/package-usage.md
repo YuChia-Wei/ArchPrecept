@@ -1,8 +1,8 @@
 # 各套件的最小使用與責任
 
-官方契約預設檢查、角色映射和報告格式的升級影響見 [0.3.0 版本說明](releases/0.3.0.md)。
+官方契約預設檢查、角色映射和報告格式的升級影響見 [0.3.0 版本說明](../releases/0.3.0.md)。
 
-本頁使用 **0.3.1**。套件來源、認證、SDK 8／10 與 AdditionalFiles 接線見[安裝指南](getting-started.md)。[0.3.1 套件來源](releases/0.3.1.md#取得套件) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/package-usage.md)
+本頁使用 **0.3.1**。套件來源、認證、SDK 8／10 與 AdditionalFiles 接線見[安裝指南](getting-started.md)。[0.3.1 套件來源](../releases/0.3.1.md#取得套件) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/package-usage.md)
 
 以下五個 Contracts 套件都提供 `lib/net8.0/` 資產，可用 `net8.0` 或 `net10.0` 練習。每個範例使用獨立專案。建立專案並在 csproj 的 `<ItemGroup>` 內加入該節的 `PackageReference`。Domain 與 Application 範例可直接放進 Class Library 建置，Event Sourcing 與 Messaging 的執行例使用 Console 專案。下列範例使用一般 SDK implicit usings。
 
@@ -12,7 +12,7 @@ dotnet restore --configfile NuGet.Config
 dotnet build --no-restore
 ```
 
-請在加入套件參考、範例程式及 [NuGet.Config](getting-started.md#選擇還原來源) 後執行 restore 與 build。同時安裝 Analyzer 時，實作或繼承官方契約的型別會自動套用[對應規則](product/analyzer-policy.md#目前預設與選用)。在中央版本管理專案中，將 `[0.3.1]` 寫入 `Directory.Packages.props` 的 `PackageVersion`，專案的 `PackageReference` 省略 Version。NuGet 的傳遞相依宣告最低版號，若需鎖定整組套件，可在相依套件也使用精確版本，並核對還原後的套件清單。Source mapping 請涵蓋實際使用的直接及傳遞套件。
+請在加入套件參考、範例程式及 [NuGet.Config](getting-started.md#選擇還原來源) 後執行 restore 與 build。同時安裝 Analyzer 時，實作或繼承官方契約的型別會自動套用[對應規則](../product/analyzer-policy.md#目前預設與選用)。在中央版本管理專案中，將 `[0.3.1]` 寫入 `Directory.Packages.props` 的 `PackageVersion`，專案的 `PackageReference` 省略 Version。NuGet 的傳遞相依宣告最低版號，若需鎖定整組套件，可在相依套件也使用精確版本，並核對還原後的套件清單。Source mapping 請涵蓋實際使用的直接及傳遞套件。
 
 ## ArchPrecept.Templates
 
@@ -28,9 +28,9 @@ dotnet build --no-restore
 <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.3.1]" PrivateAssets="all" />
 ```
 
-角色可沿介面、基底與 generic constraint 傳遞。用 `Expected` 宣告需要辨識的型別與角色，並核對實際 Diagnostic。[可執行的 Analyzer-only 範例](getting-started.md#首次安裝與診斷驗證) · [完整 metadata name 與 assembly 的自有契約設定](getting-started.md#2-明確選規則與角色) · [設定契約](product/analyzer-policy.md)
+角色可沿介面、基底與 generic constraint 傳遞。用 `Expected` 宣告需要辨識的型別與角色，並核對實際 Diagnostic。[可執行的 Analyzer-only 範例](getting-started.md#首次安裝與診斷驗證) · [完整 metadata name 與 assembly 的自有契約設定](getting-started.md#2-明確選規則與角色) · [設定契約](../product/analyzer-policy.md)
 
-建置後先處理 APDDD0001、CS8032／CS9057／AD0001，再判讀實際 Diagnostic 與 APDDD0002 scope。`applicable` 只表示宣告適用；`not-evaluated`、停用及零 Diagnostic 都不是完整合規證明。每條規則的理由、正反例、修正及 suppression 見[手冊](diagnostics/README.md)。
+建置後先處理 APDDD0001、CS8032／CS9057／AD0001，再判讀實際 Diagnostic 與 APDDD0002 scope。`applicable` 只表示宣告適用；`not-evaluated`、停用及零 Diagnostic 都不是完整合規證明。每條規則的理由、正反例、修正及 suppression 見[手冊](../diagnostics/README.md)。
 
 ### 多專案共用安裝
 
@@ -87,7 +87,7 @@ dotnet build --no-restore
 dotnet_diagnostic.APDDD1020.severity = error
 ```
 
-ArchPrecept 的 Profile 選擇啟用的規則，角色辨識決定哪些型別適用。Roslyn 的 severity 調整已啟用規則回報違規時的等級。[APDDD1020 適用範圍](diagnostics/APDDD1020.md#適用範圍與觸發條件) · [Analyzer 設定優先序](product/analyzer-policy.md)
+ArchPrecept 的 Profile 選擇啟用的規則，角色辨識決定哪些型別適用。Roslyn 的 severity 調整已啟用規則回報違規時的等級。[APDDD1020 適用範圍](../diagnostics/APDDD1020.md#適用範圍與觸發條件) · [Analyzer 設定優先序](../product/analyzer-policy.md)
 
 團隊可保留自己的 C# 風格，例如 `dotnet-webapi-lab` 以 `csharp_style_prefer_primary_constructors = false:suggestion` 關閉改用 primary constructor 的建議，相依是否逐一存入 `private readonly` 欄位仍須另行檢查。[採用端的風格設定](https://github.com/YuChia-Wei/dotnet-webapi-lab/blob/f3800c1bb7217b40e18d1efa29cd45fad5415b3f/.editorconfig)
 
@@ -102,7 +102,7 @@ dotnet_diagnostic.APDDD0002.severity = warning
 
 把 `.globalconfig` 放在所有受檢專案來源檔的共同上層，例如 repository 根目錄，讓 .NET SDK 在各專案編譯時自動載入。若要把檔案集中放在其他位置，可在各受檢專案都會匯入的 `Directory.Build.props` 透過 `GlobalAnalyzerConfigFiles` 指定路徑。[.NET 全域 Analyzer 設定檔](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/configuration-files#naming)
 
-完整重建後，逐一比對預期受檢組件與本次的 `scopeKind=assembly` 摘要。例如 `dotnet-webapi-lab` 的 9 個專案中有 7 個受檢，各有一筆組件摘要。Observability 的 `no-recognized-roles` 表示該次編譯已載入有效的 ArchPrecept 設定，來源型別沒有命中角色。若預期受檢的組件缺少摘要，請核對該專案的 Analyzer、XML AdditionalFiles 與全域 severity。[採用端的組件摘要說明](https://github.com/YuChia-Wei/dotnet-webapi-lab/blob/f3800c1bb7217b40e18d1efa29cd45fad5415b3f/README.md#L69-L73) · [逐專案比對的 CI 範例](getting-started.md#讓-ci-指出漏掛-analyzer-的專案) · [APDDD0002 狀態說明](diagnostics/APDDD0002.md#適用範圍與觸發條件)
+完整重建後，逐一比對預期受檢組件與本次的 `scopeKind=assembly` 摘要。例如 `dotnet-webapi-lab` 的 9 個專案中有 7 個受檢，各有一筆組件摘要。Observability 的 `no-recognized-roles` 表示該次編譯已載入有效的 ArchPrecept 設定，來源型別沒有命中角色。若預期受檢的組件缺少摘要，請核對該專案的 Analyzer、XML AdditionalFiles 與全域 severity。[採用端的組件摘要說明](https://github.com/YuChia-Wei/dotnet-webapi-lab/blob/f3800c1bb7217b40e18d1efa29cd45fad5415b3f/README.md#L69-L73) · [逐專案比對的 CI 範例](getting-started.md#讓-ci-指出漏掛-analyzer-的專案) · [APDDD0002 狀態說明](../diagnostics/APDDD0002.md#適用範圍與觸發條件)
 
 ### 從預覽版升級 Diagnostic ID
 
@@ -193,7 +193,7 @@ NuGet 會帶入 Domain。從 `EsAggregateRoot<TId>` 衍生，在初始化完成�
 <PackageReference Include="ArchPrecept.Contracts.Domain.EventSourcing" Version="[0.3.1]" />
 ```
 
-[Basket 最小執行例與失敗情境](product/event-sourcing-contract.md#執行-basket-範例)
+[Basket 最小執行例與失敗情境](../product/event-sourcing-contract.md#執行-basket-範例)
 
 儲存端接受 `IESAggregateRoot<TId>`，可讀取 Id、已提交版本及依套用順序排列的 pending events。重播只重建狀態。成功 append 本批全部事件後，才以 `MarkChangesAsCommitted` 確認版本並清除 pending。append 的原子性及結果由儲存 adapter 驗證；轉換失敗的實例須丟棄。Event Store、snapshot、upcasting、跨程序並行與 retry 亦由 adapter 定義。APDDD1009 檢查宣告的局部 state mutation。
 
@@ -210,7 +210,7 @@ using ArchPrecept.Contracts.Messaging;
 public sealed record OrderAccepted(Guid OrderId, DateTime OccurredOn) : IIntegrationEvent;
 ```
 
-事件代表已發生的事實，request 表達請求。序列化、schema、payload 的不可變性與傳輸皆由採用端負責。反序列化時需使用實際的具體訊息型別，並保持訊息生產端與接收端的序列化契約一致。[JSON 往返執行例與契約責任](product/messaging-contract.md#執行訊息與發布範例)
+事件代表已發生的事實，request 表達請求。序列化、schema、payload 的不可變性與傳輸皆由採用端負責。反序列化時需使用實際的具體訊息型別，並保持訊息生產端與接收端的序列化契約一致。[JSON 往返執行例與契約責任](../product/messaging-contract.md#執行訊息與發布範例)
 
 ## Application.Messaging
 
@@ -232,12 +232,12 @@ public static class Publication
 }
 ```
 
-同一邏輯訊息的 MessageId 應跨 retry 穩定。兩參數 overload 預設只將事件委派至單參數方法。需要 MessageId 或 PartitionKey 時，由 adapter 實作兩參數 overload 並映射至實際傳輸。介面沒有 CancellationToken，完成與錯誤依 adapter 契約。Broker acknowledgment、Outbox 或重試語意應由實際機制驗證。[發布 overload 與例外執行例](product/messaging-contract.md#執行訊息與發布範例)
+同一邏輯訊息的 MessageId 應跨 retry 穩定。兩參數 overload 預設只將事件委派至單參數方法。需要 MessageId 或 PartitionKey 時，由 adapter 實作兩參數 overload 並映射至實際傳輸。介面沒有 CancellationToken，完成與錯誤依 adapter 契約。Broker acknowledgment、Outbox 或重試語意應由實際機制驗證。[發布 overload 與例外執行例](../product/messaging-contract.md#執行訊息與發布範例)
 
 ## 隨包文件與驗證
 
 Contracts 的 DLL/XML 位於 `lib/net8.0/`；Analyzer 位於 `analyzers/dotnet/cs/`。每包攜帶同一來源的 `docs/` 與 `rules/`，Analyzer 另在 `schemas/` 提供設定 schema。API 說明使用原生 C# XML 文件註解，由編譯器生成 DLL 旁的 XML，供 IDE 讀取；Analyzer 以規則 HelpLink 與隨包 Markdown 解說，不要求將 Analyzer 當 runtime reference。
 
-解壓同版 `.nupkg` 後，可依手冊從 `samples/EventSourcing/` 和 `samples/Messaging/` 複製練習原始碼。請在獨立的 Console 專案依各練習指定的套件還原。完整的 Products 方案、規則實作與測試可從 `.nuspec` 的 repository commit 取得。[Basket 練習](product/event-sourcing-contract.md#執行-basket-範例) · [訊息與發布練習](product/messaging-contract.md#執行訊息與發布範例)
+解壓同版 `.nupkg` 後，可依手冊從 `samples/EventSourcing/` 和 `samples/Messaging/` 複製練習原始碼。請在獨立的 Console 專案依各練習指定的套件還原。完整的 Products 方案、規則實作與測試可從 `.nuspec` 的 repository commit 取得。[Basket 練習](../product/event-sourcing-contract.md#執行-basket-範例) · [訊息與發布練習](../product/messaging-contract.md#執行訊息與發布範例)
 
-工程入口為 `eng/Build-Packages.ps1` 與 `eng/Test-PackageConsumer.ps1`。封裝檢查確認 XML、Catalog、schema 與規則說明確實隨包提供。當版套件來源與驗收紀錄見[0.3.1 發布說明](releases/0.3.1.md)。
+工程入口為 `eng/dotnet/Build-Packages.ps1` 與 `eng/dotnet/Test-PackageConsumer.ps1`。封裝檢查確認 XML、Catalog、schema 與規則說明確實隨包提供。當版套件來源與驗收紀錄見[0.3.1 發布說明](../releases/0.3.1.md)。

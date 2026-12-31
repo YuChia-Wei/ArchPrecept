@@ -22,8 +22,8 @@ ArchPrecept uses specific rules informed by DDD, Clean Architecture, Hexagonal A
 
 | Path | Purpose |
 |---|---|
-| `src/Analyzers/`, `src/Contracts/`, `src/Templates/` | Analyzer, reference contracts, and SDK templates |
-| `tests/`, `samples/` | Automated tests and consumer examples |
+| `src/dotnet/Analyzers/`, `src/dotnet/Contracts/`, `src/dotnet/Templates/` | .NET analyzer, reference contracts, and SDK templates |
+| `tests/dotnet/`, `samples/` | Automated tests and consumer examples |
 | `docs/`, `rules/` | Product documentation, release notes, machine-readable rule catalog, and configuration schema |
 | `.dev/` | Product requirements and repository development policies |
 
