@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchPrecept Rust source checks",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(?!\\.\\.?(/|$))(?!.*\\/\\.\\.?(/|$))[^:/\\\\]+(/[^:/\\\\]+)*$"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "APDDD1003",
+          "APDDD1008",
+          "APDDD1029",
+          "APDDD1030",
+          "APDDD1031"
+        ]
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "$ref": "#/$defs/paths"
+        },
+        "aggregate": {
+          "$ref": "#/$defs/paths"
+        },
+        "mapper": {
+          "$ref": "#/$defs/paths"
+        },
+        "db-context": {
+          "$ref": "#/$defs/paths"
+        },
+        "repository": {
+          "$ref": "#/$defs/paths"
+        },
+        "use-case": {
+          "$ref": "#/$defs/paths"
+        },
+        "handler": {
+          "$ref": "#/$defs/paths"
+        },
+        "clock": {
+          "$ref": "#/$defs/paths"
+        }
+      }
+    },
+    "forbiddenDependencies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/path"
+          },
+          "to": {
+            "$ref": "#/$defs/path"
+          }
+        }
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "rules",
+        "roles"
+      ],
+      "properties": {
+        "rules": {
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "required": [
+        "forbiddenDependencies"
+      ],
+      "properties": {
+        "forbiddenDependencies": {
+          "minItems": 1
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "path": {
+      "type": "string",
+      "pattern": "^[^:\\s*/\\\\]+(::[^:\\s*/\\\\]+)*$"
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/path"
+      }
+    }
+  }
+}

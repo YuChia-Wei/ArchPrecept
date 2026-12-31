@@ -31,6 +31,14 @@ fn bad_selections_do_not_pass() {
     for config in [
         "{}".to_string(),
         r#"{"typo": []}"#.to_string(),
+        POLICY.replacen('{', r#"{"members":null,"#, 1),
+        POLICY.replacen('{', r#"{"members":[],"#, 1),
+        POLICY.replacen('{', r#"{"members":["../other"],"#, 1),
+        r#"{"forbiddenDependencies":[
+            {"from":"crate::domain","to":"crate::application"},
+            {"from":"crate::domain","to":"crate::application"}
+        ]}"#
+        .to_string(),
         POLICY.replace("domain", "missing"),
         POLICY.replace("application", "missing"),
     ] {

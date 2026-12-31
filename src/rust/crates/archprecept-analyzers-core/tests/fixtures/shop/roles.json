@@ -1,0 +1,26 @@
+{
+  "rules": [
+    "APDDD1003",
+    "APDDD1008",
+    "APDDD1029",
+    "APDDD1030",
+    "APDDD1031"
+  ],
+  "roles": {
+    "entity": [
+      "crate::domain::Order"
+    ],
+    "mapper": [
+      "crate::other::View"
+    ],
+    "db-context": [
+      "crate::data::Session"
+    ],
+    "repository": [
+      "crate::data::Repository"
+    ],
+    "clock": [
+      "crate::data::Clock"
+    ]
+  }
+}

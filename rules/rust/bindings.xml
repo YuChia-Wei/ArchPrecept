@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RuleBindings version="1" language="rust">
+  <Binding diagnostic="APDDD1003" mechanism="archrules" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="The selected domain type refers to a persistence context.">
+    <TargetRole>db-context</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1008" mechanism="archrules" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="The selected mapper refers to an application or persistence service.">
+    <TargetRole>repository</TargetRole>
+    <TargetRole>use-case</TargetRole>
+    <TargetRole>handler</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1029" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="Pass a time value into the entity instead of reading the current time.">
+    <Target>std::time::SystemTime::now</Target>
+    <Target>chrono::Utc::now</Target>
+    <Target>chrono::Local::now</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1030" mechanism="archrules" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="The entity holds a clock in a field.">
+    <TargetRole>clock</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1031" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="Pass a time value to the entity method instead of a clock.">
+    <TargetRole>clock</TargetRole>
+  </Binding>
+</RuleBindings>

@@ -9,7 +9,10 @@
         <xs:element name="Binding" minOccurs="1" maxOccurs="unbounded">
           <xs:complexType>
             <xs:sequence>
-              <xs:element name="Target" type="bindingText" minOccurs="0" maxOccurs="unbounded" />
+              <xs:choice minOccurs="0" maxOccurs="unbounded">
+                <xs:element name="Target" type="bindingText" />
+                <xs:element name="TargetRole" type="bindingText" />
+              </xs:choice>
             </xs:sequence>
             <xs:attribute name="diagnostic" type="bindingText" use="required" />
             <xs:attribute name="mechanism" type="bindingText" use="required" />

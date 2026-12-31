@@ -1,14 +1,41 @@
 //! Opt-in, syntax-based Rust architecture checks. No runtime contracts are required.
+mod catalog;
+mod diagnostics;
+mod syntax;
+
 use archrules::{Crate, Detail, Violation, Workspace, any_of, rule};
 use serde::{Deserialize, Serialize};
-use std::path::{Component, Path};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Policy {
+    #[serde(default, deserialize_with = "members")]
     members: Option<Vec<String>>,
     #[serde(default)]
+    rules: Vec<String>,
+    #[serde(default)]
+    roles: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
     forbidden_dependencies: Vec<Boundary>,
+}
+
+// Missing members selects a single crate. An explicit empty or null list
+// must not silently switch a workspace to single-crate mode.
+fn members<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<Vec<String>>, D::Error> {
+    let members = Vec::<String>::deserialize(input)?;
+    if members.is_empty()
+        || members.iter().collect::<BTreeSet<_>>().len() != members.len()
+        || members.iter().any(|m| {
+            m.contains([':', '\\']) || m.split('/').any(|part| matches!(part, "" | "." | ".."))
+        })
+    {
+        return Err(serde::de::Error::custom(
+            "expected distinct relative member directories separated by /",
+        ));
+    }
+    Ok(Some(members))
 }
 
 #[derive(Deserialize)]
@@ -49,6 +76,8 @@ pub struct Finding {
 #[derive(Debug, Serialize)]
 pub struct Report {
     pub language: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub members: Option<Vec<String>>,
     pub checks: Vec<Check>,
 }
 
@@ -68,8 +97,9 @@ impl Report {
 /// Check a crate or selected workspace members using the contents of archprecept.json.
 /// Invalid, ambiguous or empty selections return an error rather than a passing report.
 pub fn check(root: impl AsRef<Path>, config: &str) -> Result<Report, String> {
-    let policy: Policy = serde_json::from_str(config).map_err(|e| format!("configuration: {e}"))?;
-    if policy.forbidden_dependencies.is_empty() {
+    let policy: Policy = serde_json::from_str(config.trim_start_matches('\u{feff}'))
+        .map_err(|e| format!("configuration: {e}"))?;
+    if policy.rules.is_empty() && policy.forbidden_dependencies.is_empty() {
         return Err("select at least one check".into());
     }
     let root = root.as_ref();
@@ -77,30 +107,24 @@ pub fn check(root: impl AsRef<Path>, config: &str) -> Result<Report, String> {
         return Err(format!("missing Cargo.toml in {}", root.display()));
     }
     if let Some(members) = &policy.members {
-        if members.is_empty()
-            || members.iter().any(|m| {
-                m.is_empty()
-                    || Path::new(m)
-                        .components()
-                        .any(|part| !matches!(part, Component::Normal(_)))
-            })
-        {
-            return Err("members must contain relative package directories".into());
-        }
         let ws = Workspace::options(root)
             .members(members)
             .load()
             .map_err(|e| format!("workspace: {e:?}"))?;
-        evaluate(&ws, &policy)
+        evaluate(root, &ws, &policy)
     } else {
         let code = Crate::load(root).map_err(|e| format!("crate: {e:?}"))?;
-        evaluate(&code, &policy)
+        evaluate(root, &code, &policy)
     }
 }
 
-fn evaluate(code: &Crate, policy: &Policy) -> Result<Report, String> {
-    let mut checks = Vec::new();
+fn evaluate(root: &Path, code: &Crate, policy: &Policy) -> Result<Report, String> {
+    let mut checks = diagnostics::evaluate(root, code, policy)?;
+    let mut pairs = BTreeSet::new();
     for Boundary { from, to } in &policy.forbidden_dependencies {
+        if !pairs.insert((from, to)) {
+            return Err(format!("duplicate boundary: {from} -> {to}"));
+        }
         for module in [from, to] {
             if !code.modules().any(|name| name == *module) {
                 return Err(format!("unmapped module: {module}"));
@@ -134,6 +158,7 @@ fn evaluate(code: &Crate, policy: &Policy) -> Result<Report, String> {
     }
     Ok(Report {
         language: "rust",
+        members: policy.members.clone(),
         checks,
     })
 }
