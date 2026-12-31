@@ -26,7 +26,7 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 - **產品身分與程式碼組織。** 產品與 GitHub repository 均使用 ArchPrecept 名稱。可發布程式碼依能力放在 `src/`，Project、預設組件名稱與根命名空間採 `ArchPrecept.<Capability>`。相應測試放在 `tests/`，採用範例放在 `samples/`。單一 repository 共同維護規則、契約、測試與文件，套件依各自責任安裝。
 - **獨立採用。** Analyzer 透過共用角色辨識支援自訂及內建契約，套件相依中不含參考契約。Core 設計保持宿主中立，Web API、Messaging 等技術條件由 Profile 管理。使用者可單用 Analyzer、單用契約，或組合採用。[Analyzer 設定](analyzer-policy.md)
 - **官方契約預設檢查。** 安裝 Analyzer 後，實作或繼承官方契約的型別預設套用全部對應規則。選擇其他 Profile 仍保留這些檢查。採用者可逐條停用。自有契約沿用明確映射與選用政策。[契約與規則對照](analyzer-policy.md#目前預設與選用)
-- **規則與評估範圍。** Rule Catalog 保存機器可讀規則，Diagnostic 手冊保存判定與修正方法。明確角色映射能支援既有契約，仍依所選政策判定。判讀結果須考量選用範圍、角色證據及當次編譯的診斷。[設定與評估範圍](analyzer-policy.md#宣告的評估範圍)
+- **規則與評估範圍。** [Rule Catalog](../../rules/catalog.xml) 保存共用規則，[.NET 映射](../../rules/dotnet/bindings.xml) 以 Diagnostic ID 連結實作、訊息與支援範圍。Diagnostic 手冊保存判定與修正方法。明確角色映射能支援既有契約，仍依所選政策判定。判讀結果須考量選用範圍、角色證據及當次編譯的診斷。[設定與評估範圍](analyzer-policy.md#宣告的評估範圍)
 - **應用責任與設計取捨。** Aggregate Repository 專注於依身分載入及儲存，查詢由讀取端負責。純 Mapper 使用 `static`，讓轉換責任維持於資料映射。薄 Handler 將請求交給 Use Case，讓 HTTP、訊息等入口共用同一應用流程。[規則設計理由](rule-design-rationale.md)
 - **契約的執行責任。** Event Sourcing 核心可獨立採用，提供記憶體內的重播、待提交事件與版本語意，其 Analyzer 規則仍由核心套件提供。Messaging 分為共用訊息契約與 Application 發布 port。採用端擁有儲存交易、序列化、傳輸、重試及其設定。[Event Sourcing 契約](event-sourcing-contract.md) · [Messaging 契約](messaging-contract.md)
 - **文件與規則來源。** `docs/` 保存對外產品語意，`rules/` 保存機器規則與設定結構，`.dev/` 保存需求與開發治理。Markdown 是正式文件來源，Word 與 PDF 由正式文件衍生。規則、需求、執行機制、實作與驗證應可雙向追溯。

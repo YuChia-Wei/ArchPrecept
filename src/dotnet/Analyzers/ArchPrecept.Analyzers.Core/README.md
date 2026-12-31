@@ -5,7 +5,7 @@
 - [安裝與最小驗證入口](../../../../docs/dotnet/getting-started.md)
 - [Diagnostic 手冊與 HelpLink](../../../../docs/diagnostics/README.md)
 - [Profile、角色映射、優先序與評估界線](../../../../docs/product/analyzer-policy.md)
-- [唯一 Rule Catalog](../../../../rules/catalog.xml)
+- [共用 Rule Catalog](../../../../rules/catalog.xml) 與 [.NET 實作映射](../../../../rules/dotnet/bindings.xml)
 - [Products Web API 套件 sample](../../../../samples/Products/README.md)
 
 從 0.3.0 起，分析器對實作或繼承官方契約的型別預設啟用全部對應規則，可逐條停用。包括 Value Object 的 APDDD1018／APDDD1019、Outbound Adapter 的 APDDD1020／APDDD1021，以及 Entity 封裝、時鐘與 I/O 的 APDDD1025–APDDD1032。未選 Profile 時仍套用 legacy 的 APDDD1001–APDDD1017。delivery 啟用 APDDD1022–APDDD1024，檢查 gRPC／背景服務入口。APDDD0001 表示無效設定，APDDD0002 提供組件角色摘要和型別評估範圍。每項規則的 Profile、角色及 severity 由 Catalog 提供。

@@ -27,7 +27,7 @@ GitHub Packages 與 NuGet.org 使用獨立的 workflow。新版本的發布使�
 ### 檢查範圍與交付
 
 1. 確認發布 repository、最近實際發布的來源、候選提交、目標版號及套件清單。核對發布基線到候選的完整差異，以及工作樹中會影響成品的變更。文件發布以最近的網站版本為基線，首次網站部署則對照其說明的已發布套件。無法確認基線時揭露缺口。
-2. 每次核對 README、使用指南、版本政策及發布說明中的版本、安裝方式、平台、套件 ID 與交付能力。依變更追查 Diagnostic 文件、規則設計理由、方法論來源、產品決策／PRD、`rules/catalog.xml`、schema、Analyzer predicate、公開契約／API XML、測試與 samples。核對連結及其內容，交叉比對預設值、Profile、severity、角色辨識、限制及驗收聲明。
+2. 每次核對 README、使用指南、版本政策及發布說明中的版本、安裝方式、平台、套件 ID 與交付能力。依變更追查 Diagnostic 文件、規則設計理由、方法論來源、產品決策／PRD、`rules/catalog.xml`、`rules/dotnet/bindings.xml`、schema、Analyzer predicate、公開契約／API XML、測試與 samples。核對連結及其內容，交叉比對預設值、Profile、severity、角色辨識、限制及驗收聲明。
 3. 確認實際 pack 輸入、隨包 README 與 XML 一致，分別核對原始碼文件、封裝內容與 feed consumer 可讀性，並依版本政策判定升版。Preview 文件須如實描述當版交付。首個正式版須完成下節全部條件。[合併與升版判準](../../docs/releases/version-policy.md#合併與升版判準)
 4. 審查結論須辨識候選提交、發布基線、已檢查及未評估範圍。每項落差列出文件或程式位置、對照來源、修正方向及是否阻擋發布。
 5. 當版說明錯誤、規則與實作不一致、驗收聲明超出實際結果，或缺少必要發布證據時，須修正或釐清後才發布。文件修正須符合有效的產品政策。涉及 Analyzer 行為或政策變更時，依其需求與驗收條件另行處理。未結 Issue 依其對當版交付的影響判斷。

@@ -23,7 +23,7 @@ canonical_path: docs/diagnostics/APDDD0001.md
 
 分析器只讀取編譯器透過 `AdditionalFiles` 傳入的 `archprecept.repository.xml` 與 `archprecept.project.xml`。請依錯誤訊息核對下列項目。
 
-- **檔案與格式**　同一種檔名只能出現一次，即使放在不同目錄也一樣。檔案必須可讀，且符合 [XML 結構描述](../../rules/configuration.xsd)。禁止文件類型宣告（DTD）及外部實體。
+- **檔案與格式**　同一種檔名只能出現一次，即使放在不同目錄也一樣。檔案必須可讀，且符合 [XML 結構描述](../../rules/dotnet/configuration.xsd)。禁止文件類型宣告（DTD）及外部實體。
 - **設定值**　規則組、角色、診斷編號與嚴重性必須有效。`layer` 只允許在專案設定檔中指定，不能留空。`Convention` 至少要提供名稱尾碼或命名空間。
 - **契約**　`Role` 指定的型別必須能在指定組件中唯一解析。`aggregate-repository` 與 `compatibility-repository` 需要兩個泛型參數。`PureQuery` 指定的型別必須是能辨識為控制器的類別。
 - **重複項目**　從 0.3.0 起可以在同一檔案中[將多個契約對應到同一個角色](../product/analyzer-policy.md#同一角色對應多個契約)。同一角色仍不能重複指定同一組件中的同一個契約，任一契約無效也會使整份設定無法用來評估。`Expected` 在同一檔案中不能重複指定同一型別。
@@ -64,5 +64,5 @@ canonical_path: docs/diagnostics/APDDD0001.md
 
 - 檢查邏輯見 [ConfigurationCoverageAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/ConfigurationCoverageAnalyzer.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)。
 - 測試案例見 [ConfigurationCoverageAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ConfigurationCoverageAnalyzerTests.cs)、[RoleClassifierTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/RoleClassifierTests.cs)、[DiagnosticDocumentationCoverageTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DiagnosticDocumentationCoverageTests.cs)。
-- [設定檔結構](../../rules/configuration.xsd) 與[規則目錄](../../rules/catalog.xml)。
+- [設定檔結構](../../rules/dotnet/configuration.xsd) 與[規則目錄](../../rules/catalog.xml)。
 - [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/eng/Test-PackageConsumer.ps1)

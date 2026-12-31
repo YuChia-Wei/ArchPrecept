@@ -47,7 +47,7 @@ ALWAYS prefer MCP graph tools over grep/glob/file-search for code discovery.
 3. Framework 知識包的存在、skill 的可讀資源、目標規範採納與實際執行證據分開呈現。沒有 verified installation 時，不聲稱 installed reader、runtime discovery 或規範覆蓋已通過。
 4. 同一適用範圍有真正衝突時，列出來源、狀態、影響及可選處置；只暫停受影響的判斷。不要用「專案一律優先」或「最新文件一律優先」掩蓋衝突。
 5. 保持 Analyzer 與 reference contracts 解耦，以及 analyzer-only／custom-contract 的產品方向。某項能力仍待完成時標明缺口，不強迫 consumer 遷移來隱藏限制。
-6. `docs/` 保存對外產品文件。機器規則以 `rules/catalog.xml` 為正式來源，consumer 設定結構以 `rules/configuration.xsd` 為準。`.dev/` 保存產品需求與開發規範。各項內容的正式位置見[文件治理](.dev/governance/document-governance-and-traceability.md)。
+6. `docs/` 保存對外產品文件。共用規則以 `rules/catalog.xml` 為準，各語言的實作、訊息與覆蓋程度見 `rules/<language>/bindings.xml`。.NET consumer 設定結構見 `rules/dotnet/configuration.xsd`。`.dev/` 保存產品需求與開發規範。各項內容的正式位置見[文件治理](.dev/governance/document-governance-and-traceability.md)。
 7. Domain、EventSourcing、Messaging 與 Application.Messaging 依各自契約維持能力邊界。事件 port、唯讀集合或測試替身不等於 broker 交付、深層不可變性或儲存交易保證。
 
 ## 變更與驗證

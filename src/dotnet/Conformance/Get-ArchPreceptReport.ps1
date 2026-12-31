@@ -151,10 +151,15 @@ function Read-TargetReport($entry, $path, $ruleIds) {
 $manifestPath = (Get-Item -LiteralPath $Manifest).FullName
 $targets = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable -NoEnumerate
 if ($targets -isnot [array] -or !$targets.Count) { throw 'Expected a non-empty JSON array of compilation targets.' }
-$catalog = Join-Path $PSScriptRoot '../rules/catalog.xml'
-if (!(Test-Path -LiteralPath $catalog)) { $catalog = Join-Path $PSScriptRoot '../../../rules/catalog.xml' }
-$rules = [xml](Get-Content -LiteralPath $catalog -Raw)
-$ruleIds = [Collections.Generic.HashSet[string]]::new([string[]]$rules.RuleCatalog.Rule.diagnostic)
+$ruleDirectory = Join-Path $PSScriptRoot '../rules'
+if (!(Test-Path -LiteralPath $ruleDirectory)) { $ruleDirectory = Join-Path $PSScriptRoot '../../../rules' }
+$catalog = [xml](Get-Content -LiteralPath (Join-Path $ruleDirectory 'catalog.xml') -Raw)
+$bindings = [xml](Get-Content -LiteralPath (Join-Path $ruleDirectory 'dotnet/bindings.xml') -Raw)
+$ruleIds = [Collections.Generic.HashSet[string]]::new([string[]]$bindings.RuleBindings.Binding.diagnostic)
+if ($bindings.RuleBindings.language -cne 'dotnet' -or !$ruleIds.Count -or
+    !$ruleIds.IsSubsetOf([string[]]$catalog.RuleCatalog.Rule.diagnostic)) {
+    throw 'The .NET bindings do not match the rule catalog.'
+}
 $paths = [Collections.Generic.HashSet[string]]::new($(if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }))
 $keys = [Collections.Generic.HashSet[string]]::new()
 $reports = @(foreach ($entry in $targets) {

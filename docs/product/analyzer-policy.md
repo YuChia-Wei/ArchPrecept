@@ -38,7 +38,7 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 
 ## 設定合併
 
-採用者透過 MSBuild `AdditionalFiles` 明確加入 `archprecept.repository.xml` 與／或 `archprecept.project.xml`。檔案必須唯一且符合 `rules/configuration.xsd`。已傳入但無法讀取的檔案、重複、未知鍵／角色／Profile、無效值、無法解析的明確 mapping 均回報 APDDD0001；此狀態不算合規。未加入 AdditionalFiles 的設定檔不會被 Analyzer 看見，不能依沒有 APDDD0001 就推論設定已載入。
+採用者透過 MSBuild `AdditionalFiles` 明確加入 `archprecept.repository.xml` 與／或 `archprecept.project.xml`。檔案必須唯一且符合 [.NET 設定結構](../../rules/dotnet/configuration.xsd)。已傳入但無法讀取的檔案、重複、未知鍵／角色／Profile、無效值、無法解析的明確 mapping 均回報 APDDD0001；此狀態不算合規。未加入 AdditionalFiles 的設定檔不會被 Analyzer 看見，不能依沒有 APDDD0001 就推論設定已載入。
 
 先合併 repository 與 project 設定，再取有效 Profile 與受檢型別官方契約規則的聯集。接著套用個別 Rule 的 `enabled` 和 `severity`，最後由 Roslyn 處理 `dotnet_diagnostic.APDDDxxxx.severity` 與命令列設定。Project 只覆寫明確提供的項目。Profile 集合整組替換，Role mapping 依角色整組替換，Convention 依 role、Expected 依 type、Rule 依 id 覆寫。`<Rule id>` 使用 Catalog 中的 Roslyn 診斷 ID，例如 `APDDD1018`。`enabled="false"` 或 `severity="none"` 可停用對應規則，包括官方契約的預設檢查。`enabled="true"` 可讓同一規則也適用其他符合條件的型別。只提高標準 severity 不會自行啟用規則。
 

@@ -12,7 +12,7 @@ canonical_path: docs/product/rule-design-rationale.md
 
 ArchPrecept 把明確選定的架構責任轉成可重複檢查的限制。規則的正當性來自它保護的責任、具體風險及接受的成本；方法論提供支持原則，產品再選擇適合自身範圍的程式契約。`FindByIdAsync`／`SaveAsync`、純 Mapper 採 `static`、標準 Use Case 及薄 Handler 都是這樣的產品選擇。
 
-本文件說明跨規則的一致理由，[方法論與平台來源](methodology-references.md)限定原文支持範圍，各 [Diagnostic 手冊](../diagnostics/README.md)保存逐項理由與目前觸發條件。[Catalog](../../rules/catalog.xml)仍是已交付規則、Profile、角色、嚴重性及實作映射的唯一機器來源；本文不另列一份平行 Catalog。
+本文件說明跨規則的一致理由，[方法論與平台來源](methodology-references.md)限定原文支持範圍，各 [Diagnostic 手冊](../diagnostics/README.md)保存逐項理由與目前觸發條件。[Catalog](../../rules/catalog.xml) 保存共用規則、Profile、角色與預設嚴重性。[.NET 映射](../../rules/dotnet/bindings.xml) 以 Diagnostic ID 對應實作與測試。`Target` 列出適用的代表符號，繼承、角色與例外的判定由分析器執行。
 
 本文的「產品政策」描述應保護的責任，「目前檢查」對應同一修訂的 Analyzer 與 Catalog。使用舊版時，請從[手冊的版本索引](../README.md)選擇對應版本。Analyzer-only 與自有契約可藉明確角色映射採用同一政策。
 
@@ -20,7 +20,7 @@ ArchPrecept 把明確選定的架構責任轉成可重複檢查的限制。規�
 
 規則 ID、實際判定及設定以採用版本為準。預覽版可調整規則與預設，正式版依已發布的相容承諾維護。[穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)
 
-每條產品規則的 Rule／Diagnostic ID、角色、Profile、預設 severity 與啟用範圍以 Catalog 為準，詳細正反例、不適用及未評估情況沿其 `document` 連到 Diagnostic 手冊。設定優先序、明確 mapping／慣例證據、無效或衝突選擇依[設定契約](analyzer-policy.md)與 [schema](../../rules/configuration.xsd)判讀。本文維護理由及取捨，不複製這些機器欄位。APDDD0001 與 APDDD0002 的契約見[證據責任](#evidence)。
+每條產品規則的 Rule／Diagnostic ID、角色、Profile、預設 severity 以 Catalog 為準，詳細正反例、不適用及未評估情況沿其 `document` 連到 Diagnostic 手冊。設定優先序、明確 mapping／慣例證據、無效或衝突選擇依[設定契約](analyzer-policy.md)與 [schema](../../rules/dotnet/configuration.xsd)判讀。本文維護理由及取捨，不複製這些機器欄位。APDDD0001 與 APDDD0002 的契約見[證據責任](#evidence)。
 
 <a id="repository"></a>
 ## Aggregate 儲存、查詢與一致性責任

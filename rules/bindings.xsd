@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="bindingText">
+    <xs:restriction base="xs:token"><xs:minLength value="1" /></xs:restriction>
+  </xs:simpleType>
+  <xs:element name="RuleBindings">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Binding" minOccurs="1" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Target" type="bindingText" minOccurs="0" maxOccurs="unbounded" />
+            </xs:sequence>
+            <xs:attribute name="diagnostic" type="bindingText" use="required" />
+            <xs:attribute name="mechanism" type="bindingText" use="required" />
+            <xs:attribute name="coverage" use="required">
+              <xs:simpleType>
+                <xs:restriction base="xs:string">
+                  <xs:enumeration value="machine-enforced" />
+                  <xs:enumeration value="partial" />
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+            <xs:attribute name="message" type="bindingText" use="required" />
+            <xs:attribute name="description" type="bindingText" />
+            <xs:attribute name="implementation" type="bindingText" use="required" />
+            <xs:attribute name="tests" type="bindingText" use="required" />
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="version" use="required" fixed="1" />
+      <xs:attribute name="language" type="bindingText" use="required" />
+    </xs:complexType>
+    <xs:unique name="uniqueBinding">
+      <xs:selector xpath="Binding" />
+      <xs:field xpath="@diagnostic" />
+    </xs:unique>
+  </xs:element>
+</xs:schema>
