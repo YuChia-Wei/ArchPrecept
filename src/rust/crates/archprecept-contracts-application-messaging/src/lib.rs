@@ -19,7 +19,8 @@ pub struct IntegrationMessageDelivery {
 pub trait IntegrationEventPublisher<E: IntegrationEvent> {
     /// Failure returned to the caller without an implicit retry.
     type Error;
-    /// Publish an event.
+    /// Publish a borrowed event and return the adapter's result. Success is
+    /// defined by the adapter and does not imply that a consumer processed it.
     fn publish(&self, event: &E) -> impl Future<Output = Result<(), Self::Error>> + Send;
     /// The default delegates once to [Self::publish] and ignores metadata.
     /// Override this method when the adapter must preserve the ID or partition.

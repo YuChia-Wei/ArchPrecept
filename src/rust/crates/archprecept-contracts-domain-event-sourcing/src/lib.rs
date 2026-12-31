@@ -23,7 +23,15 @@ pub trait EventState: DomainEntity {
 pub trait EventSourcedAggregate: AggregateRoot + DomainEventSource {
     /// Failure to confirm a commit.
     type Error;
-    /// Confirm successful persistence. A version mismatch preserves pending events.
+    /// Confirm successful persistence. For [EventSourced], supply the committed
+    /// version plus the number of pending events. Success clears the pending
+    /// list. The caller must verify the append with storage first.
+    ///
+    /// # Errors
+    ///
+    /// [EventSourced] rejects faulted instances, version overflow and mismatches.
+    /// A mismatch leaves the version and pending events intact. Reconcile the
+    /// store's result before retrying the acknowledgement.
     fn mark_changes_as_committed(&mut self, version: u64) -> Result<(), Self::Error>;
 }
 
@@ -107,7 +115,9 @@ impl<S: EventState> EventSourced<S> {
             phase: Phase::Fresh,
         }
     }
-    /// Borrow the state. A faulted instance is suitable only for inspection.
+    /// Borrow the current state, including successful pending changes.
+    /// A faulted instance is suitable only for inspection. A shared borrow
+    /// does not rule out interior mutability in a caller-defined state.
     pub fn state(&self) -> &S {
         &self.state
     }
@@ -117,7 +127,15 @@ impl<S: EventState> EventSourced<S> {
     }
 
     /// Replay exactly once, before any new events. History advances the
-    /// committed version but never enters the pending list.
+    /// committed version but never enters the pending list. Supply events
+    /// in storage order. This method consumes them without sorting or deduplication.
+    ///
+    /// # Errors
+    ///
+    /// Returns [EventSourcingError::AlreadyStarted] after a replay (even an
+    /// empty one) or a new event. A transition error or version overflow
+    /// during replay leaves the instance faulted. Discard it and reload
+    /// from confirmed history. Further operations return [EventSourcingError::Faulted].
     pub fn load_from_history(
         &mut self,
         events: impl IntoIterator<Item = S::Event>,
@@ -148,7 +166,15 @@ impl<S: EventState> EventSourced<S> {
     }
 
     /// Transition the state and append one pending event. The committed
-    /// version remains unchanged until storage confirms the append.
+    /// version remains unchanged until the caller acknowledges persistence
+    /// through [EventSourcedAggregate::mark_changes_as_committed].
+    ///
+    /// # Errors
+    ///
+    /// Returns [EventSourcingError::Faulted] on a faulted instance or
+    /// [EventSourcingError::VersionOverflow] before starting an unrepresentable
+    /// transition. If [EventState::when] returns an error, the instance
+    /// becomes faulted. Discard it because the state may have changed.
     pub fn apply(&mut self, event: S::Event) -> Result<(), EventSourcingError<S::Error>> {
         self.expected()?.checked_add(1).ok_or(VersionOverflow)?;
         self.phase = Phase::Faulted;

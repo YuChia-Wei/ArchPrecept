@@ -54,7 +54,9 @@ pub struct PageResult<T> {
 }
 
 impl<T> PageResult<T> {
-    /// Keep the supplied order and page metadata.
+    /// Take ownership of the items in their supplied order. The caller
+    /// validates counts, page size and the choice of zero- or one-based indexing.
+    /// This constructor does not check that the metadata matches the items.
     pub fn new(items: Vec<T>, total_count: usize, page_index: usize, page_size: usize) -> Self {
         Self {
             items,
@@ -63,7 +65,8 @@ impl<T> PageResult<T> {
             page_size,
         }
     }
-    /// Items on this page.
+    /// Borrow this page in the supplied order. The slice does not prevent
+    /// interior mutation of individual items.
     pub fn items(&self) -> &[T] {
         &self.items
     }

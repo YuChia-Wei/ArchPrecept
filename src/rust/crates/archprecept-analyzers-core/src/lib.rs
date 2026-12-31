@@ -12,7 +12,8 @@ mod roles;
 mod sources;
 mod syntax;
 
-/// JSON Schema shipped with this version of the architecture checks.
+/// JSON Schema for the configuration text accepted by [check].
+/// A schema match does not establish that a path resolves or a check can run.
 pub const CONFIGURATION_SCHEMA: &str = include_str!(concat!(
     env!("ARCHPRECEPT_RULES"),
     "/rust/configuration.schema.json"
@@ -86,12 +87,14 @@ pub struct Check {
     pub title: String,
     /// Rule category from the shared catalog, or `boundary` for a module pair.
     pub category: String,
-    /// Relative policy document in the repository, when the catalog defines one.
+    /// Repository-relative guide for the shared identifier, when available.
+    /// The linked guide distinguishes Rust checks from .NET examples.
+    /// Independent module checks omit this field.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub document: Option<String>,
     /// How the check was selected (`configuration`, `profile` or `contract`).
     pub activation: &'static str,
-    /// Shared rule identity, absent for a module boundary.
+    /// Shared rule identity. A module boundary serializes `ruleId` as `null`.
     pub rule_id: Option<String>,
     /// Effective severity after overrides. All findings affect the exit status.
     pub severity: String,
@@ -170,6 +173,8 @@ impl Report {
     }
 
     /// Whether any finding requires confirmation of reference identity.
+    /// The command returns exit code `2` in this case, even if the report
+    /// also contains confirmed findings.
     pub fn has_candidates(&self) -> bool {
         self.checks
             .iter()
@@ -177,9 +182,16 @@ impl Report {
     }
 }
 
-/// Check a crate or selected workspace members using the contents of archprecept.json.
-/// Use `"{}"` to discover supported ArchPrecept contracts without a file.
-/// Detection can run `cargo metadata --no-deps --frozen` in the scanned project.
+/// Check a crate or selected workspace members for architecture violations.
+///
+/// `root` must contain `Cargo.toml`. Supply JSON text in `config` rather than a
+/// filename. Without `members` the scan uses a single crate. For a workspace,
+/// list member directories relative to `root`. Pass `"{}"` to discover supported
+/// reference contracts. Detection can run `cargo metadata --no-deps --frozen`.
+///
+/// An evaluated scan returns a [Report] even when it has findings. Inspect
+/// [Report::checks] for the required subjects, [Report::skipped] for omitted
+/// scopes and [Report::has_candidates] for references that need review.
 ///
 /// # Errors
 ///
