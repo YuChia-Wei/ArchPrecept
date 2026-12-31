@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RuleBindings version="1" language="rust">
+  <Binding diagnostic="APDDD1001" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Keep aggregate ports limited to load/save and query ports free of writes and entity results.">
+  </Binding>
+  <Binding diagnostic="APDDD1003" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="The selected domain type refers to a persistence context.">
+    <TargetRole>db-context</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1005" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Keep HTTP entry points independent of direct persistence.">
+    <TargetRole>db-context</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1006" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Inject the handler or use case instead of constructing it inside an HTTP entry point.">
+    <TargetRole>handler</TargetRole>
+    <TargetRole>use-case</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1008" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="The selected mapper refers to an application or persistence service.">
+    <TargetRole>repository</TargetRole>
+    <TargetRole>use-case</TargetRole>
+    <TargetRole>handler</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1009" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/mutation.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/mutation.rs"
+    message="Change event-sourced state in the event transition only.">
+  </Binding>
+  <Binding diagnostic="APDDD1010" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Inject an explicit dependency instead of a service locator.">
+    <TargetRole>service-locator</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1011" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Separate command and query handling into different handlers.">
+    <TargetRole>command</TargetRole>
+    <TargetRole>query</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1012" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Inject the repository instead of constructing it inside the operation.">
+    <TargetRole>repository</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1013" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/mutation.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/mutation.rs"
+    message="Keep persistence writes outside projections.">
+    <TargetRole>db-context</TargetRole>
+    <TargetRole>db-set</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1014" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Route the selected HTTP entry point through a use case.">
+    <TargetRole>handler</TargetRole>
+    <TargetRole>bus</TargetRole>
+    <TargetRole>domain-event-dispatcher</TargetRole>
+    <TargetRole>domain-service</TargetRole>
+    <TargetRole>repository</TargetRole>
+    <TargetRole>query-service</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1015" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Expose a single application operation without a competing handler or transport-specific input or output.">
+  </Binding>
+  <Binding diagnostic="APDDD1016" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Keep use cases independent of other use cases, buses and transport types.">
+    <TargetRole>use-case</TargetRole>
+    <TargetRole>bus</TargetRole>
+    <TargetRole>transport</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1017" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Adapt one use case without a direct repository or domain service dependency.">
+    <TargetRole>use-case</TargetRole>
+    <TargetRole>repository</TargetRole>
+    <TargetRole>domain-service</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1018" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Keep value object state immutable outside its implementation.">
+  </Binding>
+  <Binding diagnostic="APDDD1019" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Store identity or value data in a value object instead of an entity.">
+    <TargetRole>entity</TargetRole>
+    <TargetRole>aggregate</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1020" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Hide persistence types behind the public adapter boundary.">
+    <TargetRole>db-context</TargetRole>
+    <TargetRole>db-set</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1022" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Keep the selected delivery service independent of direct persistence.">
+    <TargetRole>db-context</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1023" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Inject the handler or use case instead of constructing it inside the delivery service.">
+    <TargetRole>handler</TargetRole>
+    <TargetRole>use-case</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1024" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
+    message="Route the selected delivery service through a use case.">
+    <TargetRole>handler</TargetRole>
+    <TargetRole>bus</TargetRole>
+    <TargetRole>domain-event-dispatcher</TargetRole>
+    <TargetRole>domain-service</TargetRole>
+    <TargetRole>repository</TargetRole>
+    <TargetRole>query-service</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1025" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Encapsulate the externally writable field of the selected entity.">
+  </Binding>
+  <Binding diagnostic="APDDD1026" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Expose a read-only view of the selected entity collection.">
+  </Binding>
+  <Binding diagnostic="APDDD1027" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/mutation.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/mutation.rs"
+    message="Move this assignment into the entity that owns the field.">
+  </Binding>
+  <Binding diagnostic="APDDD1028" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/mutation.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/mutation.rs"
+    message="Initialize domain fields inside the entity or an authorized rehydration boundary.">
+  </Binding>
+  <Binding diagnostic="APDDD1029" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="Pass a time value into the entity instead of reading the current time.">
+    <Target>std::time::SystemTime::now</Target>
+    <Target>chrono::Utc::now</Target>
+    <Target>chrono::Local::now</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1030" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="The entity holds a clock in a field or takes one in a constructor.">
+    <TargetRole>clock</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1031" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
+    message="Pass a time value to the entity method instead of a clock.">
+    <TargetRole>clock</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1032" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Keep asynchronous work and I/O dependencies outside the entity.">
+    <TargetRole>repository</TargetRole>
+    <TargetRole>bus</TargetRole>
+    <TargetRole>domain-event-dispatcher</TargetRole>
+    <TargetRole>integration-event-publisher</TargetRole>
+    <TargetRole>outbox-port</TargetRole>
+    <Target>std::fs::File</Target>
+    <Target>std::net::TcpStream</Target>
+    <Target>std::net::TcpListener</Target>
+    <Target>std::net::UdpSocket</Target>
+    <Target>std::fs::read</Target>
+    <Target>std::fs::read_to_string</Target>
+    <Target>std::fs::write</Target>
+  </Binding>
+</RuleBindings>

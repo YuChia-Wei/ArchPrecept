@@ -1,0 +1,4 @@
+{
+  "rules": ["APDDD1029"],
+  "roles": { "entity": ["crate::domain::Clean"] }
+}

@@ -1,0 +1,13 @@
+[package]
+name = "archprecept-contracts-domain-event-sourcing"
+description = "In-memory replay and commit protocol for event-sourced aggregates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+archprecept-contracts-domain.workspace = true

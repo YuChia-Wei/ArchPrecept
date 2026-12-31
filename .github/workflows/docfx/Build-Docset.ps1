@@ -59,7 +59,12 @@ try {
             continue
         }
         $markdown = [IO.File]::ReadAllText($file.FullName)
-        $markdown = $markdown -creplace $taggedSource, "$sourceBase/$SourceCommit/"
+        $markdown = [regex]::Replace($markdown, $taggedSource + '(?<area>src|tests|eng|samples)/(?:dotnet/)?', {
+            param($match)
+            $area = $match.Groups['area'].Value
+            $language = if ($area -ne 'samples') { 'dotnet/' }
+            return "$sourceBase/$SourceCommit/$area/$language"
+        })
         $markdown = [regex]::Replace($markdown, '(?<=\]\()(?<path>(?:\.\./)+[^\s#)]+)', {
             param($match)
             $path = [IO.Path]::GetFullPath($match.Value, $file.DirectoryName)
@@ -94,6 +99,11 @@ try {
     [IO.File]::WriteAllText("$docset/index.md", $landingPage)
 
     if ($StableVersion) {
+        $installGuide = if ($Candidate -or (git ls-tree --name-only "v$StableVersion" -- docs/dotnet/getting-started.md)) {
+            'dotnet/getting-started.html'
+        } else {
+            'getting-started.html'
+        }
         $title = if ($Candidate) { '穩定版入口預覽' } else { '穩定版手冊' }
         $introduction = if ($Candidate) {
             "ArchPrecept $StableVersion 候選文件，僅供發布前預覽。"
@@ -107,13 +117,13 @@ try {
 $introduction
 
 - [ArchPrecept $StableVersion 固定版本手冊]($sitePath/versions/$StableVersion/)
-- [ArchPrecept $StableVersion NuGet.org 安裝指南]($sitePath/versions/$StableVersion/getting-started.html)
+- [ArchPrecept $StableVersion NuGet.org 安裝指南]($sitePath/versions/$StableVersion/$installGuide)
 "@ | Set-Content -LiteralPath "$docset/stable/index.md"
         Add-Content -LiteralPath "$docset/toc.yml" -Value "`n- name: $title`n  href: stable/index.md"
     }
 
     # Generate API pages from the shipping contracts and their XML comments.
-    $projects = Get-ChildItem -Path "$repo/src/Contracts/*/*.csproj" -File
+    $projects = Get-ChildItem -Path "$repo/src/dotnet/Contracts/*/*.csproj" -File
     foreach ($project in $projects) {
         $properties = @("-p:SourceRevisionId=$SourceCommit")
         if ($SiteVersion) { $properties += "-p:Version=$SiteVersion" }

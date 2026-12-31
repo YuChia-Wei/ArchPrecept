@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchPrecept Rust source checks",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "members": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^(?!\\.\\.?(/|$))(?!.*\\/\\.\\.?(/|$))[^:/\\\\]+(/[^:/\\\\]+)*$"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "APDDD1001",
+          "APDDD1003",
+          "APDDD1005",
+          "APDDD1006",
+          "APDDD1008",
+          "APDDD1009",
+          "APDDD1010",
+          "APDDD1011",
+          "APDDD1012",
+          "APDDD1013",
+          "APDDD1014",
+          "APDDD1015",
+          "APDDD1016",
+          "APDDD1017",
+          "APDDD1018",
+          "APDDD1019",
+          "APDDD1020",
+          "APDDD1022",
+          "APDDD1023",
+          "APDDD1024",
+          "APDDD1025",
+          "APDDD1026",
+          "APDDD1027",
+          "APDDD1028",
+          "APDDD1029",
+          "APDDD1030",
+          "APDDD1031",
+          "APDDD1032"
+        ]
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "$ref": "#/$defs/paths"
+        },
+        "aggregate": {
+          "$ref": "#/$defs/paths"
+        },
+        "mapper": {
+          "$ref": "#/$defs/paths"
+        },
+        "db-context": {
+          "$ref": "#/$defs/paths"
+        },
+        "repository": {
+          "$ref": "#/$defs/paths"
+        },
+        "use-case": {
+          "$ref": "#/$defs/paths"
+        },
+        "handler": {
+          "$ref": "#/$defs/paths"
+        },
+        "clock": {
+          "$ref": "#/$defs/paths"
+        },
+        "value-object": {
+          "$ref": "#/$defs/paths"
+        },
+        "event-sourced-aggregate": {
+          "$ref": "#/$defs/paths"
+        },
+        "db-set": {
+          "$ref": "#/$defs/paths"
+        },
+        "aggregate-repository": {
+          "$ref": "#/$defs/paths"
+        },
+        "query-repository": {
+          "$ref": "#/$defs/paths"
+        },
+        "domain-event-dispatcher": {
+          "$ref": "#/$defs/paths"
+        },
+        "integration-event-publisher": {
+          "$ref": "#/$defs/paths"
+        },
+        "outbox-port": {
+          "$ref": "#/$defs/paths"
+        },
+        "bus": {
+          "$ref": "#/$defs/paths"
+        },
+        "controller": {
+          "$ref": "#/$defs/paths"
+        },
+        "grpc-service": {
+          "$ref": "#/$defs/paths"
+        },
+        "background-service": {
+          "$ref": "#/$defs/paths"
+        },
+        "projection": {
+          "$ref": "#/$defs/paths"
+        },
+        "dispatch-handler": {
+          "$ref": "#/$defs/paths"
+        },
+        "command": {
+          "$ref": "#/$defs/paths"
+        },
+        "query": {
+          "$ref": "#/$defs/paths"
+        },
+        "transport": {
+          "$ref": "#/$defs/paths"
+        },
+        "service-locator": {
+          "$ref": "#/$defs/paths"
+        },
+        "domain-service": {
+          "$ref": "#/$defs/paths"
+        },
+        "query-service": {
+          "$ref": "#/$defs/paths"
+        },
+        "event-state": {
+          "$ref": "#/$defs/paths"
+        },
+        "persistence-mapper": {
+          "$ref": "#/$defs/paths"
+        }
+      }
+    },
+    "forbiddenDependencies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/path"
+          },
+          "to": {
+            "$ref": "#/$defs/path"
+          }
+        }
+      }
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "uniqueItems": true
+    },
+    "disabledRules": {
+      "$ref": "#/properties/rules"
+    },
+    "severity": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/properties/rules/items"
+      },
+      "additionalProperties": {
+        "enum": [
+          "Error",
+          "Warning",
+          "Info"
+        ]
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "legacy",
+          "core",
+          "web-api",
+          "messaging",
+          "event-sourcing",
+          "framework",
+          "ddd",
+          "adapters",
+          "delivery"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "pattern": "^[^:\\s*/\\\\]+(::[^:\\s*/\\\\]+)*$"
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/path"
+      }
+    }
+  }
+}

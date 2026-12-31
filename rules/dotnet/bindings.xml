@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RuleBindings version="1" language="dotnet">
+  <Binding diagnostic="APDDD1001" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/RepositoryQueryMethodAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/RepositoryQueryMethodAnalyzerTests.cs"
+    message="{0}" />
+  <Binding diagnostic="APDDD1002" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs"
+    message="Use case or handler '{0}' injects IServiceProvider; inject explicit dependencies instead">
+    <Target>System.IServiceProvider</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1003" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/AggregateInfrastructureDependencyAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/AggregateInfrastructureDependencyAnalyzerTests.cs"
+    message="Aggregate/entity '{0}' references DbContext type '{1}'"
+    description="Domain aggregates and entities must not reference the recognized DbContext role in their own type syntax. This bounded check does not cover every infrastructure technology.">
+    <Target>Microsoft.EntityFrameworkCore.DbContext</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1004" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/ControllerComplianceAnalyzerTests.cs"
+    message="Controller '{0}' has no effective ASP.NET Core ApiControllerAttribute"
+    description="Recognized concrete controllers require the ASP.NET Core attribute on the type, a base type, or the assembly. The controller scope still includes MVC ControllerBase; this does not prove runtime routing.">
+    <Target>Microsoft.AspNetCore.Mvc.ApiControllerAttribute</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1005" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/ControllerComplianceAnalyzerTests.cs"
+    message="Controller '{0}' directly references persistence member or type '{1}'"
+    description="Controllers must not reference DbContext or call recognized persistence write APIs. Method identity, overrides and interface implementations are checked; unrelated same-named methods are not persistence evidence.">
+    <Target>Microsoft.EntityFrameworkCore.DbContext</Target>
+    <Target>Microsoft.EntityFrameworkCore.DbSet`1</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1006" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/ControllerComplianceAnalyzerTests.cs"
+    message="Controller '{0}' directly constructs '{1}'; inject a Use Case interface instead" />
+  <Binding diagnostic="APDDD1007" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/MapperComplianceAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/MapperComplianceAnalyzerTests.cs"
+    message="Mapper '{0}' must be a static class"
+    description="The selected object-mapper policy requires a static class. This shape alone does not prove purity, determinism or absence of mutable static state." />
+  <Binding diagnostic="APDDD1008" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/MapperComplianceAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/MapperComplianceAnalyzerTests.cs"
+    message="Mapper '{0}' references forbidden dependency type '{1}'" />
+  <Binding diagnostic="APDDD1009" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/EventSourcedAggregateMutationAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/EventSourcedAggregateMutationAnalyzerTests.cs"
+    message="Event-sourced aggregate '{0}' mutates member '{1}' outside its contract event transition"
+    description="Local instance state mutation requires the canonical virtual event transition declared by an exact ES contract or its override. Constructors, collections and indirect helper effects are not replay or transaction proofs." />
+  <Binding diagnostic="APDDD1010" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs"
+    message="Use case or handler '{0}' uses forbidden dependency resolution '{1}'"
+    description="Use cases must declare explicit constructor dependencies and must not use service locator or attribute-based injection." />
+  <Binding diagnostic="APDDD1011" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs"
+    message="Handler '{0}' handles both command and query marker types" />
+  <Binding diagnostic="APDDD1012" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs"
+    message="Use case or handler '{0}' directly constructs repository type '{1}'" />
+  <Binding diagnostic="APDDD1013" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/ProjectionReadOnlyAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/ProjectionReadOnlyAnalyzerTests.cs"
+    message="Projection '{0}' calls persistence write operation '{1}'"
+    description="Query readers must not call recognized DbContext or DbSet write APIs, including overrides and interface implementations. Projector store ownership and arbitrary side effects are not analyzed.">
+    <Target>Microsoft.EntityFrameworkCore.DbContext</Target>
+    <Target>Microsoft.EntityFrameworkCore.DbSet`1</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1014" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/ControllerComplianceAnalyzerTests.cs"
+    message="Controller '{0}' injects forbidden dependency '{1}'; inject a Use Case interface instead" />
+  <Binding diagnostic="APDDD1015" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs"
+    message="Use Case '{0}' violates the canonical contract: {1}"
+    description="Use Cases use ExecuteAsync, a non-optional CancellationToken, and transport-neutral input/output contracts, and must not expose Handler entry points.">
+    <Target>System.Threading.CancellationToken</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1016" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs"
+    message="Use Case '{0}' depends on forbidden type '{1}'"
+    description="Use Cases must not depend directly on IMessageBus, mediators/dispatchers, transport contracts, or another Use Case." />
+  <Binding diagnostic="APDDD1017" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs"
+    message="Dispatch Handler '{0}' violates the Handler boundary: {1}" />
+  <Binding diagnostic="APDDD1018" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/ValueObjectAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/ValueObjectAnalyzerTests.cs"
+    message="Value Object '{0}' has mutable state at '{1}': {2}"
+    description="Value objects reject ordinary setters, mutable fields and known mutable containers. An init accessor alone is permitted." />
+  <Binding diagnostic="APDDD1019" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/ValueObjectAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/ValueObjectAnalyzerTests.cs"
+    message="Value Object '{0}' references an Entity through '{1}'" />
+  <Binding diagnostic="APDDD1020" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/OutboundAdapterAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/OutboundAdapterAnalyzerTests.cs"
+    message="Outbound adapter '{0}' exposes persistence type '{2}' at '{1}'; keep that type inside the adapter"
+    description="Concrete outbound adapter public fields, properties and non-port methods must not directly expose a recognized DbContext or DbSet. Constructor injection is allowed.">
+    <Target>Microsoft.EntityFrameworkCore.DbContext</Target>
+    <Target>Microsoft.EntityFrameworkCore.DbSet`1</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1021" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/OutboundAdapterAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/OutboundAdapterAnalyzerTests.cs"
+    message="Outbound adapter '{0}' is public and unsealed; declare it internal or sealed"
+    description="An externally public concrete outbound adapter should be sealed or have its visibility reduced. Port interfaces and abstract classes are excluded." />
+  <Binding diagnostic="APDDD1022" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs"
+    message="Delivery entry point '{0}' accesses persistence directly through '{1}'"
+    description="gRPC services and background services must not reference a recognized DbContext or directly invoke recognized persistence write APIs.">
+    <Target>Microsoft.EntityFrameworkCore.DbContext</Target>
+    <Target>Microsoft.EntityFrameworkCore.DbSet`1</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1023" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs"
+    message="Delivery entry point '{0}' directly constructs '{1}'; inject a Use Case interface instead" />
+  <Binding diagnostic="APDDD1024" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs"
+    message="Delivery entry point '{0}' injects forbidden dependency '{1}'; inject a Use Case interface instead" />
+  <Binding diagnostic="APDDD1025" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/EntityEncapsulationAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityEncapsulationAnalyzerTests.cs"
+    message="Entity '{0}' exposes a writable setter on '{1}'"
+    description="Encapsulate instance property writes behind domain behavior. Init-only accessors are allowed." />
+  <Binding diagnostic="APDDD1026" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/EntityEncapsulationAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityEncapsulationAnalyzerTests.cs"
+    message="Entity '{0}' exposes mutable collection '{1}'"
+    description="Do not expose a known mutable collection through a public instance field or getter." />
+  <Binding diagnostic="APDDD1027" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/EntityWriteAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityWriteAnalyzerTests.cs"
+    message="External write to entity '{0}' member '{1}'"
+    description="Direct entity instance field or property writes belong inside the entity, its nested types or its inheritance hierarchy." />
+  <Binding diagnostic="APDDD1028" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/EntityWriteAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityWriteAnalyzerTests.cs"
+    message="Object initializer for entity '{0}' is not permitted in '{1}'"
+    description="Restrict member-setting entity object initializers to entity-owned creation, identified persistence mapping or a test project identified by MSBuild." />
+  <Binding diagnostic="APDDD1029" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs"
+    message="Entity '{0}' reads the current time through '{1}'">
+    <Target>System.DateTime.Now</Target>
+    <Target>System.DateTime.UtcNow</Target>
+    <Target>System.DateTime.Today</Target>
+    <Target>System.DateTimeOffset.Now</Target>
+    <Target>System.DateTimeOffset.UtcNow</Target>
+    <Target>System.TimeProvider.GetUtcNow</Target>
+    <Target>System.TimeProvider.GetLocalNow</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1030" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs"
+    message="Entity '{0}' declares a clock dependency at '{1}'"
+    description="Keep clock dependencies out of fields, properties and constructor parameters of the entity.">
+    <Target>System.TimeProvider</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1031" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs"
+    message="Entity '{0}' accepts a clock at '{1}'">
+    <Target>System.TimeProvider</Target>
+  </Binding>
+  <Binding diagnostic="APDDD1032" mechanism="roslyn-analyzer" coverage="machine-enforced"
+    implementation="src/dotnet/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs"
+    tests="tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs"
+    message="Entity '{0}' declares an I/O dependency or asynchronous behavior at '{1}'"
+    description="Identify selected I/O dependency types and asynchronous method signatures in entity code.">
+    <Target>System.Net.Http.HttpClient</Target>
+  </Binding>
+</RuleBindings>

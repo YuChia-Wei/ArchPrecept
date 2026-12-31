@@ -23,12 +23,15 @@
     <None Include="$(MSBuildThisFileDirectory)NOTICE" Pack="true" PackagePath="/" />
     <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" />
     <!-- Ship the same authored sources, preserving relative links without a second rule catalog. -->
-    <None Include="$(MSBuildThisFileDirectory)docs/**/*.md" Pack="true" PackagePath="docs/" />
+    <None Include="$(MSBuildThisFileDirectory)docs/**/*.md" Exclude="$(MSBuildThisFileDirectory)docs/rust/**/*.md" Pack="true" PackagePath="docs/" />
     <None Include="$(MSBuildThisFileDirectory)samples/EventSourcing/Program.cs" Pack="true" PackagePath="samples/EventSourcing/" />
     <None Include="$(MSBuildThisFileDirectory)samples/Messaging/Messages.cs;$(MSBuildThisFileDirectory)samples/Messaging/Publisher.cs" Pack="true" PackagePath="samples/Messaging/" />
     <None Include="$(MSBuildThisFileDirectory)samples/Messaging/Host/Program.cs;$(MSBuildThisFileDirectory)samples/Messaging/Host/MessagingTransportOptions.cs" Pack="true" PackagePath="samples/Messaging/Host/" />
     <None Include="$(MSBuildThisFileDirectory)rules/catalog.xml" Pack="true" PackagePath="rules/" Condition="'$(MSBuildProjectName)' != 'ArchPrecept.Analyzers.Core'" />
-    <None Include="$(MSBuildThisFileDirectory)rules/configuration.xsd" Pack="true" PackagePath="rules/" />
+    <None Include="$(MSBuildThisFileDirectory)rules/bindings.xsd" Pack="true" PackagePath="rules/" />
+    <None Include="$(MSBuildThisFileDirectory)rules/dotnet/bindings.xml" Pack="true" PackagePath="rules/dotnet/" />
+    <!-- Existing .NET consumers also read rules/configuration.xsd from the nupkg. -->
+    <None Include="$(MSBuildThisFileDirectory)rules/dotnet/configuration.xsd" Pack="true" PackagePath="rules/;rules/dotnet/" />
     <None Include="$(MSBuildThisFileDirectory)rules/catalog.xsd" Pack="true" PackagePath="rules/" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,5 @@
+{
+  "forbiddenDependencies": [
+    { "from": "crate::domain", "to": "crate::application" }
+  ]
+}

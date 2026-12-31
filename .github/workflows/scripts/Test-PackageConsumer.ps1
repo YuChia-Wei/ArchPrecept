@@ -392,13 +392,13 @@ namespace Fake
 </ArchPrecept>
 '@
     $policyConfiguration | Set-Content 'policy/archprecept.project.xml'
-    Get-Content -LiteralPath "$root/tests/Consumers/PolicyMatrix.cs.txt", "$root/tests/Consumers/AdapterPolicyMatrix.cs.txt", "$root/tests/Consumers/DeliveryPolicyMatrix.cs.txt" |
+    Get-Content -LiteralPath "$root/tests/dotnet/Consumers/PolicyMatrix.cs.txt", "$root/tests/dotnet/Consumers/AdapterPolicyMatrix.cs.txt", "$root/tests/dotnet/Consumers/DeliveryPolicyMatrix.cs.txt" |
         Set-Content 'policy/Cases.cs'
     dotnet restore 'policy/Consumer.csproj'
     $policyAssets = Get-Content 'policy/obj/project.assets.json' -Raw | ConvertFrom-Json
     if ($policyAssets.libraries.PSObject.Properties.Name -match '^ArchPrecept.Contracts\.') { throw 'Analyzer-only policy consumer gained Contracts runtime dependency.' }
-    $installedCatalog = Join-Path $analyzerCache 'rules/catalog.xml'
-    $ruleIds = @(([xml](Get-Content $installedCatalog -Raw)).RuleCatalog.Rule.diagnostic)
+    $installedBindings = Join-Path $analyzerCache 'rules/dotnet/bindings.xml'
+    $ruleIds = @(([xml](Get-Content $installedBindings -Raw)).RuleBindings.Binding.diagnostic)
     foreach ($severity in @('error', 'warning', 'none')) {
         (@('root = true', '[*.cs]', 'dotnet_diagnostic.APDDD0002.severity = warning') + @($ruleIds | ForEach-Object { "dotnet_diagnostic.$_.severity = $severity" })) | Set-Content 'policy/.editorconfig'
         $PSNativeCommandUseErrorActionPreference = $false

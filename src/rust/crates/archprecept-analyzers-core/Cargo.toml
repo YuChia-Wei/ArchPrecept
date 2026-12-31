@@ -1,0 +1,18 @@
+[package]
+name = "archprecept-analyzers-core"
+description = "Architecture checks for Rust code and workspace members"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+archrules = "0.10.1"
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
+roxmltree = "0.21"
+syn = { version = "3", default-features = false, features = ["full", "parsing", "visit", "printing"] }
+serde.workspace = true
+serde_json.workspace = true

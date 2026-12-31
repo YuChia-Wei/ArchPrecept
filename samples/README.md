@@ -3,7 +3,7 @@
 These samples use ArchPrecept **0.1.0**. For a local candidate, use the matching
 packed assets. For a feed, confirm the exact version is available and configure
 its source and credentials. Preview.2 has its own versioned examples.
-[Configure package sources](../docs/getting-started.md#選擇還原來源) ·
+[Configure package sources](../docs/dotnet/getting-started.md#選擇還原來源) ·
 [Preview.2 samples](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0-preview.2/samples)
 
 - The Products Web API has a create/read flow with a process-local repository,
@@ -22,9 +22,9 @@ packages. The consumer commands select installed SDKs 8 and 10 and test the
 matching target frameworks. Choose a fresh output directory for the seven packages.
 
 ```powershell
-./eng/Build-Packages.ps1 -OutputDirectory artifacts/packages
-./eng/Test-PackageConsumer.ps1 -SdkMajor 8 -PackageDirectory artifacts/packages
-./eng/Test-PackageConsumer.ps1 -SdkMajor 10 -PackageDirectory artifacts/packages
+./eng/dotnet/Build-Packages.ps1 -OutputDirectory artifacts/packages
+./eng/dotnet/Test-PackageConsumer.ps1 -SdkMajor 8 -PackageDirectory artifacts/packages
+./eng/dotnet/Test-PackageConsumer.ps1 -SdkMajor 10 -PackageDirectory artifacts/packages
 ```
 
 The consumer script copies the example sources into isolated projects and

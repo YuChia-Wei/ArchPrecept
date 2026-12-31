@@ -1,0 +1,27 @@
+name: Rust checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/rust/**'
+      - 'rules/**'
+      - 'tests/conformance/**'
+      - 'eng/rust/**'
+      - '.github/workflows/rust.yml'
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select stable Rust with rustfmt and Clippy
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup override set stable
+      - name: Check Rust and shared rule coverage
+        shell: pwsh
+        run: ./eng/rust/Test-Workspace.ps1

@@ -64,7 +64,7 @@ canonical_path: docs/diagnostics/APDDD0002.md
 
 - 只有建構式參數或無參數方法時，型別會列為 `not-applicable`。要有帶參數的一般方法或明確介面實作才會列為 `applicable`。
 - 完成參數檢查後，方法會另外留下 `status=evaluated`、`diagnosticId=APDDD1031` 的成員紀錄，`reason` 包含方法簽章。直接參數型別無法解析時，方法會列為 `not-evaluated`。
-- `evaluated` 表示檢查已執行。若發現方法接收時鐘，仍會另外回報 APDDD1031。請依[報告對照範例](../scope-report.md#用方法參數核對執行證據)逐一核對方法。
+- `evaluated` 表示檢查已執行。若發現方法接收時鐘，仍會另外回報 APDDD1031。請依[報告對照範例](../dotnet/scope-report.md#用方法參數核對執行證據)逐一核對方法。
 
 ## 違規範例
 
@@ -133,7 +133,7 @@ dotnet_diagnostic.APDDD0002.severity = warning
 
 ### 判讀多專案的 SARIF
 
-每個專案和目標框架要使用獨立的輸出路徑。即使專案漏載分析器，編譯器仍可能產生檔案。請先[逐專案核對組件摘要](../getting-started.md#讓-ci-指出漏掛-analyzer-的專案)，再將以下範例的檔案路徑換成本次建置的結果。
+每個專案和目標框架要使用獨立的輸出路徑。即使專案漏載分析器，編譯器仍可能產生檔案。請先[逐專案核對組件摘要](../dotnet/getting-started.md#讓-ci-指出漏掛-analyzer-的專案)，再將以下範例的檔案路徑換成本次建置的結果。
 
 ```powershell
 $reports = @('Orders/diagnostics.sarif', 'Products/diagnostics.sarif')
@@ -160,12 +160,12 @@ $rows | Where-Object Status -eq 'not-evaluated' | Format-List
 
 第一份輸出分開統計組件、型別與成員的原始紀錄。第二份列出未評估的項目和原因。例如同一個值物件在型別層級為 `applicable`，某個成員卻是 `not-evaluated`，仍要查明那個成員為什麼無法評估。
 
-這段程式只用來查看原始紀錄，沒有排除被抑制的項目。若要彙整驗收結果，請使用套件內的 [Get-ArchPreceptReport.ps1](../scope-report.md)，它會依 SARIF 1.0.0 的 `suppressionStates` 或 2.1.0 的 `suppressions` 判斷哪些紀錄應該略過。範圍資訊、未評估原因和實際違規要分開看，並保留本次採用的規則組、嚴重性及[局部抑制範圍](README.md#調整嚴重性與局部抑制)。
+這段程式只用來查看原始紀錄，沒有排除被抑制的項目。若要彙整驗收結果，請使用套件內的 [Get-ArchPreceptReport.ps1](../dotnet/scope-report.md)，它會依 SARIF 1.0.0 的 `suppressionStates` 或 2.1.0 的 `suppressions` 判斷哪些紀錄應該略過。範圍資訊、未評估原因和實際違規要分開看，並保留本次採用的規則組、嚴重性及[局部抑制範圍](README.md#調整嚴重性與局部抑制)。
 
 ## 對應實作與測試
 
 - 檢查邏輯見 [ConfigurationCoverageAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/ConfigurationCoverageAnalyzer.cs)、[ValueObjectAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/ValueObjectAnalyzer.cs)、[EntityPurityAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs)。
 - 測試案例見 [ConfigurationCoverageAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ConfigurationCoverageAnalyzerTests.cs)、[ValueObjectAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ValueObjectAnalyzerTests.cs)、[EntityPurityAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs)、[DiagnosticDocumentationCoverageTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DiagnosticDocumentationCoverageTests.cs)。
 - [隨套件提供的評估報告測試](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Conformance/ScopeReport.Tests.ps1)
-- [設定檔結構](../../rules/configuration.xsd) 與[規則目錄](../../rules/catalog.xml)。
+- [設定檔結構](../../rules/dotnet/configuration.xsd) 與[規則目錄](../../rules/catalog.xml)。
 - [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/eng/Test-PackageConsumer.ps1)

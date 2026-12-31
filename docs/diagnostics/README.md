@@ -124,7 +124,7 @@ public sealed class PartnerMapper : IPartnerMapper
 
 `#pragma` 可以讓編譯器略過這一段的警告，但原始 SARIF 檔仍可能保留這筆紀錄。假設在 `restore` 後另外宣告一個未標示 `static` 的 `AnotherMapper`，建置時只會看到後者的警告。打開 SARIF 1.0.0，卻可能找到兩筆 `APDDD1007`。其中 `PartnerMapper` 的 `suppressionStates` 會有 `suppressedInSource` 標記。
 
-要統計仍需處理的違規，請使用[套件提供的評估報告工具](../scope-report.md)。工具會依報告格式排除已抑制的紀錄。直接計算診斷編號的出現次數，可能把例外也算進去。
+要統計仍需處理的違規，請使用[套件提供的評估報告工具](../dotnet/scope-report.md)。工具會依報告格式排除已抑制的紀錄。直接計算診斷編號的出現次數，可能把例外也算進去。
 
 可另參考[嚴重性設定範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)及[分析器的專案設定](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
 
@@ -134,4 +134,4 @@ public sealed class PartnerMapper : IPartnerMapper
 
 0.1.0 已包含 `APDDD1001` 到 `APDDD1024`，0.2.0 加入 `APDDD1025` 到 `APDDD1032`。0.3.0 新增官方契約的預設檢查，以及 [APDDD1031 的方法評估紀錄](APDDD0002.md#apddd1031-方法檢查)。套件的說明連結會指向該次建置所用的原始碼版本，查閱時請先確認專案實際使用的套件版本。詳見[穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)。
 
-早期預覽版的 `DBA` 前綴來自 [Dotnet Backend Analyzers](https://github.com/YuChia-Wei/ai-collaboration-framework/blob/v0.0.2/tools/DotnetBackendAnalyzers/README.md#L1-L9)。升級到 `0.1.0-preview.2` 時保留四位數字，例如 `DBA1001` 改成 `APDDD1001`。仍在使用 `0.1.0-preview.1` 的專案，可查閱[當時的診斷手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/diagnostics/README.md)與[升級診斷設定及報告](../package-usage.md#從預覽版升級-diagnostic-id)。
+早期預覽版的 `DBA` 前綴來自 [Dotnet Backend Analyzers](https://github.com/YuChia-Wei/ai-collaboration-framework/blob/v0.0.2/tools/DotnetBackendAnalyzers/README.md#L1-L9)。升級到 `0.1.0-preview.2` 時保留四位數字，例如 `DBA1001` 改成 `APDDD1001`。仍在使用 `0.1.0-preview.1` 的專案，可查閱[當時的診斷手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/diagnostics/README.md)與[升級診斷設定及報告](../dotnet/package-usage.md#從預覽版升級-diagnostic-id)。

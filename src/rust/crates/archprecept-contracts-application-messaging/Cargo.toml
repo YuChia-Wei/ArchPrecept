@@ -1,0 +1,13 @@
+[package]
+name = "archprecept-contracts-application-messaging"
+description = "Application port and delivery metadata for integration events"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+archprecept-contracts-messaging.workspace = true

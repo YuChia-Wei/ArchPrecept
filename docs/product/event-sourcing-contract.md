@@ -91,7 +91,7 @@ APDDD1009 辨識提供 When 的 ES 參考基底或精確映射的自有根。單
 
 ### 執行 Basket 範例
 
-從同版 `.nupkg` 解壓縮後，可在 `samples/EventSourcing/Program.cs` 取得 Basket 原始碼。在與來源檔分開的空目錄建立 Console 專案，並放入 [NuGet.Config](../getting-started.md#選擇還原來源)。下例使用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
+從同版 `.nupkg` 解壓縮後，可在 `samples/EventSourcing/Program.cs` 取得 Basket 原始碼。在與來源檔分開的空目錄建立 Console 專案，並放入 [NuGet.Config](../dotnet/getting-started.md#選擇還原來源)。下例使用 SDK 8／`net8.0`，SDK 10 可改用 `net10.0`。
 
 ```sh
 dotnet new console --framework net8.0 --no-restore

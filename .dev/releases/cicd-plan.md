@@ -27,7 +27,7 @@ GitHub Packages 與 NuGet.org 使用獨立的 workflow。新版本的發布使�
 ### 檢查範圍與交付
 
 1. 確認發布 repository、最近實際發布的來源、候選提交、目標版號及套件清單。核對發布基線到候選的完整差異，以及工作樹中會影響成品的變更。文件發布以最近的網站版本為基線，首次網站部署則對照其說明的已發布套件。無法確認基線時揭露缺口。
-2. 每次核對 README、使用指南、版本政策及發布說明中的版本、安裝方式、平台、套件 ID 與交付能力。依變更追查 Diagnostic 文件、規則設計理由、方法論來源、產品決策／PRD、`rules/catalog.xml`、schema、Analyzer predicate、公開契約／API XML、測試與 samples。核對連結及其內容，交叉比對預設值、Profile、severity、角色辨識、限制及驗收聲明。
+2. 每次核對 README、使用指南、版本政策及發布說明中的版本、安裝方式、平台、套件 ID 與交付能力。依變更追查 Diagnostic 文件、規則設計理由、方法論來源、產品決策／PRD、`rules/catalog.xml`、`rules/dotnet/bindings.xml`、schema、Analyzer predicate、公開契約／API XML、測試與 samples。核對連結及其內容，交叉比對預設值、Profile、severity、角色辨識、限制及驗收聲明。
 3. 確認實際 pack 輸入、隨包 README 與 XML 一致，分別核對原始碼文件、封裝內容與 feed consumer 可讀性，並依版本政策判定升版。Preview 文件須如實描述當版交付。首個正式版須完成下節全部條件。[合併與升版判準](../../docs/releases/version-policy.md#合併與升版判準)
 4. 審查結論須辨識候選提交、發布基線、已檢查及未評估範圍。每項落差列出文件或程式位置、對照來源、修正方向及是否阻擋發布。
 5. 當版說明錯誤、規則與實作不一致、驗收聲明超出實際結果，或缺少必要發布證據時，須修正或釐清後才發布。文件修正須符合有效的產品政策。涉及 Analyzer 行為或政策變更時，依其需求與驗收條件另行處理。未結 Issue 依其對當版交付的影響判斷。
@@ -35,13 +35,37 @@ GitHub Packages 與 NuGet.org 使用獨立的 workflow。新版本的發布使�
 
 ## 首個正式版條件
 
-`0.1.0` 共同交付 Analyzer、Domain、Application、Domain.EventSourcing、Messaging、Application.Messaging 與 Templates。交付範圍包括已文件化的 Analyzer 規則、自有角色映射、Domain 與 Event Sourcing 能力契約、starter、Domain／Application items、薄入口及採用者自訂的直接組件邊界測試。獨立 Architecture Testing 類別庫、傳遞依賴圖、Conformance CLI 與 IDE 外掛留待後續版本。[範本指南](../../docs/templates.md) · [組件邊界測試](../../docs/architecture-testing.md)
+`0.1.0` 共同交付 Analyzer、Domain、Application、Domain.EventSourcing、Messaging、Application.Messaging 與 Templates。交付範圍包括已文件化的 Analyzer 規則、自有角色映射、Domain 與 Event Sourcing 能力契約、starter、Domain／Application items、薄入口及採用者自訂的直接組件邊界測試。獨立 Architecture Testing 類別庫、傳遞依賴圖、Conformance CLI 與 IDE 外掛留待後續版本。[範本指南](../../docs/dotnet/templates.md) · [組件邊界測試](../../docs/dotnet/architecture-testing.md)
 
 1. 每條公開產品規則須交代外部方法論或原作者來源、來源支持範圍、產品選擇、理由與代價，並說明與相關方法論的對齊或加強。設定與範圍 Diagnostic 須說明其證據契約。缺少權威來源時須明列缺口。[規則設計依據](../../docs/product/rule-design-rationale.md) · [方法論來源](../../docs/product/methodology-references.md)
-2. 每個套件須具備完整使用說明，涵蓋安裝與認證前提、支援平台、採用模式、最小範例、設定、角色與相依邊界、失敗修正與已知限制。Analyzer-only 與 custom-contract 採用模式須能獨立使用。[安裝指南](../../docs/getting-started.md) · [套件使用指南](../../docs/package-usage.md)
+2. 每個套件須具備完整使用說明，涵蓋安裝與認證前提、支援平台、採用模式、最小範例、設定、角色與相依邊界、失敗修正與已知限制。Analyzer-only 與 custom-contract 採用模式須能獨立使用。[安裝指南](../../docs/dotnet/getting-started.md) · [套件使用指南](../../docs/dotnet/package-usage.md)
 3. 公開 API 的 XML 文件須供人與 AI 讀取，說明責任、不變條件、所有權或可變性、生命週期與限制。XML 須提供有意義的 `summary`，並按簽章及行為補充 `typeparam`、`param`、`returns` 或 `value`、`exception` 與必要的 `remarks`。須核對原始註解、生成的 XML、隨 `.nupkg` 交付的內容及從 feed 還原後的型別與成員文件。
 4. 完成建置、測試、套件、發布前文件與規則檢查、來源及授權檢查。原始碼、文件及封裝須保留適用授權與歸屬，第三方內容須符合其再散布條款。[LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [第三方授權聲明](../../THIRD-PARTY-NOTICES.md)
 5. 在 NuGet.org 確認七個套件 ID 的組織所有權並完成 SDK 8 與 10 的匿名還原及套件驗收。官網的穩定版導覽須可開啟該版的固定文件與 NuGet.org 安裝說明。
+
+<a id="rust-release"></a>
+## Rust 獨立發行規劃
+
+Rust `0.1.0` 候選版包含[分析核心、CLI 與五個選配契約](../product/rust-analysis.md#套件分工與命名)。[Cargo workspace](../../src/rust/Cargo.toml) 統一版號，原始碼維持 `publish = false`。現有 [Rust CI](../../.github/workflows/rust.yml) 只做檢查。尚未建立發布 workflow。發行標籤規劃用 `rust-v<semver>`，與 .NET 的 `v*`、NuGet 及穩定版手冊索引分開。
+
+### 在本機驗收七個成品
+
+從同一份候選原始碼執行 [Test-Workspace.ps1](../../eng/rust/Test-Workspace.ps1)，再執行 [Build-Packages.ps1](../../eng/rust/Build-Packages.ps1)。使用 PowerShell 7.4 以上及含 Clippy、rustfmt 的 stable Rust。`$outputDirectory` 指向原始碼以外、尚不存在的新輸出目錄。
+
+```powershell
+./eng/rust/Test-Workspace.ps1
+./eng/rust/Build-Packages.ps1 -OutputDirectory $outputDirectory
+```
+
+1. 先執行格式、Clippy、測試、建置及[跨語言對照](../../tests/conformance/README.md)。共用規則有變更時也執行受影響的 .NET 檢查。發行前核對公開 API、使用指南、第三方聲明、相依與最低 Rust 版本。
+2. 封裝腳本只對隔離副本指定 `crates-io`，帶入授權、說明、共用目錄、Rust 映射與 schema。執行 [`cargo package --workspace --frozen`](https://doc.rust-lang.org/cargo/commands/cargo-package.html) 驗證封裝，使用先前備妥的 Cargo 快取。`packages/` 保留各版 `.crate` 和含 SHA-256 的 `manifest.json`。整合測試的獨立 fixture 留在原始碼。
+3. [Test-PackageConsumer.ps1](../../eng/rust/Test-PackageConsumer.ps1) 從解開的成品建置 CLI，檢查只有分析器、只有契約及合用三種方式。驗證期間以解開的 crate 替換尚未上架的專案相依，核對一般相依樹、事件生命週期和診斷位置。這些步驟都不要求 registry 憑證或上傳。
+
+### 公開發行前
+
+確認 crates.io 帳號、名稱、所有權與發布權限後，依 [Cargo 發行指南](https://doc.rust-lang.org/cargo/reference/publishing.html)與當次發布授權驗證正式來源。先處理沒有內部相依的核心、Domain 和 Messaging。確認 registry 可解析對應版本後，再處理依賴核心的 CLI、依賴 Domain 的 Application 與 Domain.EventSourcing，以及依賴 Messaging 的 Application.Messaging。各組使用[明確版本相依](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#multiple-locations)。
+
+逐項比對實際上傳與驗收的內容，從乾淨環境移除本機替換，重跑 CLI 安裝、dev-dependency、五個契約與組合驗收。只完成本機測試時，保留候選狀態。
 
 ## 文件發布
 
