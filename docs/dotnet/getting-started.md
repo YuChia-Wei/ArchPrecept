@@ -1,12 +1,16 @@
 # 安裝與使用 ArchPrecept
 
-第一次試用時，只要安裝分析器就能跑完[查詢介面的練習](#首次安裝與診斷驗證)。範例會刻意讓第一次建置失敗，讓你確認編譯器真的有載入分析器，也有檢查到指定的程式碼。
+要確認分析器有沒有執行規則，可以先試著在查詢訂單的介面加一個 `Delete` 方法。這個介面符合 C# 語法，卻同時提供讀取和刪除操作。[第一次建置](#首次安裝與診斷驗證)會刻意留下這個錯誤，讓你比對修正前後的結果。
 
-本指南使用 **0.3.1**。七個套件共用版號，可以依需要個別安裝。請先從[版本說明](../releases/0.3.1.md#取得套件)確認來源是否已提供這個版本。NuGet.org 支援匿名還原，GitHub Packages 需要套件讀取權限。本機試裝請使用同一次封裝的套件。若從 0.2.0 或更早的版本升級，請先確認 [0.3.0 的官方契約預設檢查、角色設定與報告格式變更](../releases/0.3.0.md)。[0.1.0-preview.2 發布與驗收紀錄](../releases/0.1.0-preview.2.md#取得套件)
+本指南使用 .NET 套件 **0.3.1**，採用端支援 .NET SDK 8 和 10。第一次試用只需 `ArchPrecept.Analyzers.Core`。需要共用實體、儲存庫或訊息介面時，再[選擇對應的套件](#1-選擇套件)。
+
+[0.3.1 的七個套件](../releases/0.3.1.md#取得套件)都已發布到 NuGet.org 和 GitHub Packages。從 0.2.0 或更早的版本升級時，請先確認 [0.3.0 的官方契約預設檢查、角色設定與報告格式變更](../releases/0.3.0.md)。舊的預覽版另見 [0.1.0-preview.2 發布紀錄](../releases/0.1.0-preview.2.md#取得套件)。
 
 ## 選擇還原來源
 
-在練習目錄建立 `NuGet.Config`。選用 NuGet.org 時可匿名還原，以下設定清除從其他層繼承的來源。
+請在 ArchPrecept 原始碼庫外開一個空目錄，以免沿用開發專案的 `global.json` 或共用建置設定。執行 `dotnet --version` 核對目前使用的 SDK。選一個來源，在練習目錄建立 `NuGet.Config`。
+
+**從 NuGet.org 安裝**可以匿名還原。下面的 `clear` 會清除繼承的套件來源和來源對應。
 
 ```xml
 <configuration>
@@ -14,10 +18,16 @@
     <clear />
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
   </packageSources>
+  <packageSourceMapping>
+    <clear />
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+  </packageSourceMapping>
 </configuration>
 ```
 
-本機試裝時，將同一次建置的七個 `.nupkg` 放在一個目錄，改用下列設定。把 `./packages` 改為實際成品目錄，或使用其絕對路徑。NuGet.org 仍提供 xUnit、Configuration 等外部相依。
+**使用本機成品**時，請將同一次建置的七個 `.nupkg` 放進同一個目錄，改用下列設定。把 `./packages` 換成實際位置。`ArchPrecept.*` 會從指定目錄還原，xUnit 和 `Microsoft.Extensions.Configuration` 等外部相依則由 NuGet.org 提供。
 
 ```xml
 <configuration>
@@ -38,13 +48,15 @@
 </configuration>
 ```
 
-選用 GitHub Packages 時，將上例 `ArchPrecept` 來源改為 `https://nuget.pkg.github.com/YuChia-Wei/index.json`。本機需以有套件讀取權的 GitHub 帳號和具 `read:packages` 的 personal access token (classic) 驗證。GitHub Actions 可使用具 `packages: read` 且已獲套件存取權的 `GITHUB_TOKEN`。依選用工具注入憑證，例如讓 NuGet 從受保護的環境變數 `NuGetPackageSourceCredentials_ArchPrecept` 讀取 `Username=帳號;Password=權杖`。來源名稱須與變數後綴一致，權杖保留在環境或 secret store。[GitHub NuGet registry 認證](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry) · [NuGet 來源憑證](https://learn.microsoft.com/en-us/nuget/consume-packages/consuming-packages-authenticated-feeds)
+**從 GitHub Packages 安裝**時，將上例 `ArchPrecept` 的來源改為 `https://nuget.pkg.github.com/YuChia-Wei/index.json`。本機需使用有套件讀取權的 GitHub 帳號和具 `read:packages` 權限的傳統個人存取權杖（personal access token，classic）。GitHub Actions 可使用具有 `packages: read` 且已取得套件存取權的 `GITHUB_TOKEN`。
+
+例如，讓 NuGet 從受保護的環境變數 `NuGetPackageSourceCredentials_ArchPrecept` 讀取 `Username=帳號;Password=權杖`。變數後綴要和來源名稱一致。請將權杖保存在環境或機密管理服務中。[GitHub 套件認證](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry) · [NuGet 來源憑證](https://learn.microsoft.com/en-us/nuget/consume-packages/consuming-packages-authenticated-feeds)
 
 ## 首次安裝與診斷驗證
 
-準備 .NET SDK 8 或 10，在上一步的練習目錄建立以下兩個檔案。此例只安裝 Analyzer，用查詢介面上的寫入方法確認編譯器已載入規則。
+在剛才的練習目錄建立以下兩個檔案。先只安裝分析器，不用另外安裝參考契約或範本。
 
-`QuickStart.csproj` 使用精確版號。使用 SDK 10 時，可將目標框架改為 `net10.0`。
+`QuickStart.csproj` 用方括號指定精確版號。`PrivateAssets="all"` 讓參考這個專案的其他專案不會一併取得分析器。使用 SDK 10 時，可以把目標框架改成 `net10.0`。
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -75,23 +87,23 @@ dotnet restore QuickStart.csproj --configfile NuGet.Config --packages ./.package
 dotnet build QuickStart.csproj --no-restore
 ```
 
-還原成功後，第一次建置預期在 `Delete` 出現 **error APDDD1001**。預設的 `legacy` Profile 透過 `IQueryRepository` 辨識查詢角色。從查詢介面移除 `Delete`，保留 `FindName`，再次執行同一條 build 應成功。實際專案可將刪除命令交給負責寫入的 port。[APDDD1001 規則與修正](../diagnostics/APDDD1001.md)
+預設規則組 `legacy` 會啟用 [APDDD1001](../diagnostics/APDDD1001.md)。分析器依 `IQueryRepository` 的名稱辨識出查詢角色，第一次建置會在 `Delete` 上回報 **error APDDD1001**。移除 `Delete`，保留 `FindName`，再執行 `dotnet build QuickStart.csproj --no-restore`，建置應該會成功。實際專案仍需要刪除功能時，可把操作交給負責寫入的介面。
 
 ## 1. 選擇套件
 
-依下表選擇需要的套件，同一個採用端使用相同的 ArchPrecept 版號。五個 Contracts 套件提供 `net8.0` DLL，套件採用驗證涵蓋 SDK 8／`net8.0` 與 SDK 10／`net10.0`。Analyzer 以 `netstandard2.0` 編譯，由 Roslyn 載入。本版使用 Roslyn 4.8 API，請以相容的 SDK 編譯器執行。範本安裝至 SDK。
+七個套件可個別安裝，同一個專案請使用相同版號。五個參考契約套件提供 `net8.0` 組件，安裝驗收涵蓋 .NET SDK 8 搭配 `net8.0` 和 .NET SDK 10 搭配 `net10.0`。分析器以 `netstandard2.0` 為目標，使用 Roslyn 4.8 的 API，由 SDK 或開發環境內的編譯器載入。[支援範圍](../releases/version-policy.md#平台與支援範圍)
 
 | 套件 | 用途與必要相依 |
 |---|---|
-| ArchPrecept.Templates | 安裝至 .NET SDK 的 [starter、儲存庫設定與 item 範本](templates.md)以及[組件邊界測試](architecture-testing.md) |
-| ArchPrecept.Analyzers.Core | 編譯期檢查；無 Contracts runtime 相依 |
+| ArchPrecept.Templates | 安裝至 .NET SDK，提供[起始專案、共用設定和項目範本](templates.md)，也能建立[組件邊界測試](architecture-testing.md)。 |
+| ArchPrecept.Analyzers.Core | 在編譯時檢查架構規則，不會將參考契約加入應用程式的執行階段相依。 |
 | ArchPrecept.Contracts.Domain | 定義領域實體、聚合根、值物件與領域事件的契約。 |
 | ArchPrecept.Contracts.Application | 定義儲存庫、操作結果、分頁結果及同一程序內的領域事件分派介面。依賴 ArchPrecept.Contracts.Domain。 |
 | ArchPrecept.Contracts.Domain.EventSourcing | 讓聚合根重播歷史事件、記錄待提交事件並確認提交。依賴 ArchPrecept.Contracts.Domain，事件儲存由應用程式自行整合。 |
 | ArchPrecept.Contracts.Messaging | 定義跨系統交換的整合事件與請求訊息，可單獨使用。 |
 | ArchPrecept.Contracts.Application.Messaging | 提供整合事件發布介面、訊息識別碼與選用的分割鍵。依賴 ArchPrecept.Contracts.Messaging，實際傳輸由轉接器負責。 |
 
-自有模型可以單獨使用 Analyzer。需要參考契約時再加入對應套件；單獨採用 Contracts 的最小用法與相依見[各套件使用範例](package-usage.md)。
+只想使用契約時也可以略過分析器。安裝契約本身不會執行架構檢查。[各套件使用範例](package-usage.md)列出最小用法和相依關係。
 
 ### 驗證官方契約的預設檢查
 
@@ -116,7 +128,7 @@ public sealed class Plain { public Plain(TimeProvider clock) { } }
 
 再次執行上面的還原命令。每次改動後執行 `dotnet build QuickStart.csproj --no-restore -t:Rebuild -p:ErrorLog=checks.sarif`，分別核對建置結果及診斷位置。
 
-1. 保留上例。只有 `Parcel` 的建構式參數應出現 **error APDDD1030**，建置失敗。`Plain` 可以接收時鐘。
+1. 保留上例。只有 `Parcel` 的建構子參數應出現 **error APDDD1030**，建置失敗。`Plain` 可以接收時鐘。
 2. 只把 `Parcel(TimeProvider clock)` 改為 `Parcel(DateTimeOffset at)`。由外部提供時間值，建置應成功。
 3. 還原第一步的程式，若要驗證例外，在專案的 `ItemGroup` 加入 `<AdditionalFiles Include="archprecept.project.xml" />`，並在同目錄建立下列檔案。建置應成功。移除該 `Rule` 再重建，應重新出現 APDDD1030。
 
@@ -126,13 +138,13 @@ public sealed class Plain { public Plain(TimeProvider clock) { } }
 </ArchPrecept>
 ```
 
-若第一步沒有命中，請先確認還原版本、Analyzer 載入、契約身分與 suppression。正反例驗證這個專案能辨識指定違規，其他規則與專案須分別判斷。[官方契約對照表](../product/analyzer-policy.md#目前預設與選用) · [評估範圍與執行證據](scope-report.md)
+如果第一步沒有失敗，先確認套件版號和分析器是否成功載入，再查 `Parcel` 實作的介面來自哪個組件，以及這條規則有沒有遭到停用或抑制。這個練習只能確認 `Parcel` 的建構子有受檢。[官方契約對照表](../product/analyzer-policy.md#目前預設與選用) · [評估範圍與執行證據](scope-report.md)
 
-想再驗證業務邊界時，請從空白目錄開始[優惠到期練習](aicf-stryker.md)。你可以先用 AICF 設計時間邊界，再用 Stryker.NET 確認測試能否抓到到期當下算錯的問題。
+時間改由外部傳入之後，到期當下還能不能使用優惠，要靠業務測試確認。可以另開一個目錄進行[優惠到期練習](aicf-stryker.md)，用 AI Collaboration Framework 協助設計案例，再用 Stryker.NET 檢查測試能否抓出邊界錯誤。
 
 ## 2. 明確選規則與角色
 
-除了官方契約的預設檢查，未指定 Profile 時會採用 `legacy`，啟用 APDDD1001–APDDD1017 與命名慣例。要驗證自有契約，沿用前述 Analyzer-only 練習，把 `Orders.cs` 換成下例，移除命名慣例可識別的 marker。
+已有自己的查詢介面，名稱也和 `IQueryRepository` 不同時，可以讓分析器依完整型別名稱與組件辨識角色。請回到[第一次練習](#首次安裝與診斷驗證)只參考分析器的 `QuickStart.csproj`。若沿用了上一節的目錄，先移除額外的 Domain 套件參考和舊的 `AdditionalFiles`，再把 `Orders.cs` 換成下例。
 
 ```csharp
 namespace Shop;
@@ -146,7 +158,7 @@ public interface IOrderQueries : IReadPort
 }
 ```
 
-建立 `archprecept.project.xml`，以完整 CLR 型別名稱與專案的 assembly name 映射自有介面。
+將以下內容存成 `archprecept.project.xml`。`Role` 將 `QuickStart` 組件中的 `Shop.IReadPort` 指定為查詢儲存庫。`Expected` 讓你能追蹤 `Shop.IOrderQueries` 是否被辨識，單獨使用它不會指定角色。
 
 ```xml
 <ArchPrecept version="1" profiles="core" namingConventions="false">
@@ -155,7 +167,7 @@ public interface IOrderQueries : IReadPort
 </ArchPrecept>
 ```
 
-在 `QuickStart.csproj` 的 `<Project>` 內加入以下項目，將設定檔傳給 Analyzer。
+在 `QuickStart.csproj` 的 `<Project>` 內加入下列項目，讓編譯器把設定檔傳給分析器。
 
 ```xml
 <ItemGroup>
@@ -163,17 +175,23 @@ public interface IOrderQueries : IReadPort
 </ItemGroup>
 ```
 
-再次建置會得到 **error APDDD1001**。移除 `Delete` 後，建置應成功。此例的型別與組件名稱對應前述檔案。移入其他專案時請替換實際名稱，泛型 metadata name 須含 arity，例如 ``Shop.IReadPort`1``。找不到明確 mapping 會回報 APDDD0001。Profile 可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd`、`adapters`、`delivery` 的聯集。[設定契約、Profile、角色、合併與例外](../product/analyzer-policy.md)
+重新執行還原與建置命令，`Delete` 應該再次出現 **error APDDD1001**。移除後建置應成功。即使關閉命名慣例，這次也能靠明確的角色設定辨識查詢介面。
 
-`framework` 是規則慣例 Profile。VO 採嚴格不可變政策，private setter 亦受檢查。APDDD1018 與 APDDD1019 對官方 VO 契約預設生效，嚴重性為 Warning。自有 VO 契約可配合 `ddd` 或個別 `enabled="true"` 啟用。
+移到其他專案時，請換成實際的組件名稱。泛型的中繼資料名稱還要包含型別參數個數。例如，`IReadPort<T>` 在設定中要寫成 ``Shop.IReadPort`1``。無法解析契約時，先處理 [APDDD0001](../diagnostics/APDDD0001.md)。
+
+未指定規則組（Profile）時，分析器採用 `legacy`，啟用 `APDDD1001` 到 `APDDD1017`。命名慣例由 `namingConventions` 另外控制。也可以用逗號合併多個[規則組](../product/analyzer-policy.md)，或逐條啟用。官方契約的預設檢查仍會保留。
+
+例如，自訂值物件需要指定 `value-object` 角色，並選用 `ddd` 或逐條啟用。官方契約則預設檢查 [APDDD1018](../diagnostics/APDDD1018.md) 和 [APDDD1019](../diagnostics/APDDD1019.md)。兩條預設都是警告，即使是 `private set` 也可能觸發第一條。
 
 ## 多專案方案的集中掛載
 
-每個要檢查的 C# 專案都需要在自己的編譯載入 Analyzer。`ArchPrecept.Analyzers.Core` 採 `PrivateAssets="all"`，Domain 或 Application 專案上的套件參考不會透過 ProjectReference 傳給外層。`ArchPrecept.Contracts.*` 提供選配契約，Analyzer 的掛載由編譯端獨立設定。將 `Directory.Build.props` 放在所有目標專案的共同上層目錄，例如 repository 根目錄或 `src/`，即可讓每個符合條件的專案評估同一套件參考與 AdditionalFiles。
+假設 `Application` 已經安裝分析器，參考它的 `Delivery` 也會受檢嗎？前例使用 `PrivateAssets="all"`，分析器不會透過 `ProjectReference` 傳遞。每個要檢查的 C# 專案都需要自己載入分析器。
+
+可以把 `Directory.Build.props` 放在這些專案的共同上層，例如原始碼庫根目錄或 `src/`。符合條件的專案就能共用同一組套件參考和 `AdditionalFiles`。是否使用參考契約由各專案自行決定。
 
 ### 建立四層練習方案
 
-先在全新練習目錄配置 [NuGet.Config](#選擇還原來源)，並依目前 SDK [安裝同版範本](templates.md#安裝範本)。下例使用 PowerShell 7。產生器會把 `0.3.1` 精確版號、載入錯誤閘門與兩層 AdditionalFiles 接線放入共用 props。若目錄已有組建或 XML 設定，先按[合併步驟](templates.md#合併現有組建與設定)處理。
+下例使用 PowerShell 7。先在全新的目錄設定 [NuGet.Config](#選擇還原來源)，並[安裝 0.3.1 範本](templates.md#安裝範本)。`ap-repo-config` 會指定精確版號，把載入失敗視為建置錯誤，並傳入共用與各專案的設定。目錄已有同名檔案時，請先看[合併步驟](templates.md#合併現有組建與設定)。
 
 ```powershell
 dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-conventions false --dry-run
@@ -195,7 +213,7 @@ foreach ($project in $projects) {
 }
 ```
 
-根目錄的 `archprecept.repository.xml` 選用上面指定的 Profile 並關閉名稱推測。每個專案的 `archprecept.project.xml` 可只宣告分層，或同時放入該專案能解析的角色 mapping。下例以自有介面及型別觸發外圍規則，四個專案都只安裝 Analyzer。
+根目錄的 `archprecept.repository.xml` 會選用指定的規則組，並關閉命名推測。各專案則用 `archprecept.project.xml` 指定分層與該專案能解析的角色。下例的四個專案都只安裝分析器。
 
 ```powershell
 '<ArchPrecept version="1" layer="domain" />' | Set-Content Domain/archprecept.project.xml
@@ -216,7 +234,7 @@ foreach ($project in $projects) {
 
 ### 觀察違規與組件範圍
 
-下列命令會在全新練習目錄寫入兩份設定檔，再加入兩個故意的外圍違規。APDDD1020 與 APDDD1024 會提升為 Error，組件範圍 APDDD0002 會提升為 Warning。已有設定檔的方案請先依套件指南合併需要的鍵。[在既有方案調整診斷嚴重性](package-usage.md#在既有方案調整診斷嚴重性) · [在 CI 核對各專案的組件摘要](package-usage.md#在-ci-核對各專案的組件摘要)
+接著在同一個練習目錄寫入兩份設定，將 `APDDD1020`、`APDDD1024` 提高為錯誤，將 `APDDD0002` 提高為警告，再加入兩處刻意留下的違規。若是既有方案，請先[合併嚴重性設定](package-usage.md#在既有方案調整診斷嚴重性)，再[核對各專案的組件摘要](package-usage.md#在-ci-核對各專案的組件摘要)。
 
 ```powershell
 @('is_global = true', 'dotnet_diagnostic.APDDD0002.severity = warning') | Set-Content .globalconfig
@@ -243,16 +261,19 @@ dotnet restore $solution --configfile NuGet.Config
 dotnet build $solution --no-restore -p:ErrorLog=scope.sarif
 ```
 
-第一次建置預期因 Infrastructure 將 storage context 暴露在 Outbox adapter 的公開成員，以及 Delivery worker 依賴 Domain Service 而失敗。讓 context 保持私有並移除 worker 的 Domain Service 相依，再重新建置。實際應用的 worker 可依其行為注入 Application UseCase。[APDDD1020](../diagnostics/APDDD1020.md) · [APDDD1024](../diagnostics/APDDD1024.md)
+這次建置預期會失敗。`Infrastructure` 的 `Store.Context` 讓外部取得儲存用的 `StorageContext`，觸發 [APDDD1020](../diagnostics/APDDD1020.md)。`Delivery` 的 `PriceWorker` 又透過建構子直接依賴領域服務 `IPricing`，觸發 [APDDD1024](../diagnostics/APDDD1024.md)。
+
+把 `Context` 改成私有，移除尚未使用的 `IPricing` 相依。若背景工作確實需要計價，讓它呼叫負責該流程的使用案例。
 
 ```powershell
 $adapter.Replace('public StorageContext Context', 'private StorageContext Context') | Set-Content Infrastructure/Store.cs
 $worker.Replace('    public PriceWorker(IPricing pricing) { }', '') | Set-Content Delivery/Worker.cs
+dotnet build $solution --no-restore -t:Rebuild -p:ErrorLog=scope.sarif
 ```
 
 ### 讓 CI 指出漏掛 Analyzer 的專案
 
-將下面的 PowerShell 7 腳本存成方案根目錄的 `Test-AnalyzerScope.ps1`，在該目錄執行。由採用端在表內逐一列出專案路徑及其組件名稱。刻意排除的專案可填 `$null` 並註明理由。這份清單獨立於 Analyzer 的掛載條件，因此某個專案退出掛載時，CI 仍會尋找它。
+在持續整合（CI）環境中，少裝分析器的專案仍可能建置成功。把下面的 PowerShell 7 腳本存成方案根目錄的 `Test-AnalyzerScope.ps1`，逐一列出預期受檢專案及組件名稱。有意排除的專案可以填 `$null` 並註明原因。這份清單獨立於安裝條件，就算其中一個專案漏裝，腳本仍會檢查它。
 
 ```powershell
 param([Parameter(Mandatory)][string]$Solution)
@@ -262,11 +283,11 @@ $assemblies = [ordered]@{
     'Application/Application.csproj'       = 'Application'
     'Infrastructure/Infrastructure.csproj' = 'Infrastructure'
     'Delivery/Delivery.csproj'             = 'Delivery'
-    # 方案若有測試宿主，可明列排除，因為本次只檢查產品組件：
+    # 如果有測試專案，可明列排除，這個例子只檢查產品組件。
     # 'tests/Shop.Tests/Shop.Tests.csproj' = $null
 }
 
-# 此練習每個專案編譯一個 TFM。相同的檔名會分別寫在各專案目錄內。
+# 每個專案只有一個目標框架。各自的靜態分析結果檔會寫入專案目錄。
 $reportName = "scope-$([guid]::NewGuid().ToString('N')).sarif"
 dotnet build $Solution --no-restore -t:Rebuild "-p:ErrorLog=$reportName"
 $buildExit = $LASTEXITCODE
@@ -309,7 +330,7 @@ foreach ($project in $assemblies.Keys) {
     }
 }
 $failures | ForEach-Object { Write-Output $_ }
-Write-Output "建置退出碼 $buildExit；組件納管檢查失敗 $($failures.Count) 項"
+Write-Output "建置退出碼 $buildExit，組件檢查失敗 $($failures.Count) 項"
 if ($buildExit -ne 0 -or $failures.Count -gt 0) { exit 1 }
 ```
 
@@ -317,9 +338,9 @@ if ($buildExit -ne 0 -or $failures.Count -gt 0) { exit 1 }
 pwsh -NoProfile -File ./Test-AnalyzerScope.ps1 -Solution $solution
 ```
 
-修正違規後預期建置成功、四個組件均通過納管檢查。Domain 與 Application 可以回報 `no-recognized-roles`，Infrastructure 與 Delivery 的角色命中會回報 `configured`。每次完整重建都使用新的 SARIF 檔名，先前成功的輸出可以留在原地。組件狀態為 `not-evaluated` 時，檢查 APDDD0001。缺少摘要時，檢查套件參考、AdditionalFiles、全域 severity 及本次實際編譯的專案。[APDDD0002 狀態與 SARIF 欄位](../diagnostics/APDDD0002.md)
+修正違規後預期建置成功、四個組件都有本次編譯的摘要。Domain 與 Application 可以回報 `no-recognized-roles`，Infrastructure 與 Delivery 的角色命中會回報 `configured`。每次完整重建都使用新的 SARIF 檔名，避免誤用之前的報告。此例假設每個專案僅有一個目標框架。多目標專案需要分別保存並檢查每次編譯的報告。組件狀態為 `not-evaluated` 時，先查 `APDDD0001`。缺少摘要時，請核對套件參考、`AdditionalFiles`、全域診斷嚴重性設定和本次實際編譯的專案。[APDDD0002 狀態與 SARIF 欄位](../diagnostics/APDDD0002.md)
 
-在練習複本的 `Infrastructure/Infrastructure.csproj` 內加入以下項目，模擬產品專案退出掛載。保留上一輪的 SARIF，重新執行 `dotnet restore $solution --configfile NuGet.Config`，再跑同一個腳本。預期建置退出碼為 0，納管檢查指出 `Infrastructure/Infrastructure.csproj` 缺少組件摘要，腳本退出碼為 1。移除此項目、重新 restore 並執行腳本即可恢復。
+在練習複本的 `Infrastructure/Infrastructure.csproj` 內加入以下項目，模擬這個專案漏裝分析器。保留上一輪的 SARIF，重新執行 `dotnet restore $solution --configfile NuGet.Config`，再跑同一個腳本。預期建置退出碼為 0，組件檢查指出 `Infrastructure/Infrastructure.csproj` 缺少組件摘要，腳本退出碼為 1。移除此項目、重新還原並執行腳本即可恢復。
 
 ```xml
 <ItemGroup>
@@ -327,9 +348,11 @@ pwsh -NoProfile -File ./Test-AnalyzerScope.ps1 -Solution $solution
 </ItemGroup>
 ```
 
-組件摘要能證明本次編譯載入了設定、辨識了哪些角色。APDDD1020、APDDD1024 等規則違規由各自的診斷及 severity 判讀，設為 Error 時會讓腳本回傳失敗，即使組件納管檢查全數通過。組件引用方向可另用[組件相依測試](architecture-testing.md)驗證。
+組件摘要可以用來確認是否載入設定及辨識角色。即使四個組件都有摘要，只要 `APDDD1020` 或 `APDDD1024` 仍是錯誤，建置和腳本都會失敗。組件之間的參考方向可以另用[組件相依測試](architecture-testing.md)驗證。
 
 ## 3. 執行、讀懂並修正
+
+在有測試的專案或方案目錄，依序執行還原、建置與測試。靜態分析結果檔（SARIF）會保留診斷、角色辨識依據與評估狀態。使用多個專案時，請到各自的專案目錄查看同名檔案。
 
 ```powershell
 dotnet restore
@@ -337,43 +360,51 @@ dotnet build --no-restore -p:ErrorLog=diagnostics.sarif
 dotnet test --no-restore
 ```
 
-Error 會使 build 非零退出；Warning 預設不阻擋，除非採用端設定 warnings-as-errors。在 `.editorconfig` 可提高個別規則：
+錯誤會讓建置以非零退出碼結束。警告預設不會阻擋建置，但可以將警告視為錯誤。例如在 `.editorconfig` 中只提高值物件可變狀態這一條規則的嚴重性。
 
 ```ini
 [*.cs]
 dotnet_diagnostic.APDDD1018.severity = error
 ```
 
-標準 severity 最後套用，但不會啟用被 Profile 排除的規則。IDE HelpLink 或 [Diagnostic 索引](../diagnostics/README.md) 說明修正方向。SARIF 可讀到規則 ID、角色證據、信心及狀態。命令列建置可能省略 APDDD0002 的 Info，需要保留組件及型別範圍時，請用全域 severity 將它提升為 Warning。`applicable` 僅表示宣告符合適用條件。[APDDD0002 的 `.globalconfig` 範例與狀態說明](../diagnostics/APDDD0002.md#設定與-suppression)
+調整嚴重性不會啟用已排除的規則。需要修正範例時，請從開發環境的說明連結或[診斷索引](../diagnostics/README.md)進入。命令列可能不顯示資訊等級的 `APDDD0002`，可以用[全域設定提高嚴重性](../diagnostics/APDDD0002.md#設定與-suppression)。報告中的 `applicable` 只代表符合適用條件，還要核對執行紀錄。
 
-採用端 CI 應將 CS8032／CS9057／AD0001 當作 Analyzer 載入／執行失敗，例如 csproj 設定 `<WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>`。NuGet 安裝本身不會替整個 repository 建立 CI gate，仍需 CI 實際執行受檢查的 project。
+自動化建置需要實際編譯受檢專案，並在分析器無法載入或執行時停止。例如，將前例的 `<WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>` 加入專案屬性。只安裝套件不會替整個原始碼庫設定這些檢查。
 
 ## 4. 從小範例開始
 
-Repository 中的 `samples/Products/README.md` 說明如何執行 Products Web API、無外部服務的 adapter、HTTP／UseCase 測試及故意違規。從 `.nupkg` 開始時，可用 `.nuspec` 的 repository commit 取得完整方案。Event Sourcing 與 Messaging 練習的可複製原始碼位於解壓後的 `samples/`。[Event Sourcing 範例](../product/event-sourcing-contract.md#執行-basket-範例) · [Messaging 範例](../product/messaging-contract.md#執行訊息與發布範例)
+想從 HTTP 請求一路追到領域物件，可以照著 [Products 範例](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/samples/Products/README.md)建立和讀取產品，執行測試，再加入刻意違規的值物件。完整方案隨原始碼提供。解開 `.nupkg` 後，`samples/` 另有可直接複製的[事件溯源](../product/event-sourcing-contract.md#執行-basket-範例)與[訊息發布](../product/messaging-contract.md#執行訊息與發布範例)範例。
 
 ## 5. 理解規則與版本範圍
 
-[規則設計依據](../product/rule-design-rationale.md) 說明每條規則保護的責任、採用限制及成本；[方法論來源](../product/methodology-references.md) 區分作者原則與產品具體政策。先確認規則適用的角色與 Profile，再依 Diagnostic 的 predicate／限制判讀結果。自有契約 mapping 讓 Analyzer 辨識角色，不會自動免除該角色已選的契約限制。
+把自訂介面對應到某個角色，代表分析器會依已選的規則檢查它。先確認[規則想保護的責任與採用成本](../product/rule-design-rationale.md)，再對照[方法論來源](../product/methodology-references.md)與各規則能判定的範圍。
 
-例如 Aggregate Repository 的 criteria 查詢應由 query port 找候選 ID，再由命令端載入 Aggregate 並驗證目前狀態；純 Mapper 不負責查詢資料；UseCase 的 Input 不直接承載 HTTP 或 broker 型別。這些都是具體採用政策，其方法論支持與適用條件在各規則說明中列出。
+例如，要修改所有待付款訂單時，先讓查詢介面找出候選識別碼，再由命令端載入每筆訂單，確認目前仍可修改。轉換資料的程式只接收查好的資料，使用案例的輸入也不需要攜帶 HTTP 或訊息代理的型別。
 
-升級請核對採用的套件版號、Diagnostic ID 與 CI 設定。[升級影響](../releases/0.3.1.md#升級影響) · [穩定線相容政策](../releases/version-policy.md#穩定版相容與維護)
+升級時請核對套件版本、診斷編號與自動化建置設定。[升級影響](../releases/0.3.1.md#升級影響) · [穩定線相容政策](../releases/version-policy.md#穩定版相容與維護)
 
-Contracts 套件在 `lib/net8.0/<Assembly>.xml` 提供 API 文件；Analyzer 的對應 DLL/XML 在 `analyzers/dotnet/cs/`，不作為 runtime reference。每包的 `docs/` 直接封裝同一份原創說明，`rules/catalog.xml` 保持唯一機器來源。編譯器／IDE 從 DLL 旁 XML 讀 tooltip，AI 或人工可直接讀 XML 的 member ID、summary／param／returns／value／remarks。此版的 HelpLink／SARIF 指向組件 informational version 的來源 SHA；無 Git source revision 的開發 build 不符合文件交付驗收。
+參考契約的 API 說明放在 `lib/net8.0/<組件名稱>.xml`。分析器的組件和 XML 文件在 `analyzers/dotnet/cs/`，由編譯器載入。可以在開發工具查看提示，或直接從 XML 查型別和成員的用途、參數、回傳值及限制。
 
-規則文件中的程式碼與測試相對路徑指向 repository 的同一來源修訂，未把產品原始碼當作 runtime 套件內容。離線閱讀先用隨包 rationale、Diagnostic 手冊與使用指南；追查實作時使用 `.nuspec` repository commit 或 Diagnostic 固定 SHA 連結。
+**已發布套件和目前原始碼的路徑有差異。** 查 `0.3.1` 時，可以從[固定版手冊](https://yuchia-wei.github.io/ArchPrecept/versions/0.3.1/)或解壓後的 `docs/README.md` 開始。要追查當時的實作，請使用 `.nuspec` 的 `repository` 提交識別碼，或從編譯器和 SARIF 的說明連結開啟對應版本。
+
+| 要查的資料 | .NET 0.3.1 已發布套件 | 目前原始碼 |
+|---|---|---|
+| 安裝指南 | `docs/getting-started.md` | `docs/dotnet/getting-started.md` |
+| 規則與診斷訊息 | `rules/catalog.xml` 第 1 版 | [共用目錄](../../rules/catalog.xml)第 2 版與 [.NET 映射](../../rules/dotnet/bindings.xml) |
+| 專案 XML 設定結構 | `rules/configuration.xsd` | [rules/dotnet/configuration.xsd](../../rules/dotnet/configuration.xsd)，設定版本仍為 `1` |
+
+目前原始碼封裝的 NuGet 套件會同時提供 `rules/configuration.xsd` 和 `rules/dotnet/configuration.xsd`。這兩個位置對應同一份設定結構。
 
 ### 安裝後的常見判讀
 
 | 現象 | 檢查方式 |
 |---|---|
-| NU1101／NU1102 找不到套件或精確版號 | 執行 `dotnet nuget list source --configfile NuGet.Config`，確認來源、版本及 source mapping。切換來源驗證時使用空的 `--packages` 目錄與 `--no-cache`，確保實際查詢指定來源。 |
-| 私有來源回傳 401／403 | 核對 GitHub 帳號與持有者權限、token scope、有效期及套件存取權，再以正確的來源名稱注入憑證。 |
-| NU1202 或找不到 targeting pack | 將 Contracts consumer 的 TFM 設為受支援的 `net8.0` 或 `net10.0`，以 `dotnet --version` 確認選到相應 SDK。 |
-| CS8032／CS9057／AD0001 | 確認載入的 Analyzer 版號與實際 SDK／IDE 編譯器，先處理載入或執行錯誤，再解讀規則結果。 |
-| XML 放在專案中卻未生效 | 確認已加入 AdditionalFiles；沒有 APDDD0001 不代表未傳入的檔案已被讀取 |
-| 提高 severity 仍沒有規則執行 | 確認受檢型別採用對應官方契約，或已用 Profile／Rule 啟用該規則；severity 不啟用被排除的規則 |
-| 自有型別沒有診斷 | 核對完整 metadata name、泛型 arity、assembly 與 Expected；不要將未辨識視為合規 |
-| 結果與設計意圖不同 | 先讀 roleEvidence、predicate 與已知限制，確認誤判或不支援範圍；最小 suppression 只暫停檢查，不證明另一政策已被驗證 |
-| API tooltip 或套件文件不足 | 以本版 docs 確認責任與限制；完整可讀的 XML summary 及實際隨包文件是正式版發布前要求，不以成功安裝替代文件驗收 |
+| `NU1101` 或 `NU1102` 找不到套件或指定版號 | 執行 `dotnet nuget list source --configfile NuGet.Config`，確認來源、版本及套件來源對應。切換來源驗證時，使用空的 `--packages` 目錄與 `--no-cache`。 |
+| 私有來源回傳 `401` 或 `403` | 核對帳號和套件讀取權、權杖權限與有效期限，以及環境變數使用的來源名稱。 |
+| `NU1202` 或找不到目標框架套件 | 確認專案的目標框架與套件相容。使用 `dotnet --version` 核對 SDK，練習請用 `net8.0` 或 `net10.0` 搭配相應的 SDK。 |
+| `CS8032`、`CS9057` 或 `AD0001` | 分別核對分析器是否能載入、編譯器是否支援該版本，以及執行時是否發生例外。 |
+| 放入 XML 後沒有生效 | 確認檔名和 `AdditionalFiles`。未傳給編譯器的檔案不會觸發 `APDDD0001`。 |
+| 提高嚴重性卻沒有診斷 | 先確認契約、規則組與個別規則設定。嚴重性只套用到已啟用的規則。 |
+| 自訂型別沒有診斷 | 核對完整型別名稱、泛型參數個數、組件名稱及 `Expected` 的評估紀錄。 |
+| 結果與設計意圖不同 | 對照 `roleEvidence`、`predicate` 和已知限制，先釐清是否誤判。抑制診斷會隱藏訊息，程式的行為仍然相同。 |
+| 查不到 API 提示 | 核對還原版本、組件旁的同名 XML 和對應的 `member`。開發環境使用不同版本時，請以專案實際還原的內容為準。 |

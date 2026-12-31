@@ -1,27 +1,39 @@
 # 用一般測試限制組件的直接依賴
 
-[0.3.1 範本套件](templates.md#安裝範本)提供 `ap-boundary-test`。在已有 xUnit 的測試專案中參考受檢與禁止依賴的兩個組件，各選一個**定義在該組件內**的公開型別。參考可來自專案或 NuGet。此測試只需 SDK、xUnit 與選定的組件參考。
+假設團隊希望領域層不依賴網站專案。有人在領域物件的建構子加上一個網站專案的型別，程式仍可能編譯成功。要在測試時攔下這種變更，可以用 [ArchPrecept.Templates 0.3.1](templates.md#安裝範本) 的 `ap-boundary-test` 建立一個 xUnit 測試。
 
-安裝範本後，可在 Products 的練習副本中執行。先依範例的還原說明配置 `NuGet.Config`，再於副本的根目錄執行。以下使用預設的 `net8.0`。驗證 `net10.0` 時，請在兩條測試命令都加上 `-p:SampleTargetFramework=net10.0`。測試專案已參考 Products.Api，並經 Application 契約套件取得 Domain。[Products 範例](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/samples/Products/README.md)
+測試專案要能參考兩個組件，來源可以是專案或 NuGet 套件。各選一個**定義在該組件內的公開型別**，用 `--sourceType` 指定要檢查的組件，`--forbiddenType` 指定它不能直接參考的組件。執行時只需要 .NET SDK、xUnit 和這兩個組件，不必載入分析器。
+
+## 用同一對組件試兩個方向
+
+安裝範本後，依 [Products 範例](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/samples/Products/README.md)準備一份可還原的複本，進入複本根目錄。測試專案直接參考 `Products.Api`，也透過應用層契約取得 `ArchPrecept.Contracts.Domain`。預設目標是 `net8.0`。若使用 SDK 10 測試 `net10.0`，兩次 `dotnet test` 都要加上 `-p:SampleTargetFramework=net10.0`。
+
+先確認領域契約沒有直接參考 `Products.Api`。
 
 ```sh
 dotnet new ap-boundary-test -n DomainCannotReferenceProductsApi --namespace Products.Tests.Architecture --sourceType ArchPrecept.Contracts.Domain.IDomainEvent --forbiddenType Products.Sample.Product -o Tests
 dotnet test Tests/Products.Tests.csproj --filter FullyQualifiedName~DomainCannotReferenceProductsApi
 ```
 
-預期一項測試通過。用相反方向驗證失敗訊息。Products.Api 編譯結果直接使用 Domain。
+預期有一項測試通過。接著交換方向。`Products.Api` 實際用到領域契約，所以這次要看到測試失敗。
 
 ```sh
 dotnet new ap-boundary-test -n ProductsCannotReferenceDomain --namespace Products.Tests.Architecture --sourceType Products.Sample.Product --forbiddenType ArchPrecept.Contracts.Domain.IDomainEvent -o Tests
 dotnet test Tests/Products.Tests.csproj --no-restore --filter FullyQualifiedName~ProductsCannotReferenceDomain
 ```
 
-預期失敗訊息列出 `ProductsCannotReferenceDomain`、`Products.Api` 與 `ArchPrecept.Contracts.Domain`。此練習故意禁止 Products 的實際依賴。請移除練習生成的 `Tests/ProductsCannotReferenceDomain.cs`，再執行測試。用於自己的專案時，先確定要維持的依賴方向，若測試發現禁止的參考，將該引用移到正確的層級後重建。
+失敗訊息會列出測試名稱 `ProductsCannotReferenceDomain`、來源組件 `Products.Api` 和禁止的相依 `ArchPrecept.Contracts.Domain`。這個方向是為了練習判讀而刻意禁止的。請從練習複本移除 `Tests/ProductsCannotReferenceDomain.cs`，再執行 `dotnet test Tests/Products.Tests.csproj --no-restore`。
 
-`--namespace` 指定測試類別的命名空間，省略時使用全域命名空間。產生的公開類別與測試方法均含 XML 摘要。`-n` 同時指定規則識別碼與產生的測試型別。要增加一條禁止邊，以另一個名稱選擇另兩個型別。要測不同 TFM 或建置組態，請對各自輸出執行測試。
+## 套用到自己的專案
 
-例如失敗訊息顯示 `Shop.Domain → Shop.Sql` 時，可在 IDE 對 `Shop.Sql` 提供的型別執行「尋找所有參考」，檢查位於 `Shop.Domain` 的結果。若建構子新增了 `Shop.Sql.OrderStore` 參數，光是宣告這個型別就可能留下直接組件參考。測試會指出這條組件依賴，實際使用位置則由原始碼查得。
+`-n` 同時指定測試類別和失敗訊息中的名稱。每多檢查一個方向，請換一個名稱。`--namespace` 決定產生的類別放在哪個命名空間，省略時使用全域命名空間。若有不同的目標框架或建置組態，請分別對相應的輸出執行測試。
 
-測試從一般未裁剪組件的 AssemblyRef metadata 讀取直接參考，按名稱、culture、public key token 比對，涵蓋該組件身分的各版本。產生碼與第三方套件只要實際留下這條參考，就納入判讀。必要型別或組件缺少時，編譯或載入會失敗；選到同一組件也會失敗。不同 namespace 的同名型別不影響組件辨識。相同名稱、culture 及簽章身分的二進位在此規則視為同一目標。[.NET 組件參考 API](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.getreferencedassemblies)
+例如測試指出 `Shop.Domain → Shop.Sql`，可以在開發工具找出 `Shop.Sql` 型別的所有參考，再查看 `Shop.Domain` 中的使用位置。若建構子宣告了 `Shop.Sql.OrderStore` 參數，即使沒有呼叫它，也可能留下直接參考。請把這項相依移到負責儲存的實作，再建置並執行測試。
 
-這個範圍不涵蓋未用到的 ProjectReference、傳遞依賴、namespace 之間的使用、反射載入或部署時服務呼叫。採用端選擇邊界及方向，測試只判讀選定的直接參考。[Dependency Rule 的來源](../product/methodology-references.md#s2)；對單一 Aggregate／Entity 使用 DbContext 的語意檢查另見 [APDDD1003](../diagnostics/APDDD1003.md)。
+## 測試能判斷的範圍
+
+測試對一般未裁剪的組件呼叫 [Assembly.GetReferencedAssemblies](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.getreferencedassemblies)，依組件名稱、文化特性（culture）及公開金鑰權杖（public key token）比對，涵蓋同一身分的各個版本。即使型別名稱相同，也會依實際定義它的組件判斷。產生的程式碼或第三方套件只要留下這條直接參考，就會被檢出。
+
+兩個型別屬於同一組件時，測試會要求重新選擇。必要的型別或組件不存在時，編譯或載入會失敗。
+
+未使用的 `ProjectReference`、間接相依、同一組件內的命名空間關係、反射載入和服務呼叫都不在檢查範圍內。要決定哪個方向應該禁止，可參考[相依規則的來源](../product/methodology-references.md#s2)。若要檢查聚合根或實體是否依賴 `DbContext`，請看 [APDDD1003](../diagnostics/APDDD1003.md)。

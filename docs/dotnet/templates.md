@@ -1,12 +1,14 @@
 # 建立 starter、集中掛載 Analyzer 與新增程式碼
 
-`ArchPrecept.Templates` 是 .NET SDK 範本套件。本指南使用 **0.3.1**，涵蓋 SDK 8／`net8.0` 及 SDK 10／`net10.0`。依所選來源使用下列安裝命令。NuGet.org 支援匿名還原，GitHub Packages 需要套件讀取權，本機來源使用同一次封裝的 `.nupkg`。[0.3.1 套件來源](../releases/0.3.1.md#取得套件) · [還原來源與認證](getting-started.md#選擇還原來源) · [Preview.2 固定手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/templates.md)
+新專案可以用 `ap-starter` 建立一個能執行的主控台程式。已有多個專案，想共用分析器設定時，請用 `ap-repo-config`。如果只想在現有專案加入一個值物件、使用案例或測試，可以直接用[項目範本](#在既有專案加入一個型別)或[組件相依測試](architecture-testing.md)。
+
+以下使用 `ArchPrecept.Templates` **0.3.1**，搭配 .NET SDK 8 和 `net8.0`，或 SDK 10 和 `net10.0`。需要舊版指令時，請查 [0.1.0-preview.2 的範本手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.2/docs/templates.md)。
 
 ## 安裝範本
 
-`ap-starter` 會產生專案，`ap-repo-config` 生成多專案共用設定，其他 item 範本可加入既有專案。產生的 starter 以精確版號引用同版 Analyzer，選用 reference 模式時也會引用同版 Domain。請在練習目錄放入已選定來源的 `NuGet.Config`，先安裝範本，之後在該目錄下生成及還原。
+在練習目錄建立 [NuGet.Config](getting-started.md#選擇還原來源)，選擇[套件來源](../releases/0.3.1.md#取得套件)。從 NuGet.org 可以匿名還原，GitHub Packages 需要套件讀取權限。安裝範本後也請保留這份設定，因為產生的專案還要還原同版的 `ArchPrecept.Analyzers.Core`，選用參考契約時也會還原 `ArchPrecept.Contracts.Domain`。
 
-從選定的 feed 安裝時，SDK 8 使用雙冒號語法。
+從套件來源安裝時，SDK 8 使用雙冒號指定版本。
 
 ```sh
 dotnet new install ArchPrecept.Templates::0.3.1
@@ -18,7 +20,7 @@ SDK 10 使用下列語法。
 dotnet new install ArchPrecept.Templates@0.3.1
 ```
 
-本機試裝時，從已取得的成品直接安裝。請替換成實際路徑，並在 `NuGet.Config` 指向同一次建置的套件目錄，以供 starter 還原。
+已經有本機套件時，兩個版本的 SDK 都能使用檔案路徑。請換成實際位置，並在 `NuGet.Config` 指向同一次建置的套件目錄。
 
 ```sh
 dotnet new install "./packages/ArchPrecept.Templates.0.3.1.nupkg"
@@ -33,11 +35,13 @@ dotnet new ap-repo-config --help
 dotnet new ap-vo --help
 ```
 
-若 SDK 已安裝其他版本，先以 `dotnet new uninstall ArchPrecept.Templates` 移除，再安裝所選版本。封裝時會將精確套件版號寫入 starter 的 `SampleShop.csproj` 與 `ap-repo-config` 的 `Directory.Build.props`。產出的檔案若仍含 `ARCHPRECEPT_PACKAGE_VERSION`，請移除直接從原始目錄安裝的範本，改用正確的 `.nupkg` 並生成至空目錄。若還原找不到精確版號，檢查練習目錄的 `NuGet.Config` 是否指向同版成品。
+需要換版時，先執行 `dotnet new uninstall ArchPrecept.Templates`，再安裝選定的版本。已經產生的專案和檔案都會保留。
+
+若專案檔或 `Directory.Build.props` 仍含有 `ARCHPRECEPT_PACKAGE_VERSION`，通常是直接從原始碼目錄安裝了範本。這個值要到封裝時才會換成精確版號。請移除該份範本，改由 `.nupkg` 安裝，再於空目錄建立專案。若仍找不到套件，核對 `NuGet.Config` 是否提供同一版的分析器和契約。
 
 ## 產生儲存庫共用設定
 
-`ap-repo-config` 從 **0.1.0-preview.2** 起提供。選擇所有受檢查專案的共同目錄，在該目錄執行下列命令，或以 `-o src` 指定只在 `src/` 子樹掛載。先以 `--dry-run` 列出將寫入的檔案。
+從 0.1.0-preview.2 起，可以在受檢專案的共同上層目錄執行 `ap-repo-config`。若只想套用到 `src/` 以下的專案，請加上 `-o src`。先用 `--dry-run` 確認會產生哪些檔案。
 
 ```sh
 dotnet new ap-repo-config --help
@@ -47,32 +51,33 @@ dotnet new ap-repo-config --profiles core,web-api,adapters,delivery --naming-con
 
 | 項目 | 預設與用途 |
 |---|---|
-| `--profiles` | `core`。傳入逗號分隔的 Profile，例如上例同時啟用外圍檢查。可選值及規則見 [Analyzer 設定](../product/analyzer-policy.md)。 |
-| `--naming-conventions` | `false`。允許 `true` 或 `false`，適用於辨識角色的名稱推測。 |
-| `Directory.Build.props` | 以同版 `ArchPreceptVersion` 與 `PrivateAssets="all"` 掛載 Analyzer，將 CS8032／CS9057／AD0001 視為錯誤，載入共用 XML 和存在的專案 XML。 |
-| `archprecept.repository.xml` | 寫入選定的 Profile 與命名慣例，套用到匯入共用 props 的專案。分層與專案特有角色放在各自的 `archprecept.project.xml`。 |
+| `--profiles` | 預設為 `core`。用逗號分隔多個[規則組（Profile）](../product/analyzer-policy.md)。上例也會檢查控制器、對外轉接器和應用程式入口。 |
+| `--naming-conventions` | 預設為 `false`。傳入 `true` 才會使用內建命名慣例推測角色。 |
+| `Directory.Build.props` | 用 `ArchPreceptVersion` 指定分析器版號，保留 `PrivateAssets="all"`，將 `CS8032`、`CS9057`、`AD0001` 視為錯誤。向編譯器提供共用設定檔，以及各專案已有的設定檔。 |
+| `archprecept.repository.xml` | 記錄選定的規則組和命名慣例。分層與專案特有的角色請寫在各自的 `archprecept.project.xml`。 |
 
-不用 XML 時，Analyzer 自身預設 `legacy` 並開啟命名慣例。使用範本後，其生成的 repository XML 以選定參數為準。`ap-repo-config` 的 props 預設啟用 `.csproj`，排除名稱以 `.Tests` 或 `.Analyzers` 結尾的專案。依 repository 命名方式修改 `ArchPreceptEnabled` 的 `Condition` 後，再核對應受檢查的專案。[四層方案、編譯及 SARIF 範例](getting-started.md#多專案方案的集中掛載)
+**使用共用範本會改變預設值。** 沒有 XML 設定時，分析器使用 `legacy` 並開啟命名慣例。直接執行 `ap-repo-config` 會改用 `core` 並關閉命名慣例。若原本靠型別名稱辨識角色，請先補上角色設定，或保留命名慣例。
+
+共用設定預設套用到 C# 專案，排除專案名稱以 `.Tests` 或 `.Analyzers` 結尾的項目。若命名方式不同，請調整 `ArchPreceptEnabled` 的 `Condition`，再用[四層方案的組件摘要](getting-started.md#多專案方案的集中掛載)核對哪些專案實際受檢。
 
 ### 合併現有組建與設定
 
-目標已有同名檔案時，範本預設拒絕覆寫。先在另一個空目錄生成，保留現有 props、套件版本管理與 XML，逐項併入這次採用所需的內容。
+範本預設不會覆寫同名檔案。遇到衝突時，先在另一個空目錄產生檔案，再依下列方式合併。
 
 ```sh
 dotnet new ap-repo-config -o ./repo-config-example
 ```
 
-1. 將生成的屬性與項目合併到現有 `<Project>`。保留自訂 import 與 `WarningsAsErrors`，並調整專案排除規則。每個受檢專案只保留一個 Analyzer `PackageReference` 與各一份共用、專案 AdditionalFile。若 `.csproj` 已經加入同一份套件或設定，確認集中匯入生效後移除重複項目。
-2. 將選定的 Profile 與其他共享規則合併到現有 `archprecept.repository.xml`，保留單一 `<ArchPrecept>` 根元素。將 `layer`、只在特定組件能解析的角色 mapping 及其 `Expected` 放在該專案 XML 內。依設定鍵合併已有項目，避免同檔重複宣告。[設定合併與優先序](../product/analyzer-policy.md#設定合併)
-3. 若子目錄已有自己的 `Directory.Build.props`，MSBuild 從每個專案向上找到最近的檔案後就停止。讓需要共同掛載的子層 props 顯式匯入上一層，保留各自的本機屬性。例如 `src/Directory.Build.props` 可加入 `<Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />` 匯入根目錄設定。依實際層級調整路徑，讓任何受檢專案只匯入一次共享設定。[MSBuild 階層式 props 說明](https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory#use-case-multi-level-merging)
-4. 使用 NuGet Central Package Management 時，將 `[0.3.1]` 放進有效的 `Directory.Packages.props`，並從生成的 `PackageReference` 移除 `Version`，保留 `PrivateAssets="all"`。若各子樹有自己的 `Directory.Packages.props`，核對它匯入的上層及有效版本。[CPM XML 範例](package-usage.md#多專案共用安裝) · [NuGet 中央版本管理](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)
+1. 把產生的屬性與項目併入 `Directory.Build.props` 的 `<Project>`，保留原有的 `Import` 和 `WarningsAsErrors`。核對各專案是否只引用一次分析器，每個設定檔也只加入一次 `AdditionalFiles`。
+2. 在 `archprecept.repository.xml` 的同一個 `<ArchPrecept>` 下合併共用規則。把 `layer`、只有該組件能解析的型別，以及要追蹤的 `Expected` 放在專案設定檔。請留意[兩層設定如何合併](../product/analyzer-policy.md#設定合併)。
+3. 若子目錄已有 `Directory.Build.props`，MSBuild 往上找到最近的一份就會停止。需要上層設定時，可在 `src/Directory.Build.props` 加入 `<Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />`。依實際層級修改路徑，避免重複匯入。[MSBuild 階層式設定](https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory#use-case-multi-level-merging)
+4. 使用 [NuGet 中央套件管理](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)時，把 `[0.3.1]` 放入生效的 `Directory.Packages.props`，移除 `PackageReference` 上的 `Version`，保留 `PrivateAssets="all"`。各子目錄有自己的版本檔時，需核對實際匯入哪一份。[完整設定](package-usage.md#多專案共用安裝)
 
-合併後可用 `dotnet msbuild path/to/Project.csproj '-getItem:PackageReference,AdditionalFiles'` 查看實際項目，再執行 restore 與 build。檢查每個受檢專案的有效設定與 APDDD0002。[MSBuild 項目查詢](https://learn.microsoft.com/en-us/visualstudio/msbuild/evaluate-items-and-properties) · [組件紀錄判讀](../diagnostics/APDDD0002.md)
-
+合併後，執行 `dotnet msbuild path/to/Project.csproj '-getItem:PackageReference,AdditionalFiles'`，查看[實際匯入的項目](https://learn.microsoft.com/en-us/visualstudio/msbuild/evaluate-items-and-properties)。再執行 `dotnet restore` 和 `dotnet build`，核對每個受檢專案的 [APDDD0002 組件摘要](../diagnostics/APDDD0002.md)。
 
 ## 參考契約
 
-以下命令建立一個使用 `ArchPrecept.Contracts.Domain.IValueObject` 的 console 專案，並將新的 `Price` 類別放入 Domain 資料夾。從專案根目錄執行 item 命令，先預覽，再實際寫入。
+用 `reference` 建立 `Shop` 後，先預覽 `ap-vo` 會寫入的檔案，再產生實作 `ArchPrecept.Contracts.Domain.IValueObject` 的 `Price`。
 
 ```sh
 dotnet new ap-starter -n Shop --framework net8.0 --contracts reference -o Shop
@@ -85,7 +90,7 @@ dotnet run --no-build -- Paper
 
 ## 自有契約
 
-在另一個空目錄執行下列命令。此模式的 marker 由專案擁有；starter 會把實際型別與 assembly 映射到 value-object 角色，並透過 MSBuild 的 AdditionalFiles 載入設定。Analyzer 是開發相依，執行程式不需要 ArchPrecept.Contracts.*。
+另開一個有相同 `NuGet.Config` 的空目錄。`custom` 會在專案內建立 `MyShop.Domain.IDomainValue`，並透過 `AdditionalFiles` 把型別和組件名稱交給分析器，對應到 `value-object` 角色。執行程式時無須參考任何 `ArchPrecept.Contracts.*` 套件。
 
 ```sh
 dotnet new ap-starter -n MyShop --framework net8.0 --contracts custom -o MyShop
@@ -95,62 +100,76 @@ dotnet build
 dotnet run --no-build -- Paper
 ```
 
-另一個練習目錄也需要所選來源的 `NuGet.Config`。兩例皆可使用 SDK 10 並將 TFM 換成 `net10.0`。傳入 `Paper` 會輸出 `Created: Paper`。移除 `-- Paper` 重新執行，應顯示名稱錯誤並以狀態碼 1 結束。請依實際領域自行定義價格幣別及範圍。加入既有專案時，請使用有效的 C# 型別名稱與 namespace。自有 marker 位於不同 namespace 時，傳入 `--marker` 和其完整 C# 名稱，確認專案已有該介面、相依與精確的 Analyzer mapping。
+兩個範例用 SDK 10 時，都可以把 `--framework` 改成 `net10.0`。傳入 `Paper` 會印出 `Created: Paper`。改執行 `dotnet run --no-build`，預期看到 `Product name is required.`，退出碼為 1。
+
+`Price` 只保存一個唯讀數值。幣別和合法範圍由你的領域決定。若自訂的標記介面位於其他命名空間，請為 `ap-vo` 指定 `--marker` 和完整 C# 型別名稱，並確認專案能參考該介面，分析器也有正確的角色設定。
 
 ## 確認 APDDD1018 確實執行
 
-在任一模式下，將 `Domain/Price.cs` 的 `public decimal Value { get; }` 改成 `public decimal Value { get; set; }`，執行 `dotnet build`。starter 選用 ddd 並把 APDDD1018 提升為 error，因此這次建置應指向 Price 的可變成員並失敗。移除 `set;` 後再次建置，APDDD1018 應消失。未調整 severity 的既有專案可能只收到 warning。詳見 [APDDD1018 的適用範圍](../diagnostics/APDDD1018.md)。
+將任一範例 `Domain/Price.cs` 的 `public decimal Value { get; }` 改成 `public decimal Value { get; set; }`，再執行 `dotnet build`。
 
-若同名檔案將被覆寫，先檢查衝突並調整名稱或位置。更新 SDK 已安裝的範本只影響後續生成。使用 `dotnet new uninstall ArchPrecept.Templates` 可移除範本並保留專案原始碼。
+起始專案選用了 `ddd` 規則組，並把 [APDDD1018](../diagnostics/APDDD1018.md) 提高為錯誤。建置應該會指出 `Price.Value` 可以被修改，然後失敗。移除 `set;` 再建置，這筆診斷應該消失。在採用預設嚴重性的專案，這條規則只會發出警告。
 
 ## 在既有專案加入一個型別
 
-以下命令從 `Shop` 的專案根目錄執行，每個 item 都可以先加 `--dry-run`。提供 C# 識別字、有效 namespace，以及已存在型別的 C# 名稱。各命令只在指定輸出目錄寫入其產物。透過手動合併保留現有 csproj、Analyzer 設定及業務程式碼。
+以下命令在前面使用參考契約的 `Shop` 目錄執行。要全部試一次，請依表格順序建立型別。每個命令都能先加上 `--dry-run`。項目範本只會產生檔案，套件參考和角色設定要自行加入。
+
+`ap-repository` 和 `ap-query-port` 預設使用應用層契約，起始專案只參考領域契約。請在 `Shop.csproj` 的 `<Project>` 內加入下列項目。只有要試 `ap-controller`，且專案尚未參考 ASP.NET Core 時，才需要其中的 `FrameworkReference`。
+
+```xml
+<ItemGroup>
+  <PackageReference Include="ArchPrecept.Contracts.Application" Version="[0.3.1]" />
+  <FrameworkReference Include="Microsoft.AspNetCore.App" />
+</ItemGroup>
+```
+
+執行 `dotnet restore` 後再建立下面的型別。加入框架參考能讓主控台專案編譯控制器，啟動 HTTP 服務仍需要設定網站主機。
 
 | 生成命令 | 產物及需要完成的工作 |
 |---|---|
-| `dotnet new ap-aggregate -n Order --namespace Shop.Domain -o Domain` | `Order(Guid id)` 把呼叫方提供的 identity 傳給 AggregateRoot。可用 `--id-type` 指定另一型別。請先決定空值、零值或空 Guid 在業務上的意義，並實作對應建構檢查及行為。 |
-| `dotnet new ap-domain-event -n OrderPlaced --namespace Shop.Domain -o Domain` | 產生帶 `Guid EventId` 與 `DateTime OccurredOn` 的領域事實。呼叫端提供事件 ID 與時間，再加入所需的業務資料。通知發布、broker、儲存與交易各由對應 adapter 負責。 |
-| `dotnet new ap-repository -n IOrders --namespace Shop.Application --aggregate Shop.Domain.Order -o Application` | 透過 `IAggregateRepository<Order, Guid>` 繼承 FindByIdAsync／SaveAsync。在 consumer 加入同版 `ArchPrecept.Contracts.Application` 套件；若使用其他 ID，傳入與 Order 相同的 `--id-type`。 |
-| `dotnet new ap-query-port -n IFindOrders --namespace Shop.Application --model Shop.Application.CreateProductOutput -o Application` | 回傳指定的既有唯讀 model 或 null。示例重用 starter 中的輸出 record；實際專案應傳入該查詢自己的 read model。此 port 亦需 Application 契約。 |
-| `dotnet new ap-usecase -n PlaceOrder --namespace Shop.Application --base IUseCase --port IOrders -o Application` | 產生 PlaceOrderInput／Output、IPlaceOrderUseCase 與實作，共用 starter 已映射的泛型 IUseCase 契約，並以建構子注入選定的既有 port。省略 `--port` 即產生無相依的骨架。實作在填入業務行為前會擲回 NotImplementedException。 |
-| `dotnet new ap-mapper -n OrderMapper --namespace Shop.Application --source-type PlaceOrderInput --target-type PlaceOrderOutput -o Application` | static Map 方法引用既有型別。請完成欄位轉換並保留無 I/O 的特性；static 只描述呼叫形式。 |
-| `dotnet new ap-handler -n PlaceOrder --namespace Shop.Dispatch --application Shop.Application -o Dispatch` | 接收傳輸側 Command，轉換成 Application Input 並呼叫單一 UseCase。此獨立項目無 messaging host 依賴，註冊、傳遞及錯誤處理由選定的 host 負責。 |
-| `dotnet new ap-controller -n PlaceOrder --namespace Shop.Http --application Shop.Application -o Http` | 僅在已有 ASP.NET Core framework reference 的專案選用。產生帶 ApiController 的 POST 入口，並將 request／response 與 Application 輸入／輸出區隔。在 host 註冊 Controller、UseCase 與 port。 |
+| `dotnet new ap-aggregate -n Order --namespace Shop.Domain -o Domain` | `Order(Guid id)` 把識別碼交給 `AggregateRoot<Guid>`。要改用其他型別，可傳入 `--id-type`。由聚合根決定空值、零值或 `Guid.Empty` 是否有效。 |
+| `dotnet new ap-domain-event -n OrderPlaced --namespace Shop.Domain -o Domain` | `OrderPlaced` 記錄已發生的事。建立事件時必須提供 `Guid EventId` 和 `DateTime OccurredOn`，請自行補上訂單資料。產生型別後，仍需要實作事件儲存與通知。 |
+| `dotnet new ap-repository -n IOrders --namespace Shop.Application --aggregate Shop.Domain.Order -o Application` | `IOrders` 繼承 `IAggregateRepository<Order, Guid>`，可依識別碼載入聚合根，再用 `SaveAsync` 儲存。若變更了 `Order` 的識別碼型別，此處要傳入相同的 `--id-type`。 |
+| `dotnet new ap-query-port -n IFindOrders --namespace Shop.Application --model Shop.Application.CreateProductOutput -o Application` | `IFindOrders.FindAsync` 回傳查詢結果，找不到時回傳 `null`。為了讓範例能直接編譯，這裡借用專案現有的 `CreateProductOutput`。實際使用時，請將 `--model` 換成查詢訂單的結果型別。 |
+| `dotnet new ap-usecase -n PlaceOrder --namespace Shop.Application --base IUseCase --port IOrders -o Application` | 建立 `PlaceOrderInput`、`PlaceOrderOutput`、`IPlaceOrderUseCase` 與實作。建構子接收 `IOrders`，省略 `--port` 就沒有這項相依。請補上下單流程，否則呼叫 `ExecuteAsync` 會擲出 `NotImplementedException`。 |
+| `dotnet new ap-mapper -n OrderMapper --namespace Shop.Application --source-type PlaceOrderInput --target-type PlaceOrderOutput -o Application` | `OrderMapper.Map` 將輸入轉成輸出。範本先擲出 `NotImplementedException`，請填入欄位轉換。需要查詢的資料先由使用案例取得。宣告為 `static` 仍可能存取外部資源。 |
+| `dotnet new ap-handler -n PlaceOrder --namespace Shop.Dispatch --application Shop.Application -o Dispatch` | `PlaceOrderHandler` 將收到的命令轉成 `PlaceOrderInput`，再呼叫使用案例。訊息接收、註冊與錯誤處理由應用程式接手。 |
+| `dotnet new ap-controller -n PlaceOrder --namespace Shop.Http --application Shop.Application -o Http` | `PlaceOrderController` 收到 HTTP POST 請求後呼叫使用案例，再把結果轉成回應。請在 ASP.NET Core 應用程式註冊控制器、使用案例和儲存庫，並設定路由。 |
 
-已有自有雙泛型 UseCase 契約時，傳入 `--base` 與開放泛型名稱。尚無共用基底時可省略該選項，將生成的單一介面映射為 use-case。每個設定檔的同一角色只可指定一個 mapping；多個 UseCase 應共用已映射的基底介面。UseCase 的最小示例以一個 string Value 作為 input 和 output 欄位。已有型別時，為 `ap-usecase` 傳入 `--input-type Shop.Application.ExistingInput --output-type Shop.Application.ExistingOutput`，只生成引用這些型別的契約與實作。薄入口預設沿用 `I<Name>UseCase`、`<Name>Input(string Value)` 與 `<Name>Output.Value` 形狀；用自訂輸入／輸出時依選定契約修改轉換。只生成 HTTP、dispatch 或兩者之一均可。
+### 沿用專案已有的型別
 
-自有契約使用者在上述命令指定既有基底。Aggregate 的 `--base` 接受開放泛型類別名稱，其建構子需接受該 ID。事件的 `--contract` 接受具備相同 EventId／OccurredOn getters 的介面。兩種 port 的 `--base` 分別接受有 FindByIdAsync／SaveAsync 的雙泛型契約及 query marker。使用完整型別名稱，例如 `--base Shop.Domain.IdentityRoot`，不在參數內加泛型引數。這些 item 不會新增套件或修改 mapping。
+使用案例已有共用的雙泛型介面時，將開放泛型名稱傳給 `--base`，例如上表的 `IUseCase`。若省略這個選項，範本會建立獨立的 `IPlaceOrderUseCase`，請把它對應到 `use-case` 角色。
 
-在列入 AdditionalFiles 的 `archprecept.project.xml` 內補入實際角色。例如 starter 已選用 core、framework、ddd 並關閉命名推測，可將下列節點加入現有 ArchPrecept 根元素。若把 HTTP 放在獨立專案，請按該專案實際的 assembly 名稱設定。自有 Aggregate 基底及寫入／查詢契約也要以實際 metadata name（例如 ``Shop.Domain.IdentityRoot`1``）與 assembly 映射為 `aggregate`、`aggregate-repository`、`query-repository`。於開發情境新增 Expected 可查看哪些型別確實已被辨識。見[角色設定及診斷](../product/analyzer-policy.md)。
+要沿用輸入與輸出，可指定 `--input-type Shop.Application.ExistingInput --output-type Shop.Application.ExistingOutput`，範本就會引用這兩個型別。控制器和訊息處理程式預期 `<Name>Input` 可以從一個字串建立，`<Name>Output` 有 `Value` 屬性。換成自訂型別時，請一併調整實際用到的轉換。
+
+聚合根的 `--base` 接受開放泛型類別名稱，例如 `Shop.Domain.IdentityRoot`，建構子要能接收識別碼。儲存庫的 `--base` 可指定有 `FindByIdAsync` 和 `SaveAsync` 的雙泛型契約。查詢介面則可指定自己的標記介面。傳入開放泛型名稱時，請省略型別引數。事件範本的 `--contract` 可換成具有唯讀 `EventId` 和 `OccurredOn` 的介面。
+
+### 讓分析器辨識新增的型別
+
+起始專案選用了 `core,framework,ddd` 並關閉命名推測。要檢查上例新增的轉換和訊息處理程式，可以將下面的節點加入 `archprecept.project.xml` 現有的 `<ArchPrecept>`。`Role` 指定角色，`Expected` 用來追蹤辨識結果。若型別在其他組件，請換成實際的組件名稱。
 
 ```xml
-<!-- starter 已將 Shop.Application.IUseCase 的雙泛型契約映射為 use-case。 -->
+<!-- 起始專案已將 Shop.Application.IUseCase 的雙泛型契約指定為 use-case。 -->
 <Role name="mapper" metadataName="Shop.Application.OrderMapper" assembly="Shop" />
 <Role name="dispatch-handler" metadataName="Shop.Dispatch.PlaceOrderHandler" assembly="Shop" />
 <Expected type="Shop.Application.PlaceOrderUseCase" role="use-case" />
 <Expected type="Shop.Application.IOrders" role="aggregate-repository" />
 ```
 
-跨組件的實際引用方向可另用[組件相依測試](architecture-testing.md)檢查。
+執行 `dotnet build -t:Rebuild -p:ErrorLog=checks.sarif` 後，從[評估報告](scope-report.md)查看兩個 `Expected` 型別。若使用自有的聚合根、寫入或查詢契約，還要把實際的組件和中繼資料名稱（例如 ``Shop.Domain.IdentityRoot`1``）分別對應到 `aggregate`、`aggregate-repository` 或 `query-repository`。
+
+一個角色可以對應多個型別。若專案另行設定同一個角色，就要列出該專案想保留的**所有**對應。重複宣告相同的角色、型別與組件會觸發 [APDDD0001](../diagnostics/APDDD0001.md)。詳見[設定合併](../product/analyzer-policy.md#設定合併)。若要限制組件之間的直接參考，請另外建立[組件相依測試](architecture-testing.md)。
 
 ## 在既有介面加入 ExecuteAsync
 
-在已安裝當版範本的 SDK 上，人或 AI 可以將宣告輸出到獨立目錄，再插入既有 UseCase interface：
+已有使用案例介面，只缺少 `ExecuteAsync` 時，可以單獨產生方法宣告。先確認介面或它繼承的契約還沒有這個操作。
 
 ```sh
 dotnet new ap-execute --input-type Shop.Application.PlaceOrderInput --output-type Shop.Application.PlaceOrderOutput -o snippets
 ```
 
-`snippets/ExecuteAsync.txt` 包含有必要 CancellationToken 的單一宣告。使用完整 C# 型別名稱時無須額外 using。先確認介面缺少此操作，再將內容貼到該介面的大括號內、補齊實作、啟用 framework Profile、映射介面為 use-case 並建置。缺少必要參數會由 SDK 拒絕，既有 C# 檔案由使用者掌控。用 optional CancellationToken 會觸發 [APDDD1015](../diagnostics/APDDD1015.md)；還原必要參數後重新建置。
+`snippets/ExecuteAsync.txt` 只包含一個方法宣告，輸入與輸出型別都是必要參數。把內容貼進介面的大括號內，再補上實作。使用完整型別名稱就不必另外匯入命名空間。
 
-同樣是需要一個 ExecuteAsync，依放置位置選擇入口：
+在 `framework` 規則組下，若介面已辨識為 `use-case`，將 `CancellationToken` 改成選用參數會觸發 [APDDD1015](../diagnostics/APDDD1015.md)。請讓呼叫端明確傳入取消權杖。
 
-| 入口 | 操作、成本及首版選擇 |
-|---|---|
-| 完整 `ap-usecase` item | 建立新型別時，一次產生 interface、implementation 與選定的 Input／Output。已有介面時，由開發者手動整合，以保留周圍方法。 |
-| `ap-execute` 文字片段 | 已有介面時，提供既有型別名稱，將產生的普通 C# 貼入正確位置。與完整 item 使用同一 SDK、套件及版本；人和 AI 均可操作。 |
-| VS Code 原生 snippet | 可以在游標處填入型別；需另維護編輯器格式及驗證展開。待團隊在 VS Code 反覆新增這個方法且需要逐欄跳轉，再依實際版本驗收。 |
-| Rider project／file／live templates | 建立整個專案或檔案可先採用 SDK CLI。對於既有介面的游標操作，待 Rider 使用者明確需要快捷填值或團隊共用設定，再驗證指定版本的匯入、重載、展開與移除。 |
-
-首版交付前兩種入口。Rider／VS Code 的互動展開與設定層仍屬未交付範圍。
+新建使用案例可以選 `ap-usecase`，它會一起產生介面與實作。`ap-execute` 只提供可貼上的文字，不會修改原有檔案。0.3.1 沒有提供 VS Code 或 Rider 的編輯器專用範本。

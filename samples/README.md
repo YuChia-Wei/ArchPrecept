@@ -1,25 +1,22 @@
 # Samples
 
-These samples use ArchPrecept **0.1.0**. For a local candidate, use the matching
-packed assets. For a feed, confirm the exact version is available and configure
-its source and credentials. Preview.2 has its own versioned examples.
-[Configure package sources](../docs/dotnet/getting-started.md#選擇還原來源) ·
-[Preview.2 samples](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0-preview.2/samples)
+The .NET examples target ArchPrecept **0.3.1**. The Rust examples use the separate **0.1.0** source candidate. Choose the example that matches the question you want to answer.
 
-- The Products Web API has a create/read flow with a process-local repository,
-  HTTP and use-case tests, and isolated Value Object diagnostic examples.
-  [Run Products](Products/README.md)
-- Basket shows replay after derived initialization, pending events, and both
-  rejected and successful commit confirmation. Its append is simulated in memory.
-  [Run Basket](../docs/product/event-sourcing-contract.md#執行-basket-範例)
-- Messaging examples use independent console projects for JSON round trips,
-  publisher overloads and adapter failures, and host-owned configuration. The
-  configuration example validates synthetic settings without contacting a broker.
-  [Run the Messaging examples](../docs/product/messaging-contract.md#執行訊息與發布範例)
+| Example | What to try | Limit |
+|---|---|---|
+| [Products Web API](Products/README.md) | Create a product, follow the returned location and reject a negative price. Then introduce two value object violations and restore a clean build. | Data lives in the running process. |
+| [Basket event sourcing](../docs/product/event-sourcing-contract.md#執行-basket-範例) | Replay a basket, apply new events, reject a mismatched commit version and confirm the correct one. | The append is simulated in memory. |
+| [Messaging](../docs/product/messaging-contract.md#執行訊息與發布範例) | Run separate console examples for JSON round trips, publisher overloads, adapter failures and host configuration. | The examples use synthetic settings and do not contact a broker. |
+| [Rust Shop](../docs/rust/getting-started.md#跑一次範例) | Compare the selected subjects in `roles.json` and `clean.json`, then [test the same entity before and after a change](../docs/rust/getting-started.md#從-cargo-test-執行). | Run from `src/rust`. The fixture has deliberate violations. |
+| [Rust contracts](../docs/rust/contracts.md) | Check identity, replay, version confirmation and publication with the crate examples and tests. | The local crates have not been published to crates.io. |
 
-From the repository root, use the host SDK selected by `global.json` to build the
-packages. The consumer commands select installed SDKs 8 and 10 and test the
-matching target frameworks. Choose a fresh output directory for the seven packages.
+## Run the .NET examples
+
+Use an installed .NET SDK 8 or 10. For a standalone example, copy the indicated sources outside this repository so its `global.json` and build settings do not apply. [Choose a package source](../docs/dotnet/getting-started.md#選擇還原來源) and use one set of packages throughout the exercise. NuGet.org supports anonymous restore. GitHub Packages requires read access. For older code, use the corresponding tag, for example [0.1.0-preview.2](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0-preview.2/samples).
+
+## Verify a local .NET build
+
+From the repository root, the build uses the SDK selected by `global.json`. Choose an unused output directory for the seven packages. The following commands build and test this source revision, then use the installed consumer SDKs with matching target frameworks.
 
 ```powershell
 ./eng/dotnet/Build-Packages.ps1 -OutputDirectory artifacts/packages
@@ -27,9 +24,6 @@ matching target frameworks. Choose a fresh output directory for the seven packag
 ./eng/dotnet/Test-PackageConsumer.ps1 -SdkMajor 10 -PackageDirectory artifacts/packages
 ```
 
-The consumer script copies the example sources into isolated projects and
-restores from the selected source with a fresh cache. It also exercises
-analyzer-only and contract adoption, the rule/profile matrix, invalid settings,
-declared coverage and generated-code exclusions. Pass the build's
-`-OutputDirectory` as `-PackageDirectory`. Use `-ScratchRoot` to select a directory
-for the isolated consumer projects and cache.
+Pass the same package directory to both consumer checks. Each run creates isolated projects, uses a fresh package cache, and checks the analyzer, reference and custom contracts, templates, rule selection and generated code exclusions. Set `-ScratchRoot` on the scripts to choose where to put temporary outputs.
+
+The current branch uses `eng/dotnet/`. The published .NET `v0.3.1` tag uses `eng/`. To reproduce the release, use the [scripts from that tag](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.3.1/eng) with the matching artifacts.

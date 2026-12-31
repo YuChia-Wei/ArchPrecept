@@ -1,24 +1,24 @@
 # 用 AICF、ArchPrecept 與 Stryker.NET 驗證同一條需求
 
-優惠在到期瞬間就失效。團隊也要求 Entity 只接收時間值，由呼叫端取得目前時間。如果有人把 `>=` 改成 `>`，架構仍然符合，優惠卻會晚一刻失效。以下用同一個 `Offer` 看哪項檢查能抓到哪個錯誤。
+優惠到期的那一刻，還能用嗎？假設需求寫明「到期當下就失效」，團隊也約定由呼叫端取得時間，優惠實體只接收時間值。有人把 `>=` 改成 `>`，除了剛好到期的那一刻，其他時間的判斷都一樣。架構規則能找出不該出現的時鐘相依，這個比較式的錯誤則需要另一個測試。
 
 | 想確認的問題 | 採用方式 | 應查看的結果 |
 |---|---|---|
-| 到期當下應該怎麼判定？ | 以需求為準，可用 AI Collaboration Framework（AICF）協助設計案例 | 邊界資料、獨立預期值、可觀察的斷言 |
-| Entity 能否透過建構式取得時鐘？ | ArchPrecept 配合一個刻意違規的例子 | 指定位置的 APDDD1030 與修正後的建置結果 |
-| 測試能否抓到比較運算子寫錯？ | xUnit 與 Stryker.NET | 同一個變異在補測前後的狀態及失敗測試 |
+| 到期當下應該怎麼判定？ | 依需求設計案例，也可用 AI Collaboration Framework（AICF）協助 | 到期前、當下和之後的預期結果 |
+| 實體能否從建構子取得時鐘？ | 用 ArchPrecept 編譯一個刻意違規的例子 | 建構子參數上的 APDDD1030 與修正後的建置結果 |
+| 測試能抓到比較運算子寫錯嗎？ | 用 xUnit 執行測試，再用 Stryker.NET 暫時替換運算子 | 補上到期當下的案例後，哪個測試能抓到錯誤 |
 
-三者可以分別採用。這裡用程式碼、測試及報告交接。ArchPrecept 不會安裝或呼叫 AICF、Stryker.NET，也不會把變異分數併入架構報告。
+三者可以分別採用。以下練習使用 ArchPrecept 的 .NET 0.3.1 套件。ArchPrecept 不會安裝或呼叫 AICF、Stryker.NET，也不會把變異測試的分數計入架構報告。
 
 ## 1. 先決定預期結果
 
-採用 AICF 的團隊可把下列文字交給已安裝的 `test-designer`，選擇 `design`。沒有安裝時可以直接使用下表。這一步只設計案例，後續建置與測試由開發者或 CI 執行。
+如果團隊已安裝 AICF，可以把以下文字交給 `test-designer`，選用 `design`。也可以直接使用下表。先寫下預期，再由開發者或持續整合流程執行建置與測試。
 
 ```text
 請用 test-designer 的 design，依下列需求設計測試，只回覆案例與判準。
-優惠在 UTC 到期瞬間即失效。Entity 接收時間值，不應透過建構式接收 TimeProvider。
+優惠在 UTC 到期瞬間即失效。實體接收時間值，不應透過建構子接收 TimeProvider。
 以 2030-01-01T00:00:00Z 為到期時間，列出前一秒、當下、後一秒的預期結果。
-指出哪個案例能抓到晚一刻失效的錯誤，另外設計一組架構違規與修正對照。
+指出哪個案例能抓到到期當下仍可使用的錯誤，另外設計一組架構違規與修正對照。
 請將需求預期、尚待執行的驗證與已取得的證據分開。
 ```
 
@@ -39,7 +39,7 @@ New-Item -ItemType Directory Offers
 dotnet new xunit -n Offers.Tests -f net10.0 --no-restore
 ```
 
-建立 `Offers/Offers.csproj`。這次不選任何 Profile。
+建立 `Offers/Offers.csproj`。這裡使用官方實體契約，不需要另外指定規則組（Profile）或映射角色。
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -74,7 +74,7 @@ dotnet restore Offers.Tests/Offers.Tests.csproj
 dotnet build Offers/Offers.csproj --no-restore -t:Rebuild -p:ErrorLog=clean.sarif
 ```
 
-第一次建置應成功。現在只在 `Offer` 的大括號內加上這個建構式。
+第一次建置應成功。接著在 `Offer` 的大括號內加入這個建構子。
 
 ```csharp
 public Offer(TimeProvider clock) : this(1, default) { }
@@ -84,17 +84,17 @@ public Offer(TimeProvider clock) : this(1, default) { }
 dotnet build Offers/Offers.csproj --no-restore -t:Rebuild -p:ErrorLog=violation.sarif
 ```
 
-預期建置失敗，且 `clock` 參數出現 **error APDDD1030**。一般 C# 編譯錯誤或 Analyzer 載入失敗不能代替這筆診斷。移除剛才的建構式，再執行下面的命令，確認建置恢復成功。
+這次建置應該失敗。請確認出錯的是 `clock` 參數，診斷為 **error APDDD1030**。若只有一般 C# 編譯錯誤或分析器載入失敗，請先排除這些問題。接著移除剛才的建構子，再執行下方命令，確認可以成功建置。
 
 ```powershell
 dotnet build Offers/Offers.csproj --no-restore -t:Rebuild -p:ErrorLog=repaired.sarif
 ```
 
-這組對照可確認本專案的 [APDDD1030](../diagnostics/APDDD1030.md) 能攔下建構式時鐘相依。若還想確認 `IsExpired` 的方法參數受 [APDDD1031](../diagnostics/APDDD1031.md) 檢查，可透過 `AdditionalFiles` 在專案 XML 明列 `<Expected type="Offers.Offer" role="entity" />`，並依[評估範圍報告](scope-report.md#用方法參數核對執行證據)保留 APDDD0002。未提供設定時沒有組件摘要，單看零違規無法確認每條規則都已執行。
+這組結果能確認 [APDDD1030](../diagnostics/APDDD1030.md) 會攔下建構子對時鐘的相依。未提供設定檔時，沒有組件摘要。若還要確認 [APDDD1031](../diagnostics/APDDD1031.md) 檢查過 `IsExpired` 的方法參數，請在 `archprecept.project.xml` 加上 `<Expected type="Offers.Offer" role="entity" />`，透過 `AdditionalFiles` 載入，並依[評估報告練習](scope-report.md#用方法參數核對執行證據)保留 `APDDD0002`。
 
 ## 3. 用 Stryker.NET 驗證測試判別力
 
-只在練習專案中，先用前後兩個時點建立對照。將新生成的 `Offers.Tests/UnitTest1.cs` 全文換成下例。現有專案請保留原有測試。
+先只測到期前一秒和後一秒。把練習專案的 `Offers.Tests/UnitTest1.cs` 全文換成下例。若在既有的測試專案試做，請另建檔案保留原有測試。
 
 ```csharp
 using System;
@@ -115,14 +115,16 @@ public sealed class ExpiryTests
 }
 ```
 
-在練習目錄建立本機工具清單。已有清單的團隊可沿用已核准的版本。此例使用 [Stryker.NET 5.2.0](https://www.nuget.org/packages/dotnet-stryker/5.2.0)。
+先執行 `dotnet test Offers.Tests --no-restore`，確認兩筆測試都通過。若只想手動檢查比較式，可以跳到下方的[到期當下驗證](#手動核對到期當下)。
+
+要觀察 Stryker.NET 自動替換比較運算子的結果，請在練習目錄建立本機工具清單。已有清單時，先檢查工具與版本，略過重複的步驟。這個範例使用 [Stryker.NET 5.2.0](https://www.nuget.org/packages/dotnet-stryker/5.2.0)。
 
 ```powershell
 dotnet new tool-manifest
 dotnet tool install dotnet-stryker --version 5.2.0
 ```
 
-建立 `Offers.Tests/stryker-config.json`。只變異消費端的 `Offer.cs`，保留本機 JSON 與 HTML 報告。
+建立 `Offers.Tests/stryker-config.json`。這裡只會改動練習專案的 `Offer.cs` 來測試斷言，並在本機輸出 JSON 與 HTML 報告。
 
 ```json
 {
@@ -153,23 +155,27 @@ dotnet stryker --skip-version-check --output ../after
 Set-Location ..
 ```
 
-打開 `before/reports/mutation-report.html` 和 `after/reports/mutation-report.html`。也可以讀取各目錄中的 `mutation-report.json`。依 `Offer.cs`、比較式位置和替換內容對照兩次結果，變異編號可能改變。
+開啟 `before/reports/mutation-report.html` 和 `after/reports/mutation-report.html`，也可以讀取同目錄的 `mutation-report.json`。請對照 `Offer.cs` 的比較式位置和替換內容，兩份報告的變異編號可能不同。
 
-以下是 .NET SDK 10.0.404 與 Stryker.NET 5.2.0 執行這個範例的結果。
+`Survived` 表示改過的程式仍能通過這批測試。`Killed` 表示至少有一個測試抓到這項改動。增加到期當下的案例後，要特別留意把 `>=` 換成 `>` 的那一筆。
+
+下表保留 .NET SDK 10.0.404 搭配 Stryker.NET 5.2.0 的實測結果。重做時請另記實際使用的工具版本。
 
 | 測試資料 | 原始程式 | 改成 `at > ExpiresAt` | 改成 `at < ExpiresAt` |
 |---|---|---|---|
 | 前一秒、後一秒 | 2 筆通過 | `Survived` | `Killed` |
 | 再加入到期當下 | 3 筆通過 | `Killed` | `Killed` |
 
-要確認是哪一筆資料攔下它，可以在練習副本手動把 `>=` 換成 `>`，執行 `dotnet test Offers.Tests --no-restore`。只有零秒案例應失敗，預期值為 `true`，實際值為 `false`。還原 `>=` 並重測，三筆都應通過。
+### 手動核對到期當下
 
-若沒有產生這個替換，手動反例仍能驗證斷言，但需另外註明工具未產生該變異。未覆蓋、逾時及編譯失敗要分開記錄。存活時先判斷替換是否改變需求允許的行為，再決定是否補測。[Stryker.NET 使用方式](https://stryker-mutator.io/docs/stryker-net/getting-started/) · [設定選項](https://stryker-mutator.io/docs/stryker-net/configuration/)
+回到練習根目錄。若略過了 Stryker.NET，先在 `Offers.Tests/UnitTest1.cs` 加入 `[InlineData(0, true)]`。確認三筆測試原本都通過，再把 `Offers/Offer.cs` 的 `>=` 暫時換成 `>`，執行 `dotnet test Offers.Tests --no-restore`。只有零秒案例應失敗，預期值是 `true`，實際值是 `false`。還原 `>=` 後重測，三筆都應通過。
+
+若工具沒有產生這個替換，請將手動驗證和工具結果分開記錄。程式碼未被測試執行、執行逾時與編譯失敗，也各有不同的原因。看到 `Survived` 時，先判斷替換是否改變了需求規定的行為，再決定缺少哪項測試。[Stryker.NET 使用方式](https://stryker-mutator.io/docs/stryker-net/getting-started/) · [設定選項](https://stryker-mutator.io/docs/stryker-net/configuration/)
 
 ## 4. 將結果帶回審查與 CI
 
-1. 保留同一次提交的建置退出碼、SARIF 和測試結果。刻意違規的反例只在練習副本驗證，勿留在正式程式。
-2. 需要變異驗證時，在隔離的工作目錄還原已提交的工具清單（`dotnet tool restore`），再執行選定範圍。保留工具版本、範圍、報告與未解釋的存活變異。
+1. 保留同一次提交的建置退出碼、靜態分析結果檔（SARIF）和測試結果。刻意引入的錯誤只留在練習複本。
+2. 需要執行變異測試時，在隔離目錄用 `dotnet tool restore` 還原原始碼庫中的本機工具清單。保留工具版本、測試範圍、報告，以及仍需釐清的 `Survived` 項目。
 3. 可將需求、固定的測試設計與實際結果交給 AICF `test-designer` 的 `review`，請它核對邊界與斷言、指出尚無證據的情境。是否阻擋合併由團隊依各自風險決定。
 
-若維護的是 Analyzer 本身，變異對象才會換成 Analyzer 原始碼，並由 Roslyn 測試判斷診斷有無漏報或誤報。上述練習只驗證使用者專案的時鐘相依與到期判定。
+本例確認的是優惠實體如何取得時間，以及測試能否找出到期判斷的錯誤。要評估 ArchPrecept 分析器本身，才會改以分析器原始碼為變異對象，並由 Roslyn 測試核對誤報和漏報。

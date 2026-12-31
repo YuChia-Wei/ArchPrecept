@@ -1,25 +1,29 @@
 # ArchPrecept Analyzers Core
 
-此 NuGet 套件提供編譯期架構規則，不包含 Contracts runtime、AI CLI 或 Framework。一般 `dotnet build` 可執行。
+如果現有專案已經有實體、儲存庫或使用案例的介面，可以只安裝 `ArchPrecept.Analyzers.Core`。C# 編譯器在 `dotnet build` 時載入這個套件，不需要在應用程式執行時載入參考契約。
 
-- [安裝與最小驗證入口](../../../../docs/dotnet/getting-started.md)
-- [Diagnostic 手冊與 HelpLink](../../../../docs/diagnostics/README.md)
-- [Profile、角色映射、優先序與評估界線](../../../../docs/product/analyzer-policy.md)
-- [共用 Rule Catalog](../../../../rules/catalog.xml) 與 [.NET 實作映射](../../../../rules/dotnet/bindings.xml)
-- [Products Web API 套件 sample](../../../../samples/Products/README.md)
+## 先確認有檢查到指定的型別
 
-從 0.3.0 起，分析器對實作或繼承官方契約的型別預設啟用全部對應規則，可逐條停用。包括 Value Object 的 APDDD1018／APDDD1019、Outbound Adapter 的 APDDD1020／APDDD1021，以及 Entity 封裝、時鐘與 I/O 的 APDDD1025–APDDD1032。未選 Profile 時仍套用 legacy 的 APDDD1001–APDDD1017。delivery 啟用 APDDD1022–APDDD1024，檢查 gRPC／背景服務入口。APDDD0001 表示無效設定，APDDD0002 提供組件角色摘要和型別評估範圍。每項規則的 Profile、角色及 severity 由 Catalog 提供。
+在每個要檢查的專案中，把以下參考放進 `ItemGroup`。`PrivateAssets="all"` 讓其他專案參考這個專案時，不會一併取得分析器。
 
 ```xml
 <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.3.1]" PrivateAssets="all" />
 ```
 
-需要精確自有契約時，用 AdditionalFiles 的 repository／project XML 設定完整 metadata 與 assembly；不需要安裝產品 Contracts。命名慣例仍可選用，但診斷會標示低信心。規則沒有聲稱覆蓋未辨識的全部型別；用 Expected 取得特定範圍的狀態。
+依[安裝指南](../../../../docs/dotnet/getting-started.md)設定套件來源，用 .NET SDK 8 或 10 還原及建置。試著在查詢介面加入 `Delete`，確認 [APDDD1001](../../../../docs/diagnostics/APDDD1001.md) 出現，再移除它重建。也可以用 [Products 範例](../../../../samples/Products/README.md)測試值物件的限制。
 
-原始碼維護可執行 Analyzer 測試，發布驗收使用 `eng/dotnet/Build-Packages.ps1` 與 `eng/dotnet/Test-PackageConsumer.ps1`，對 SDK 8／10 的真實 nupkg 驗證。原始碼內含式 ProjectReference 範例仍保留在 templates，但不代替套件驗收。
+- 預設採用 `legacy` 規則組，涵蓋 `APDDD1001` 到 `APDDD1017`。只從名稱推測的角色，可信程度較低。不同規則接受的辨識方式見[分析器設定](../../../../docs/product/analyzer-policy.md)。
+- 從 0.3.0 起，實作或繼承官方契約的型別會預設啟用對應檢查。可以逐條停用。既有介面則透過 `AdditionalFiles` 傳入設定檔，用完整型別名稱和組件名稱指定角色，再選擇需要的規則。
+- [APDDD0001](../../../../docs/diagnostics/APDDD0001.md) 表示設定無效。用 `Expected` 宣告需要追蹤的型別後，可以從 [APDDD0002](../../../../docs/diagnostics/APDDD0002.md) 查閱評估範圍。宣告預期角色本身不會啟用規則。
+
+## 查閱實作和套件
+
+[0.3.1](../../../../docs/releases/0.3.1.md) 的套件說明連結會指向該版原始碼。現在的[共用規則目錄](../../../../rules/catalog.xml)和 [.NET 實作映射](../../../../rules/dotnet/bindings.xml)分開維護。專案設定仍使用[版本 1 的 XML 結構](../../../../rules/dotnet/configuration.xsd)。[診斷索引](../../../../docs/diagnostics/README.md)列出各規則的適用條件、修正與例外。
+
+維護此分析器時，在原始碼庫根目錄執行下列測試。套件的實際安裝、範本和自有契約驗收另見[本機封裝及採用流程](../../../../samples/README.md#verify-a-local-net-build)。
 
 ```powershell
 dotnet test tests/dotnet/Analyzers/ArchPrecept.Analyzers.Core.Tests/ArchPrecept.Analyzers.Core.Tests.csproj
 ```
 
-此套件直接由編譯器載入，使用開發環境提供的 Roslyn。請將套件來源設為本機封裝目錄或已提供所選版本的 registry。[0.3.1 安裝與升級](../../../../docs/releases/0.3.1.md) · [Preview.2 版本說明](../../../../docs/releases/0.1.0-preview.2.md)
+[0.1.0-preview.2 版本說明](../../../../docs/releases/0.1.0-preview.2.md)
