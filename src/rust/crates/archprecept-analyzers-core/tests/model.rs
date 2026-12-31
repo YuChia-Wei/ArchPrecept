@@ -17,6 +17,9 @@ fn targets<'a>(report: &'a Report, id: &str) -> Vec<&'a str> {
 fn detects_renamed_contracts_and_ignores_local_lookalikes() {
     let report = check(ROOT, "{}").unwrap();
     assert_eq!(targets(&report, "APDDD1001"), ["crate::Store::delete_all"]);
+    assert!(report.checks.iter().any(|c| c.diagnostic == "APDDD1015"
+        && c.subject == "crate::Fetch"
+        && c.findings.is_empty()));
     assert_eq!(targets(&report, "APDDD1018"), ["crate::Amount::0"]);
     assert_eq!(targets(&report, "APDDD1019"), ["crate::Snapshot::0"]);
     assert_eq!(targets(&report, "APDDD1025"), ["crate::Order::id"]);

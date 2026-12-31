@@ -144,7 +144,7 @@ fn use_case(check: &mut Check, sources: &Sources<'_>, policy: &Policy) {
             for (_, args) in &m.args {
                 points.extend(args);
             }
-            if !m.receiver || m.args.len() > 1 {
+            if !m.receiver || m.generic || m.args.len() > 1 {
                 check.record(op.file, op.pos, "signature", name, false);
             } else if let Some(candidate) = transport.evidence(&sources.files[op.file], &points) {
                 check.record(op.file, op.pos, "transport", name, candidate);
@@ -153,8 +153,10 @@ fn use_case(check: &mut Check, sources: &Sources<'_>, policy: &Policy) {
             check.record(op.file, op.pos, "extra-entry", name, false);
         }
     }
-    if execute > 1 {
-        owner_finding(check, sources, "multiple-operations", false);
+    match execute {
+        0 => owner_finding(check, sources, "missing-operation", false),
+        1 => {}
+        _ => owner_finding(check, sources, "multiple-operations", false),
     }
 }
 

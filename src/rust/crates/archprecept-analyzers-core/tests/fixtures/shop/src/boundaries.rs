@@ -16,6 +16,22 @@ pub struct Empty();
 pub struct Read;
 pub struct Write;
 pub struct Service;
+impl Read {
+    pub async fn execute(&self) {}
+}
+impl Write {
+    pub async fn execute(&self, _: Command) {}
+}
+impl Empty {
+    fn execute(&self) {}
+}
+pub trait Missing {}
+pub trait Generic {
+    fn execute<T>(&self, input: T);
+}
+pub trait OneOperation {
+    fn execute(&self, input: Query);
+}
 
 pub struct Handler(Read);
 impl Handler {

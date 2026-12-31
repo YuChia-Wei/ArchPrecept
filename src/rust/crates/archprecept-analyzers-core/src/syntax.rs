@@ -44,6 +44,7 @@ pub struct Method {
     pub name: String,
     pub trait_point: Option<Point>,
     pub receiver: bool,
+    pub generic: bool,
     pub effects: crate::effects::Effects,
     pub result: Option<Point>,
     pub returns_self: bool,
@@ -195,9 +196,13 @@ impl Syntax<'_> {
                 })
             }) && let Some(seg) = path.path.segments.last()
                 && let PathArguments::AngleBracketed(a) = &seg.arguments
-                && matches!(a.args.first(),Some(syn::GenericArgument::Type(Type::Path(t))) if t.path.is_ident("Self"))
+                && let Some(syn::GenericArgument::Type(Type::Path(value))) = a.args.first()
+                && value.qself.is_none()
             {
-                returns_self = true;
+                // Only the success value can be the constructed subject.
+                // Result<(), Order> creates no Order on its success path.
+                result = Some(first(&value.path));
+                returns_self = value.path.is_ident("Self");
             }
         }
         let pos = at(signature.ident.span());
@@ -232,6 +237,8 @@ impl Syntax<'_> {
                 name: signature.ident.to_string(),
                 trait_point: self.trait_point,
                 receiver,
+                generic: signature.generics.type_params().next().is_some()
+                    || signature.generics.const_params().next().is_some(),
                 returns_self,
                 result,
                 args,

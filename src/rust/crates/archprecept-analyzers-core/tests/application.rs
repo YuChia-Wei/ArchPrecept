@@ -7,7 +7,7 @@ fn scan(ids: &[&str]) -> Report {
     let config = json!({"rules":ids,"roles":{
         "db-context":["crate::boundaries::Session"],
         "repository":["crate::boundaries::Store"],
-        "use-case":["crate::boundaries::Read","crate::boundaries::Write","crate::boundaries::BadUse","crate::boundaries::Empty"],
+        "use-case":["crate::boundaries::Read","crate::boundaries::Write","crate::boundaries::BadUse","crate::boundaries::Empty","crate::boundaries::Generic","crate::boundaries::Missing","crate::boundaries::OneOperation"],
         "dispatch-handler":["crate::boundaries::Handler","crate::boundaries::One","crate::boundaries::Two","crate::boundaries::NoneMapped"],
         "controller":["crate::boundaries::Api","crate::boundaries::Legal"],
         "background-service":["crate::boundaries::Worker"],
@@ -74,7 +74,13 @@ fn identifies_forbidden_use_case_dependencies_and_extra_operations() {
     );
     assert_eq!(
         hits(&r, "APDDD1015"),
-        [("BadUse", "execute"), ("BadUse", "handle")]
+        [
+            ("BadUse", "execute"),
+            ("BadUse", "handle"),
+            ("Empty", "Empty"),
+            ("Generic", "execute"),
+            ("Missing", "Missing")
+        ]
     );
     assert_eq!(
         hits(&r, "APDDD1016"),

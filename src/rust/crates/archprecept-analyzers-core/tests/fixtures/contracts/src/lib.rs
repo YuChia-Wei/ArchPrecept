@@ -72,3 +72,10 @@ mod hidden {
     #[allow(dead_code)]
     pub struct Secret { pub id: u64 }
 }
+
+pub struct Fetch;
+impl archprecept_contracts_application::UseCase<u64> for Fetch {
+    type Output = u64;
+    type Error = ();
+    async fn execute(&self, id: u64) -> Result<u64, ()> { Ok(id) }
+}

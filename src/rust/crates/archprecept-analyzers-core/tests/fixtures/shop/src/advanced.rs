@@ -32,6 +32,11 @@ impl<T: Clock> Invoice<T> {
         None
     }
 
+    pub fn named(_: RealClock) -> Result<Invoice<T>, ()> { // APDDD1030
+        Err(())
+    }
+    pub fn error_only(_: RealClock) -> Result<(), Invoice<T>> { Ok(()) }
+
     pub fn check<C>(&self, _: &C) where C: Clock { // APDDD1031
         let _: Option<Context> = None; // APDDD1003
         let _ = Context::default(); // APDDD1003
