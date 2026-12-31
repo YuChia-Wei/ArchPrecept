@@ -35,6 +35,8 @@ struct Policy {
     #[serde(default)]
     rules: Vec<String>,
     #[serde(default)]
+    profiles: Vec<String>,
+    #[serde(default)]
     disabled_rules: Vec<String>,
     #[serde(default)]
     severity: BTreeMap<String, String>,
@@ -124,6 +126,8 @@ pub struct Report {
     pub target: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub features: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<String>,
     pub checks: Vec<Check>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub skipped: Vec<Skipped>,
@@ -246,6 +250,7 @@ fn evaluate(root: &Path, code: &Crate, mut policy: Policy) -> Result<Report, Str
         members: policy.members.clone(),
         target: policy.target.clone(),
         features: policy.features.clone(),
+        profiles: policy.profiles,
         checks,
         skipped,
     })

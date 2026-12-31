@@ -195,6 +195,23 @@
           "Info"
         ]
       }
+    },
+    "profiles": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "legacy",
+          "core",
+          "web-api",
+          "messaging",
+          "event-sourcing",
+          "framework",
+          "ddd",
+          "adapters",
+          "delivery"
+        ]
+      }
     }
   },
   "$defs": {

@@ -54,6 +54,11 @@ if (!([Collections.Generic.HashSet[string]]::new($selectable)).SetEquals($index.
     throw 'Rust configuration and bindings disagree about selectable diagnostics.'
 }
 
+$profiles = [Collections.Generic.HashSet[string]]::new([string[]]$schema.properties.profiles.items.enum)
+if (!$profiles.SetEquals([string[]]($catalog.Rule.profiles -split ','))) {
+    throw 'Rust configuration and catalog disagree about selectable profiles.'
+}
+
 foreach ($rule in $catalog.Rule) {
     $id = $rule.diagnostic
     $row = [ordered]@{

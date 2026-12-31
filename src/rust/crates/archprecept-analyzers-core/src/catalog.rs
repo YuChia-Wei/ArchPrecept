@@ -10,14 +10,24 @@ fn attribute<'a>(node: Node<'a, '_>, name: &str) -> Result<&'a str, String> {
         .ok_or_else(|| format!("missing {name} in {}", node.tag_name().name()))
 }
 
-/// Explicit rules apply to selected roles. Defaults apply only to the types
-/// implementing an official contract, independently of other explicit rules.
+/// Explicit rules and profiles apply to mapped subjects. Official contract
+/// subjects retain their defaults even when unrelated rules are selected.
 pub(super) fn select(
     policy: &Policy,
     official: &Roles,
 ) -> Result<(Vec<Check>, Vec<Skipped>), String> {
     let catalog = Document::parse(CATALOG).map_err(|e| e.to_string())?;
     let bindings = Document::parse(BINDINGS).map_err(|e| e.to_string())?;
+    let known: BTreeSet<_> = catalog
+        .root_element()
+        .children()
+        .filter_map(|rule| rule.attribute("profiles"))
+        .flat_map(|list| list.split(','))
+        .collect();
+    let profiles: BTreeSet<&str> = policy.profiles.iter().map(String::as_str).collect();
+    if profiles.len() != policy.profiles.len() || !profiles.is_subset(&known) {
+        return Err("profiles must be distinct names from the catalog".into());
+    }
     let mut checks = Vec::new();
     let mut skipped = Vec::new();
     for (id, severity) in &policy.severity {
@@ -43,15 +53,17 @@ pub(super) fn select(
             return Err(format!("{id} has no Rust implementation"));
         }
     }
-    for binding in bindings.root_element().children().filter(Node::is_element) {
-        let id = attribute(binding, "diagnostic")?;
-        let rule = catalog
-            .root_element()
-            .children()
-            .find(|n| n.attribute("diagnostic") == Some(id))
-            .ok_or_else(|| format!("unknown diagnostic: {id}"))?;
+    for rule in catalog.root_element().children().filter(Node::is_element) {
+        let id = attribute(rule, "diagnostic")?;
         let explicit = policy.rules.iter().any(|s| s == id);
-        let roles = if explicit { &policy.roles } else { official };
+        let by_profile = attribute(rule, "profiles")?
+            .split(',')
+            .any(|p| profiles.contains(p));
+        let roles = if explicit || by_profile {
+            &policy.roles
+        } else {
+            official
+        };
         let applies = attribute(rule, "roles")?;
         let subjects: BTreeSet<_> = applies
             .split(',')
@@ -63,14 +75,29 @@ pub(super) fn select(
             }
             continue;
         }
-        if id == "APDDD1011"
-            && !(policy.roles.contains_key("command") && policy.roles.contains_key("query"))
-        {
-            return Err(format!("{id} needs both command and query targets"));
-        }
-        if id == "APDDD1017" && !policy.roles.contains_key("use-case") {
-            return Err(format!("{id} needs at least one known use-case"));
-        }
+        let Some(binding) = bindings
+            .root_element()
+            .children()
+            .find(|n| n.attribute("diagnostic") == Some(id))
+        else {
+            if by_profile {
+                for subject in subjects {
+                    skipped.push(Skipped {
+                        diagnostic: id.into(),
+                        subject: subject.clone(),
+                        reason: "not-implemented",
+                    });
+                }
+            }
+            continue;
+        };
+        let incomplete_roles = match id {
+            "APDDD1011" => {
+                !policy.roles.contains_key("command") || !policy.roles.contains_key("query")
+            }
+            "APDDD1017" => !policy.roles.contains_key("use-case"),
+            _ => false,
+        };
         let mut targets = BTreeSet::new();
         let mut needs_target = false;
         for node in binding.children().filter(Node::is_element) {
@@ -84,9 +111,9 @@ pub(super) fn select(
         }
         let omitted = if policy.disabled_rules.iter().any(|s| s == id) {
             Some("disabled")
-        } else if needs_target && targets.is_empty() {
+        } else if incomplete_roles || (needs_target && targets.is_empty()) {
             if explicit {
-                return Err(format!("{id} needs at least one mapped target"));
+                return Err(format!("{id} needs the corresponding target roles"));
             }
             Some("no-mapped-target")
         } else {
@@ -105,6 +132,8 @@ pub(super) fn select(
                 diagnostic: id.into(),
                 activation: if explicit {
                     "configuration"
+                } else if by_profile {
+                    "profile"
                 } else {
                     "contract"
                 },

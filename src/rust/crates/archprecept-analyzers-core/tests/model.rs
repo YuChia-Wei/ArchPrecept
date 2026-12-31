@@ -77,3 +77,19 @@ fn custom_mappings_extend_the_scan_and_disabling_one_rule_preserves_the_rest() {
         .is_err()
     );
 }
+
+#[test]
+fn selected_profiles_do_not_silence_official_checks_or_count_unsupported_rules_as_clean() {
+    let policy = json!({"profiles":["web-api","core"],"roles":{"controller":["crate::Adapter"],"db-context":["crate::Session"]}});
+    let report = check(ROOT, &policy.to_string()).unwrap();
+    assert!(!targets(&report, "APDDD1005").is_empty());
+    assert!(
+        report
+            .skipped
+            .iter()
+            .any(|c| c.diagnostic == "APDDD1004" && c.reason == "not-implemented")
+    );
+    assert!(!targets(&report, "APDDD1029").is_empty());
+    assert!(check(ROOT, r#"{"profiles":["invented"]}"#).is_err());
+    assert!(check(ROOT, r#"{"profiles":["core","core"]}"#).is_err());
+}
