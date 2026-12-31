@@ -1,50 +1,81 @@
 # Analyzer 設定、角色與評估契約
 
-此頁說明 Analyzer 設定、角色辨識及診斷範圍。[0.3.1 版本說明](../releases/0.3.1.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
+同一個專案有兩種訂單。`Order` 實作 `IAggregateRoot<Guid>`，`ArchivedOrder` 只實作團隊自己的介面。安裝分析器後，前者會自動接受聚合根的檢查。要讓後者也適用相同規則，請先確認它的[角色設定](#設定合併)和選用的規則組。
+
+本頁說明 [.NET 0.3.1](../releases/0.3.1.md) 的 Roslyn 分析器。Rust 有自己的[角色設定、執行方式與限制](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/getting-started.md)，不會讀取下列 XML。[規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
 
 ## 目前預設與選用
 
-從 0.3.0 起，安裝 Analyzer 後，凡實作或繼承官方契約的型別，預設啟用該契約角色在 [Catalog](../../rules/catalog.xml) 對應的全部規則。無須提供 XML、`Role` 或 `Expected`。選擇其他 Profile 或關閉命名慣例仍會檢查這些型別。[用實際建置驗證](../dotnet/getting-started.md#驗證官方契約的預設檢查)
+從 0.3.0 起，只要受檢型別實作或繼承下表的官方契約，編譯器載入分析器後就會啟用對應規則。這些預設檢查不需要 XML、`Role` 或 `Expected`，改選其他規則組（Profile）或關閉內建命名慣例也會保留。[用實際建置驗證](../dotnet/getting-started.md#驗證官方契約的預設檢查)
 
 | 官方契約或基底 | 自動啟用的規則 | 受檢對象 |
 |---|---|---|
 | `IDomainEntity<T>`、`DomainEntity<T>`、`IAggregateRoot<T>`、`AggregateRoot<T>` | APDDD1003、APDDD1025–APDDD1032 | 型別、成員及對該型別的寫入或初始化 |
-| `IESAggregateRoot<T>` | APDDD1003、APDDD1025–APDDD1032 | 繼承 Aggregate 契約，儲存端介面未宣告 `When` |
+| `IESAggregateRoot<T>` | APDDD1003、APDDD1025–APDDD1032 | 繼承聚合根契約。儲存端使用的介面沒有宣告 `When`。 |
 | `EsAggregateRoot<T>` | 上列規則及 APDDD1009 | 另檢查[事件轉換以外的直接狀態修改](../diagnostics/APDDD1009.md) |
-| `IValueObject`、`ValueObject` | APDDD1018、APDDD1019 | 值物件的狀態與 Entity 引用 |
-| `IAggregateRepository<,>`、`IDomainRepository<,>`、`IQueryRepository` | APDDD1001、APDDD1020、APDDD1021 | Repository 的有效契約及具體 Adapter |
-| `IDomainEventDispatcher`、`IIntegrationEventPublisher` | APDDD1020、APDDD1021 | 具體 Adapter |
+| `IValueObject`、`ValueObject` | APDDD1018、APDDD1019 | 值物件的狀態與對實體的參考 |
+| `IAggregateRepository<,>`、`IDomainRepository<,>`、`IQueryRepository` | APDDD1001、APDDD1020、APDDD1021 | 儲存庫的有效契約與實作這些介面的轉接器 |
+| `IDomainEventDispatcher`、`IIntegrationEventPublisher` | APDDD1020、APDDD1021 | 實作這些介面的轉接器 |
 
-每條規則仍依其觸發條件執行。例如 APDDD1021 只要求對外公開的具體 Adapter 封裝，APDDD1028 保留測試專案例外。呼叫端檢查需要在編譯該呼叫端的專案載入 Analyzer。只參考套件、持有一個 port 或實作沒有對應規則的事件資料介面，都不會擴大整個專案的檢查範圍。
+啟用規則後，還要看程式是否符合觸發條件。例如 [APDDD1021](../diagnostics/APDDD1021.md) 只要求對外公開的具體轉接器宣告 `sealed`，[APDDD1028](../diagnostics/APDDD1028.md) 會略過符合條件的測試專案。要檢查哪個專案的寫入操作，就得在那個專案安裝分析器。只參考套件、把介面當作欄位型別，或實作沒有對應規則的事件資料介面，都不會讓整個專案套用表內所有規則。
 
-Profile 另外控制一般適用範圍，包含自有契約。未指定時採 `legacy`，啟用 APDDD1001–APDDD1017，命名慣例預設開啟。名稱證據標為低信心。自有契約若同時繼承官方契約，即使角色證據優先顯示為 `configured-contract`，仍會套用官方契約的預設檢查。
+使用自己的契約時，可以透過規則組或個別規則選擇要檢查的項目。沒指定規則組時，採用 `legacy`，啟用 `APDDD1001` 至 `APDDD1017`。內建命名慣例預設開啟，只靠名稱推測的角色會標為低可信度。自訂介面若也繼承官方契約，即使報告優先顯示 `configured-contract`，仍保留官方契約的預設檢查。
 
-提供設定時可選 `core`、`web-api`、`messaging`、`event-sourcing`、`framework`、`ddd`、`adapters`、`delivery` 的聯集。`framework` 表示本產品明列的 ExecuteAsync／static Mapper／薄 Handler 等慣例，不表示已安裝或驗收協作 Framework。APDDD1018 與 APDDD1019 包含於 `ddd`，預設 Warning；也可由個別 Rule 明確啟用。實際規則清單、預設值、角色與來源統一由 [Catalog](../../rules/catalog.xml) 提供。
+用逗號分隔多個規則組就能一起選用。以下列出各組選入的規則，方便先決定要開啟哪些檢查。預設嚴重性、適用角色和來源見[共用規則目錄](../../rules/catalog.xml)。個別觸發條件和例外見[診斷目錄](../diagnostics/README.md)。
 
-自 `0.1.0` 起，`0.1.x` 修補版維持同一穩定線相容，涵蓋 Diagnostic ID、判定語意、預設 Profile 與 severity、設定 schema 及公開報告欄位。會使既有受支援建置失敗的變更使用下一條不相容版本線。各版的 Catalog、實作、設定、文件與套件須一致。[穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)
+| `profiles` | 選入的診斷編號 | 檢查內容 |
+|---|---|---|
+| `legacy` | APDDD1001–APDDD1017 | 未指定時啟用的既有規則 |
+| `core` | APDDD1001–APDDD1003、APDDD1008、APDDD1010、APDDD1012、APDDD1013 | 儲存庫、應用流程、領域物件、轉換與投影 |
+| `web-api` | APDDD1004–APDDD1006 | 控制器的標記、資料存取與直接建立相依物件 |
+| `messaging` | APDDD1011 | 同一處理程式同時接收命令與查詢 |
+| `event-sourcing` | APDDD1009 | 事件轉換以外的直接狀態修改 |
+| `framework` | APDDD1007、APDDD1014–APDDD1017、APDDD1021 | 資料轉換、控制器相依、使用案例、訊息轉接和轉接器封裝 |
+| `ddd` | APDDD1018、APDDD1019、APDDD1025–APDDD1032 | 值物件、實體和聚合根的狀態與相依 |
+| `adapters` | APDDD1020 | 對外轉接器公開的持久化型別 |
+| `delivery` | APDDD1022–APDDD1024 | gRPC 服務與背景服務的資料存取、物件建立和相依 |
+
+`framework` 是 ArchPrecept 定義的一組架構慣例。選用它不需要安裝 AI Collaboration Framework，也不能據此判斷團隊採用了哪些協作流程。
+
+同一條穩定線的修補版會保留診斷編號、判定語意、預設規則組與嚴重性、設定結構和公開報告欄位的相容性。若變更會讓原本受支援的建置失敗，就要依[版本政策](../releases/version-policy.md#穩定版相容與維護)使用新的版本線。
 
 ## 選定政策與精確度改進
 
-- Aggregate Repository 保留 identity-load／save，Query Repository 負責 criteria／搜尋及 read model。批次載入與 physical purge 是有明確需求、失敗及一致性語意的個別 port，不擴充所有 Aggregate Repository。
-- 純物件 Mapper 採 static-only；I/O、資料補齊與流程編排由其各自責任承擔。static 檢查不證明純函式，persistence Data Mapper 也不等同本產品的純 mapper 角色。
-- Controller 預設對接 UseCase；dispatch Handler 轉接一個 UseCase 目標。UseCase 採 ExecuteAsync、專屬 Input 及 required CancellationToken，並保留無輸入與標準 scalar 例外。多步驟目標由自己的 UseCase 組織 Domain 與 ports，不串接其他 UseCase。
-- 此版使用精確技術符號、繼承後的有效契約及實際 port 視圖。Repository 按每個 Aggregate／ID 契約及 adapter 實作對應分析；UseCase 支援繼承／override／顯式實作。這些局部型別／語法檢查不證明完整依賴、純度或副作用。
+- **儲存與查詢**　聚合儲存庫依識別碼載入和儲存聚合根。依條件搜尋或回傳讀取模型，請使用查詢介面。批次載入和永久刪除需要各自約定失敗與一致性行為，有需要時再另設介面。
+- **資料轉換**　純物件轉換採用 `static` 類別。需要的資料由使用案例事先取得。宣告為靜態仍可能產生副作用，負責物件與資料庫對應的類別也要另外判斷。
+- **請求處理**　控制器預設將請求交給使用案例。轉接訊息的處理程式只依賴一種使用案例。使用案例以 `ExecuteAsync` 接收專屬輸入和必要的 `CancellationToken`，保留[無輸入與標準純量的例外](../diagnostics/APDDD1015.md)。多步驟流程由自己的使用案例協調領域物件和所需介面，避免串接其他使用案例。
+- **型別辨識**　儲存庫會依每組聚合根和識別碼型別檢查，包含繼承、泛型代換和實作對應。使用案例也會檢查繼承、覆寫與明確介面實作。這些局部檢查無法涵蓋所有相依或證明方法沒有副作用。
 
-上述政策的理由與成本在規則設計文件直接說明；不把每個具體 .NET 形狀宣稱為方法論定理。其他架構模式須先有獨立的需求與判定契約，未定義的模式不能視為目前已支援。
+[規則設計文件](rule-design-rationale.md)分別說明採用這些做法的理由與成本。其他架構也可能合理，要由工具判定前，仍需要先定義適用條件和例外。
 
 ### 尚未實現的判定範圍
 
-schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 action／endpoint method selector、任意 transition method selector、Repository finder mode 或 Mapper purity engine。APDDD1014 的例外同時要求明選與 query-only 宣告能力。APDDD1017 計算 UseCase 相依型別，不驗證恰好一次呼叫；APDDD1004 即使支援有效 inherited／assembly attribute，仍可能檢查一般 MVC Controller，未縮限 API／MVC 適用性。各規則完整 predicate 與限制見[診斷說明](../diagnostics/README.md)。
+- XML 設定版本 1 的 `PureQuery` 只接受完整的控制器型別，無法單獨選取一個方法或端點。[APDDD1014](../diagnostics/APDDD1014.md) 還要確認實際注入的介面只提供查詢能力。
+- [APDDD1017](../diagnostics/APDDD1017.md) 計算的是相依的使用案例型別數，無法推斷執行時是否剛好呼叫一次。
+- [APDDD1004](../diagnostics/APDDD1004.md) 能辨識繼承或在組件宣告的屬性，但一般 MVC 控制器也可能受檢。請對照專案是否真的將它當成 HTTP API。
+- 目前無法任意指定狀態轉換方法、切換成允許聚合儲存庫依條件搜尋的模式，或自動證明轉換函式是純函式。
 
 ## 設定合併
 
-採用者透過 MSBuild `AdditionalFiles` 明確加入 `archprecept.repository.xml` 與／或 `archprecept.project.xml`。檔案必須唯一且符合 [.NET 設定結構](../../rules/dotnet/configuration.xsd)。已傳入但無法讀取的檔案、重複、未知鍵／角色／Profile、無效值、無法解析的明確 mapping 均回報 APDDD0001；此狀態不算合規。未加入 AdditionalFiles 的設定檔不會被 Analyzer 看見，不能依沒有 APDDD0001 就推論設定已載入。
+編譯器只會把列在 MSBuild `AdditionalFiles` 的設定交給分析器。可以傳入共用的 `archprecept.repository.xml`、專案自己的 `archprecept.project.xml`，或兩者都傳。每種檔名至多一份，內容須符合 [.NET 設定結構](../../rules/dotnet/configuration.xsd)。檔案讀取失敗、重複項目、未知角色或規則組、無效值，以及無法解析的明確對應，都會觸發 [APDDD0001](../diagnostics/APDDD0001.md)。沒有傳入的檔案則完全不會受檢。
 
-先合併 repository 與 project 設定，再取有效 Profile 與受檢型別官方契約規則的聯集。接著套用個別 Rule 的 `enabled` 和 `severity`，最後由 Roslyn 處理 `dotnet_diagnostic.APDDDxxxx.severity` 與命令列設定。Project 只覆寫明確提供的項目。Profile 集合整組替換，Role mapping 依角色整組替換，Convention 依 role、Expected 依 type、Rule 依 id 覆寫。`<Rule id>` 使用 Catalog 中的 Roslyn 診斷 ID，例如 `APDDD1018`。`enabled="false"` 或 `severity="none"` 可停用對應規則，包括官方契約的預設檢查。`enabled="true"` 可讓同一規則也適用其他符合條件的型別。只提高標準 severity 不會自行啟用規則。
+分析器先讀共用檔，再讀專案檔。後者只覆寫明確提供的項目。
 
-`layer` 是 `archprecept.project.xml` 專用的選填屬性，接受 `domain`、`application`、`infrastructure`、`persistence`、`delivery` 和 `composition-root`。在 repository 設定填寫 `layer`、填入空值或未知值均會觸發 [APDDD0001](../diagnostics/APDDD0001.md)。省略時分層維持未指定，仍可沿用 repository 設定與預設 Profile。分層描述專案所屬的架構層，個別規則依其規則契約判斷適用性。
+| 設定 | 專案層如何覆寫 |
+|---|---|
+| `profiles`、`namingConventions` | 規則組整組替換。是否啟用內建命名慣例另外設定。 |
+| `Role` | 依 `name` 分組。專案列出某個角色，就會取代共用檔中該角色的所有型別對應。 |
+| `Convention`、`Expected` | 前者按 `role` 取代命名條件，後者按 `type` 取代預期角色。 |
+| `Rule` | 依診斷編號 `id` 分別覆寫 `enabled` 和 `severity`。只改嚴重性會保留原本的啟用設定。 |
+| `PureQuery` | 依控制器型別 `type` 和組件 `assembly` 一起比對，`enabled` 必填。 |
 
-`PureQuery` 以完整 `type` metadata name 與 `assembly` 為鍵，`enabled` 必填；project 同鍵值覆寫 repository。只對該 Controller 生效，不隱含衍生 Controller 或某個方法也獲選。無法唯一解析或選到非 Controller 時回報 APDDD0001，不放寬整個 query role。
+接著取規則組與受檢型別的官方契約預設規則，再套用個別 `Rule`。`id` 要填 `APDDD1018` 這類診斷編號。`enabled="false"` 或 `severity="none"` 都能停用規則，包括官方契約預設啟用的規則。若嚴重性仍為 `none`，單獨改成 `enabled="true"` 也不會執行。
+
+XML 的 `severity` 可填 `error`、`warning`、`suggestion`、`silent` 或 `none`。`enabled="true"` 可以讓其他符合條件的型別接受這條檢查。最後由 Roslyn 套用 `dotnet_diagnostic.APDDDxxxx.severity` 和命令列設定。[只提高嚴重性](../dotnet/package-usage.md#在既有方案調整診斷嚴重性)不會啟用已排除的規則。
+
+`layer` 只能寫在專案檔，允許 `domain`、`application`、`infrastructure`、`persistence`、`delivery` 和 `composition-root`。寫在共用檔、填空值或未知名稱都會觸發 `APDDD0001`。省略時不會從專案名稱推測分層，規則仍依各自的適用條件判斷。
+
+以下設定讓 `ProductQueryController` 選用純查詢例外。只有這個控制器適用，衍生控制器要另外指定。專案可用 `enabled="false"` 撤回共用設定。若型別無法唯一解析，或分析器沒有辨識出這是控制器，會回報 `APDDD0001`。
 
 ```xml
 <ArchPrecept version="1" profiles="web-api,framework" namingConventions="false">
@@ -53,7 +84,9 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 </ArchPrecept>
 ```
 
-上述 Controller 仍須由真正 ControllerBase 或明確 controller mapping 辨識。query-only 視圖讀有效公開 methods、properties／indexers、fields／events，拒絕已宣告寫入、ref/out／ref-return、公開可變狀態、Entity／Aggregate 或禁止 port 能力。它只證明這個宣告視圖，不分析方法體是否偷寫資料。
+這個例子關閉了內建命名推測，因此 `ProductQueryController` 要繼承 ASP.NET Core 的 `ControllerBase`，或另有可辨識的 `controller` 角色設定。分析器會檢查它收到的查詢介面，包括繼承的公開方法、屬性、索引子、欄位和事件。若出現寫入操作、參考傳遞或回傳、公開可變狀態、實體或其他禁止的能力，例外就不適用。方法內部是否寫入資料仍需另外確認。[純查詢的判定條件](../diagnostics/APDDD1014.md#適用範圍與觸發條件)
+
+另一種情況是要檢查自訂值物件。下例指定兩個角色，追蹤 `Money` 的辨識結果，並將值物件的可變狀態提高為錯誤。
 
 ```xml
 <ArchPrecept version="1" profiles="core,web-api,ddd" namingConventions="false">
@@ -64,13 +97,17 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 </ArchPrecept>
 ```
 
-所有明確契約使用完整 metadata name（泛型 arity 用反引號），assembly 為實際組件名稱；以 Roslyn symbol equality 比對解析後原始定義，沿 interface／base／generic constraint 傳遞。內建來源另檢查組件身分（名稱、culture、public key token；版本採同一 major 的相容範圍），不依簡單型別名取得內建豁免。本產品組件目前未簽章，組件名稱不是防偽或安全邊界。
+`metadataName` 要寫完整的中繼資料名稱，泛型包含型別參數個數，如 ``My.Domain.IEntity`1``。`assembly` 填實際的組件名稱。分析器解析後會比對 Roslyn 型別的原始定義，並沿基底類別、介面和泛型條件約束辨識。`aggregate-repository` 與 `compatibility-repository` 對應的契約都需要兩個型別參數。
 
-同一角色優先序：明確 mapping → 內建契約 → 繼承契約 → 明確選用的 Convention。`Convention` 可指定 suffix 與 namespace 前綴，兩者皆指定時必須同時符合；namespace 以完整區段比對。未啟用命名慣例時，同名無關型別不作為角色證據。多角色可同時存在；合法 domain-event-dispatcher 不豁免另一個禁止的 bus／transport／Use Case 角色。
+辨識官方契約還會核對組件名稱、主版本、文化特性與公開金鑰權杖。目前產品組件沒有強式名稱簽章。這項比對用來辨識型別，不能證明組件來源。
+
+一般角色先看明確對應，再看內建或繼承的契約，最後才看命名條件。`transport` 會優先核對已知平台的組件和命名空間。一個型別也可能同時具有多個角色。
+
+`Convention` 可以指定尾碼 `suffix` 或命名空間前綴 `namespace`。兩者都有時必須同時符合，命名空間以完整區段比對。明確設定的條件會取代該角色的內建命名推測，即使 `namingConventions="false"` 仍然生效。名稱本身不足以啟用要求明確契約的檢查。
 
 ### 同一角色對應多個契約
 
-這是保留自有介面的選用方式。假設 `Shop.Application` 的 `Shop.IStock` 與 `Shop.IOrders` 已是既有的儲存庫介面，兩者都沒有繼承官方契約。單靠這兩個名稱無法判斷它們的責任。團隊可以在 `archprecept.project.xml` 明確指定各自的角色，並選擇要套用的 Profile。即使停用命名慣例，各介面與其實作仍能取得 `configured-contract` 證據。
+假設 `Shop.Application` 裡的 `Shop.IStock` 與 `Shop.IOrders` 都是現有的儲存庫介面，沒有繼承官方契約。只看這兩個名稱無法判斷用途。可以在專案設定檔把兩個介面都指定為 `repository`。即使關閉命名推測，分析器仍能從明確設定辨識介面和實作，回報 `configured-contract`。
 
 ```xml
 <ArchPrecept version="1" profiles="core,framework" namingConventions="false" layer="application">
@@ -81,33 +118,53 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 </ArchPrecept>
 ```
 
-同檔以角色、完整 metadata 名稱和組件辨別契約。完全重複、無法唯一解析或不符合該角色的泛型參數要求，都會使設定無效。若 repository 層另綁定 `Shop.ICatalog` 到 `repository`，上例會取代該角色的全部映射。要保留它，請在 project 層一併列出。其他角色沿用原設定。同一類別實作兩個契約，該角色仍只計一次。
+上例中的兩個 `Role` 可以同時存在。若複製其中一行再貼一次，角色、完整型別名稱與組件全部相同，會觸發 `APDDD0001`。同一個類別實作這兩個介面時，組件摘要裡的 `repository` 角色仍只為這個類別計一次。
 
-`Expected` 要求逐型別回報。介面本身不適用只檢查具體類別的 [APDDD1021](../diagnostics/APDDD1021.md)，但未密封的公開實作類別仍會觸發它。若要檢查 [APDDD1001](../diagnostics/APDDD1001.md) 的特定 port 契約，請依實際用途映射該規則的子角色。
+若共用檔還將 `Shop.ICatalog` 指定為 `repository`，上例會取代這一組對應。要繼續檢查 `Shop.ICatalog`，請在專案檔一起列出。其他角色沿用共用檔的設定。
 
-**已發布的 0.2.0** 仍會拒絕同檔第二筆同名 Role。若兩個介面已繼承共用的 `Shop.IStore`，可改為只映射一次 `<Role name="repository" metadataName="Shop.IStore" assembly="Shop.Application" />`，保留上述兩筆 `Expected`。只加 `Expected` 無法建立角色。
+`Expected` 要求逐一回報這兩個型別。介面本身不適用只檢查具體類別的 [APDDD1021](../diagnostics/APDDD1021.md)，對外公開且未宣告 `sealed` 的實作類別仍會觸發它。
+
+若想檢查查詢介面有沒有寫入方法，請改用更明確的 `query-repository` 角色。例如，[查詢練習](../dotnet/getting-started.md#2-明確選規則與角色)可以擴充成兩組互不繼承的自訂介面。若兩組各自宣告 `Delete`，兩個都指定為查詢角色時，就會有兩筆 [APDDD1001](../diagnostics/APDDD1001.md)。若關閉命名慣例且沒有其他角色依據，專案檔只保留一個對應時，就只會檢查那一個。
+
+**0.2.0 的限制不同。** 這個版本會拒絕同檔第二筆同名 `Role`。若兩個介面都繼承 `Shop.IStore`，可以只設定一次 `<Role name="repository" metadataName="Shop.IStore" assembly="Shop.Application" />`，再保留兩筆 `Expected`。只加 `Expected` 無法建立角色。
 
 ## 宣告的評估範圍
 
-編譯透過 AdditionalFiles 收到 repository 或 project 設定時，APDDD0002 回報 `scopeKind=assembly` 並提供組件名稱、選填分層、有效 Profile 及本次來源組件命中的角色計數。即使省略 `Expected`，有效但沒有已辨識角色的外圍組件仍會回報 `no-recognized-roles`。無效設定回報 `not-evaluated`，詳細錯誤由 APDDD0001 提供。組件摘要聚焦設定與角色辨識，跨組件依賴及執行期驗收仍須另取證據。
+編譯器收到任一份設定檔時，[APDDD0002](../diagnostics/APDDD0002.md) 會產生 `scopeKind=assembly` 摘要，列出組件名稱、選填的分層、規則組和各角色的型別數。省略 `Expected` 也有這筆摘要。設定有效但沒有辨識出角色時，狀態是 `no-recognized-roles`。設定無效時會標為 `not-evaluated`，請先處理 `APDDD0001`。
 
-`Expected` 指定要逐規則回報覆蓋情形的型別與角色。型別狀態包括 `applicable`、`not-evaluated`、`disabled` 與 `not-applicable`。已啟用的 Value Object 規則遇到無法分析的狀態，例如 `object` 成員，即使省略 `Expected`，仍會針對該成員回報 `not-evaluated`。判讀時應合併同次編譯的範圍摘要、成員回報、實際違規、設定錯誤與載入狀態。`applicable` 僅表示宣告符合適用條件。0.3.0 另為明列的 Entity 與 Aggregate 提供 APDDD1031 的方法檢查紀錄。[APDDD0002 的觸發條件與判讀](../diagnostics/APDDD0002.md#適用範圍與觸發條件) · [報告對照範例](../dotnet/scope-report.md#用方法參數核對執行證據)
+`Expected` 指定要追蹤的型別與角色。`applicable` 表示宣告符合適用條件。`disabled` 表示規則停用，`not-applicable` 表示不適用，`not-evaluated` 則是無法評估。即使省略 `Expected`，啟用的值物件規則遇到無法判斷的成員（例如 `object`）仍可能回報 `not-evaluated`。
 
-一般規則診斷 properties 包含 Catalog 規則 ID（`ruleId`）、Roslyn 診斷 ID（`diagnosticId`）、角色、證據、信心、型別與狀態，可由 `dotnet build -p:ErrorLog=diagnostics.sarif` 擷取。一般規則略過 generated code。APDDD1027／APDDD1028 仍可檢查手寫程式對產生型別或參考組件的使用。明確宣告的評估範圍與原因見 [APDDD0002](../diagnostics/APDDD0002.md)。Analyzer 載入錯誤與 AD0001 必須由 consumer／CI 另外當成失敗。
+要確認有沒有實際執行，請比對同一次編譯的摘要、成員紀錄、違規和設定錯誤。0.3.0 起，分析器會為明列的實體和聚合根提供 `APDDD1031` 的方法參數檢查紀錄。[報告對照範例](../dotnet/scope-report.md#用方法參數核對執行證據)
 
-## 程序內領域事件 port
+用 `dotnet build -t:Rebuild -p:ErrorLog=diagnostics.sarif` 可取得靜態分析結果。一般違規的自訂屬性包含規則識別碼（`ruleId`）、診斷編號（`diagnosticId`）、角色、辨識依據、可信程度、型別和狀態。請另行處理分析器載入錯誤和 `AD0001`。
 
-真正 `ArchPrecept.Contracts.Application.IDomainEventDispatcher`，或明確映射的自有 `domain-event-dispatcher`，可以注入 Use Case。其責任是程序內領域事件分派；不提供 Outbox、交易原子性、持久化或可靠傳遞。衍生 port 若混入禁止的 bus／mediator／transport／另一 Use Case，禁止角色優先，仍產生 APDDD1016。只靠同名或改名不得取得合法 port 豁免。
+產品規則會略過工具產生的程式碼。手寫程式若使用產生的型別或參考組件的型別，[APDDD1027](../diagnostics/APDDD1027.md) 和 [APDDD1028](../diagnostics/APDDD1028.md) 仍能檢查呼叫端的寫入與建立位置。
 
-`ArchPrecept.Contracts.Application.Messaging.IIntegrationEventPublisher` 與明確映射的 `integration-event-publisher`／`outbox-port` 同樣是 Application-owned 能力；不由名稱推定 Outbox 原子性。合法 port 只排除自身的低信心 bus 名稱，混入精確 bus／transport／UseCase 仍禁止。`service-locator` 亦可明確映射；內建辨識 CommonServiceLocator 的實際契約，普通名稱尾碼不再構成該能力證據。
+<a id="程序內領域事件-port"></a>
+## 在程序內分派領域事件
 
-## Outbound Adapter 的本版語意
+在同一個程序內分派領域事件時，使用案例可以接收 `ArchPrecept.Contracts.Application.IDomainEventDispatcher`，或明確指定為 `domain-event-dispatcher` 的自有介面。這項契約不負責交易、儲存、重試或跨系統交付。
 
-[APDDD1020](../diagnostics/APDDD1020.md) 與 [APDDD1021](../diagnostics/APDDD1021.md) 對官方 port 實作預設啟用，均為 Warning。自有契約分別由 `adapters`、`framework` 或個別 Rule 啟用。共同以內建或明確映射辨識非抽象的 Repository、Domain Event Dispatcher、Integration Event Publisher 或 Outbox Port 具體實作。APDDD1020 檢查具體類別宣告的公開欄位、屬性、索引子與非 Port 一般方法是否直接暴露已辨識的 ORM 型別，允許建構式注入。APDDD1021 檢查對外公開的具體類別是否具 `sealed` 宣告。手冊列出適用範圍與設定方式。
+應用層也可以定義整合事件發布和寄件匣介面，例如 `ArchPrecept.Contracts.Application.Messaging.IIntegrationEventPublisher`、明確指定的 `integration-event-publisher` 或 `outbox-port`。介面名稱本身無法保證訊息和業務資料會一起提交。
+
+這些介面可以排除只靠名稱推測的匯流排角色。若同時具有明確的訊息匯流排、傳輸框架或其他使用案例的角色，仍會觸發 [APDDD1016](../diagnostics/APDDD1016.md)。服務定位器則可以指定 `service-locator`，或透過 `CommonServiceLocator.IServiceLocator` 辨識。[APDDD1010](../diagnostics/APDDD1010.md) 不會只靠名稱尾碼認定它是服務定位器。
+
+<a id="outbound-adapter-的本版語意"></a>
+## 對外轉接器的檢查範圍
+
+這組規則針對實作儲存庫、領域事件分派器、整合事件發布器或寄件匣介面的具體類別。分析器需要內建契約或明確的角色設定。兩條規則對對應的官方契約預設啟用，預設嚴重性都是警告。自有契約可以分別選用以下規則組，或逐條啟用。
+
+- `adapters` 的 [APDDD1020](../diagnostics/APDDD1020.md) 檢查公開欄位、屬性、索引子與介面契約以外的一般方法，找出直接暴露已辨識的持久化型別的位置。建構子仍能接收資料庫內容物件。
+- `framework` 的 [APDDD1021](../diagnostics/APDDD1021.md) 檢查對外公開的具體轉接器類別是否宣告 `sealed`。
 
 ## 非 HTTP 交付入口
 
-選用 `delivery` 會為具體 `grpc-service` 與 `background-service` 類別啟用 APDDD1022～APDDD1024。內建 gRPC 判定確認基底型別具編譯參考 `Grpc.Core.Api` 中的 `Grpc.Core.BindServiceMethodAttribute`，背景服務判定確認繼承 `Microsoft.Extensions.Hosting.Abstractions` 中的 `Microsoft.Extensions.Hosting.BackgroundService`。Analyzer 可獨立使用，依 consumer 編譯參考辨識平台身分。自有入口可用精確 `Role` 映射，並以 `Expected` 取得適用狀態。
+`delivery` 規則組會為具體的 gRPC 與背景服務啟用 `APDDD1022` 到 `APDDD1024`。分析器從專案編譯時參考的組件辨識以下入口。
+
+- `grpc-service` 的基底類別有 `Grpc.Core.Api` 提供的 `Grpc.Core.BindServiceMethodAttribute`。
+- `background-service` 繼承 `Microsoft.Extensions.Hosting.Abstractions` 提供的 `Microsoft.Extensions.Hosting.BackgroundService`。
+
+也可以用 `Role` 指定自己的入口契約。下例要追蹤實作 `IJobEntry` 的 `OrderJob`。
 
 ```xml
 <ArchPrecept version="1" profiles="delivery,framework" namingConventions="false">
@@ -116,30 +173,32 @@ schema version 1 支援精確 Controller 層級 `PureQuery` 選擇；不提供 a
 </ArchPrecept>
 ```
 
-上述例子要求 `OrderJob` 實作 `IJobEntry`。實作中的自有 Use Case、Handler、持久化等角色可依需要另行精確映射。`framework` 啟用既有 Use Case 規則，涵蓋 `Grpc.Core.Api` 組件中 `Grpc.Core` 命名空間及子命名空間的傳輸型別。生成的 gRPC stub 沿用標準 generated code 排除。 [交付入口理由](rule-design-rationale.md#delivery)
+範例關閉了內建命名推測，自訂使用案例、處理程式或持久化型別需要另行設定。`framework` 也會檢查使用案例的相依，辨識來自 `Grpc.Core.Api` 的 `Grpc.Core` 命名空間及其子命名空間的傳輸型別。工具產生的 gRPC 程式碼會略過。[交付入口的設計理由](rule-design-rationale.md#delivery)
 
-## Entity 與 Aggregate Root 規則
+<a id="entity-與-aggregate-root-規則"></a>
+## 實體與聚合根的規則
 
-APDDD1025–APDDD1032 自動套用於官方 Entity／Aggregate Root 契約。使用自有契約時，請精確映射角色並選用 `ddd` 或個別規則。內建 ES Aggregate 繼承 Aggregate 契約。自有 ES 模型若只映射 `event-sourced-aggregate`，要採用這些規則時可再映射其 `entity` 或 `aggregate` 契約。自有模型無須引入 ArchPrecept Contracts。
+官方的實體與聚合根契約預設啟用 `APDDD1025` 到 `APDDD1032`。事件溯源基底類別也繼承聚合根契約。若自訂模型只設定了 `event-sourced-aggregate`，需要另外指定 `entity` 或 `aggregate`，再選用 `ddd` 或個別規則。可以沿用原有介面。
 
 | 情境 | 判定 |
 |---|---|
-| 讀寫既有訂單 | APDDD1025 檢查可對外或同組件開放的普通 setter。APDDD1026 檢查公開的可變集合。APDDD1027 檢查呼叫端直接寫入實例成員。 |
-| 建立或還原訂單 | `init` 可表達建立後固定的資料。APDDD1028 對一般 setter 與 `init` 使用同一套初始化位置判定。編譯設定標記為測試專案時，僅自動略過 APDDD1028。既有物件的寫入仍按 APDDD1027 判斷。[建立與還原](../diagnostics/APDDD1028.md) |
-| 依某個業務時間判斷 | 呼叫端取得時間後以值傳入。APDDD1029 檢查已知的 .NET 讀時 API。APDDD1030 檢查持有 `System.TimeProvider` 或其衍生型別，APDDD1031 提示一般方法直接接收這些型別。 |
-| 儲存或傳送訊息 | APDDD1032 檢查特定 I/O 型別的直接相依及非同步方法。DbContext 的型別參考另由 APDDD1003 檢查；同時需要兩者時可組合 `core,ddd`。 |
+| 讀寫既有訂單 | [APDDD1025](../diagnostics/APDDD1025.md) 檢查對外或組件內可用的一般設定存取子（setter）。[APDDD1026](../diagnostics/APDDD1026.md) 檢查公開的可變集合。[APDDD1027](../diagnostics/APDDD1027.md) 檢查呼叫端對實例成員的直接寫入。 |
+| 建立或還原訂單 | [APDDD1028](../diagnostics/APDDD1028.md) 對一般設定存取子與 `init` 使用相同的初始化位置判斷。符合測試專案條件時，只自動略過這一條。寫入既有物件時仍會檢查 APDDD1027。 |
+| 依業務時間判斷 | 由呼叫端取得時間再以值傳入。[APDDD1029](../diagnostics/APDDD1029.md) 檢查直接讀取目前時間的位置。[APDDD1030](../diagnostics/APDDD1030.md) 檢查接收或保存時鐘的宣告。[APDDD1031](../diagnostics/APDDD1031.md) 提示方法參數直接接收時鐘的位置。 |
+| 儲存或傳送訊息 | [APDDD1032](../diagnostics/APDDD1032.md) 檢查對特定外部服務的直接相依和非同步方法。對 `DbContext` 的參考另由 [APDDD1003](../diagnostics/APDDD1003.md) 檢查。自有契約要一起使用兩者時，可以選 `core,ddd`。 |
 
-在宣告 Entity 的專案掛載 Analyzer 可檢查成員形狀。APDDD1027／APDDD1028 在編譯呼叫端時檢查寫入及建立位置，所以呼叫端也要掛載 Analyzer 並提供角色設定。僅用名稱慣例得到的角色證據不足以觸發這些規則。方法是否維護業務不變條件，仍須用實際狀態轉換與業務範例驗證。
+在宣告實體的專案安裝分析器，可以檢查它的成員。要找出其他專案對它的寫入和初始化位置，那些專案也要安裝分析器並提供角色設定。這組檢查只靠命名慣例無法觸發。每個方法是否維持業務規則，仍需用狀態轉換和業務案例驗證。
 
-`0.1.0` 的 `ddd` 只含 VO 規則。已選此 Profile 的專案升級到含 Entity 規則的版本時，可能因新增錯誤或 warnings-as-errors 中斷建置。此變更由 0.2.0 版本線交付。各規則的觸發位置、例外及嚴重性設定見[診斷目錄](../diagnostics/README.md)。
+0.1.0 的 `ddd` 只包含值物件規則。0.2.0 加入實體規則後，既有專案可能因新增錯誤或將警告視為錯誤而無法建置。請在升級時核對[各條規則的條件和例外](../diagnostics/README.md)。
 
-## ValueObject 規則的本版語意
+<a id="valueobject-規則的本版語意"></a>
+## 值物件的檢查範圍
 
-分配 APDDD1018（VO 可變狀態）與 APDDD1019（VO Entity 參考），不沿用其他產品 DDD001／DDD002 的識別碼。只以精確內建／明確映射辨識 VO／Entity，不以名稱含 ValueObject／Entity 推定。
+要確認一個價格建立後不會再變動，先看它有哪些欄位和屬性，再看這些成員保存了哪些物件。這兩條規則都需要內建契約或明確的角色設定，名稱裡含有 `ValueObject` 或 `Entity` 仍不足以辨識。請使用 ArchPrecept 自己的診斷編號。
 
-- APDDD1018 檢查 instance 一般 setter（含 private）、非 readonly field，以及已知可變集合／陣列。init 本身允許；readonly／getter-only 不免除成員型別檢查。靜態成員不屬 instance 狀態。
-- APDDD1019 檢查 instance property／field 宣告型別，追蹤 Entity、陣列、已知 collection／dictionary、tuple、nested container 與 generic constraint，回報具體路徑。未知 wrapper 的型別引數不等於真的持有 Entity，回報未評估而不製造違規。
-- scalar、enum、可解析的 immutable snapshot 可通過這些有界檢查；object／dynamic、無約束 generic、未知 metadata reference type、循環或深度上限標為未評估。此規則不是 deep immutability 證明，也不推論反射或執行期 alias 行為。
-- 繼承的 instance 成員納入檢查。已由被辨識基底處理的相同成員不在衍生型別重複報錯；來源外成員的診斷定位到採用者型別並說明原成員路徑。
+- [APDDD1018](../diagnostics/APDDD1018.md) 檢查實例的一般設定存取子（包含 `private set`）、非 `readonly` 欄位、已知可變集合及陣列。允許 `init`，但僅供讀取的屬性也要檢查型別。靜態成員不屬於實例狀態。
+- [APDDD1019](../diagnostics/APDDD1019.md) 沿欄位和屬性的宣告型別尋找實體參考，能追蹤陣列、已知集合、字典、元組、巢狀容器和泛型條件約束。未知的包裝型別即使有實體型別引數，也未必真的保存實體，這時會標為未評估。
+- 純量、列舉及可判斷的不可變快照可以通過這些檢查。遇到 `object`、`dynamic`、未加條件約束的泛型、無法判定的外部型別、循環參考或走訪深度上限，請查看 `not-evaluated` 紀錄。反射與執行時共用的物件參考仍需另外確認。
+- 繼承的實例成員也會受檢。已經在辨識出的基底類別處理過的成員，不會在衍生類別重複回報。若成員來自外部組件，診斷會指向採用它的型別並列出原成員路徑。
 
-上述嚴格 private setter 政策保護 VO 的狀態不變意圖；只允許外部不可寫不是本版另一模式。採用者可停用個別規則，或在有理由的最小範圍套用 suppression。
+`private set` 只能限制哪些程式能修改屬性，類別自己的方法仍能改值。這也是 APDDD1018 會檢查它的原因。如果確實要保留這種做法，可以停用個別規則，或在[能說明理由的最小範圍抑制診斷](../diagnostics/README.md#調整嚴重性與局部抑制)。

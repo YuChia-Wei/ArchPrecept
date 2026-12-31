@@ -10,106 +10,160 @@ canonical_path: docs/product/rule-design-rationale.md
 
 # 規則設計理由
 
-ArchPrecept 把明確選定的架構責任轉成可重複檢查的限制。規則的正當性來自它保護的責任、具體風險及接受的成本；方法論提供支持原則，產品再選擇適合自身範圍的程式契約。`FindByIdAsync`／`SaveAsync`、純 Mapper 採 `static`、標準 Use Case 及薄 Handler 都是這樣的產品選擇。
+查詢待出貨的訂單時，依狀態搜尋很合理。那麼，為什麼把 `FindByStatusAsync` 加到負責儲存訂單的介面上，會收到 [APDDD1001](../diagnostics/APDDD1001.md)？
 
-本文件說明跨規則的一致理由，[方法論與平台來源](methodology-references.md)限定原文支持範圍，各 [Diagnostic 手冊](../diagnostics/README.md)保存逐項理由與目前觸發條件。[Catalog](../../rules/catalog.xml) 保存共用規則、Profile、角色與預設嚴重性。[.NET 映射](../../rules/dotnet/bindings.xml) 以 Diagnostic ID 對應實作與測試。`Target` 列出適用的代表符號，繼承、角色與例外的判定由分析器執行。
+同一筆訂單有兩種使用方式。查詢要的是清單，確認出貨則要取得最新狀態，讓訂單判斷可不可以出貨。把兩種操作拆開後，查詢可以配合畫面調整，負責儲存訂單的實作也不必跟著增加搜尋功能。代價是要多維護一份查詢契約。
 
-本文的「產品政策」描述應保護的責任，「目前檢查」對應同一修訂的 Analyzer 與 Catalog。使用舊版時，請從[手冊的版本索引](../README.md)選擇對應版本。Analyzer-only 與自有契約可藉明確角色映射採用同一政策。
+以下逐項說明 ArchPrecept 選擇這些限制的理由與成本。想確認原作者或平台文件支持哪些原則，請看[方法論與平台來源](methodology-references.md)。想重現某次診斷，請從[診斷手冊](../diagnostics/README.md)找對應語言的條件、例外與正反例。
 
 ## 版本邊界
 
-規則 ID、實際判定及設定以採用版本為準。預覽版可調整規則與預設，正式版依已發布的相容承諾維護。[穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)
+[共用規則目錄](../../rules/catalog.xml)列出規則編號、診斷編號、角色、規則組（Profile）與預設嚴重性。診斷編號相同，代表保護的責任相同。判斷一段程式碼是否違規時，還要確認語言、版本、角色與啟用設定。
 
-每條產品規則的 Rule／Diagnostic ID、角色、Profile、預設 severity 以 Catalog 為準，詳細正反例、不適用及未評估情況沿其 `document` 連到 Diagnostic 手冊。設定優先序、明確 mapping／慣例證據、無效或衝突選擇依[設定契約](analyzer-policy.md)與 [schema](../../rules/dotnet/configuration.xsd)判讀。本文維護理由及取捨，不複製這些機器欄位。APDDD0001 與 APDDD0002 的契約見[證據責任](#evidence)。
+- **.NET 0.3.1** 使用 Roslyn 分析編譯器看到的 C# 程式碼。下文提到的介面簽章、組件和屬性規則以這個版本為準。已發布的套件沿用[該版的目錄](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/rules/catalog.xml)。目前原始碼將實作和測試對應移至 [.NET 映射](../../rules/dotnet/bindings.xml)。設定方式見[角色與評估契約](analyzer-policy.md)和 [XML 結構](../../rules/dotnet/configuration.xsd)。
+- **Rust 0.1.0 候選版** 依宣告、參考與語法判斷，28 條規則提供部分檢查。APDDD1002、APDDD1004、APDDD1007、APDDD1021 尚未實作。請先核對 [Rust 的角色與判定範圍](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/diagnostics.md)，再看各條規則的 Rust 案例。
+
+兩種語言都能單獨使用分析器，也可以指定自有契約的角色。使用其他版本時，請從[手冊索引](../README.md)選擇相符的版本。[穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)
 
 <a id="repository"></a>
-## Aggregate 儲存、查詢與一致性責任
+<a id="aggregate-儲存查詢與一致性責任"></a>
+## 聚合根的儲存與查詢怎麼分工
 
-Aggregate 是領域不變條件的一致性邊界；Repository 為模型物件提供存取抽象。[Evans 的 Aggregate／Repository](methodology-references.md#s1)支持這兩項原則。[CQRS](methodology-references.md#s6)提供讀取與更新採不同模型的選項，[ISP／DIP](methodology-references.md#s4)支持依消費者需要收斂 Port。這些原則沒有規定 Repository 只能有兩個方法。
+聚合（Aggregate）負責維護必須同時成立的業務條件。外部透過聚合根（Aggregate Root）操作它，透過儲存庫（Repository）取得和保存它。這項分工來自 [Eric Evans 對聚合與儲存庫的說明](methodology-references.md#s1)。[命令與查詢職責分離](methodology-references.md#s6)讓讀寫各自選擇模型，[介面隔離與相依反轉](methodology-references.md#s4)則讓呼叫端只依賴需要的操作。
 
-ArchPrecept 選擇 Aggregate Root 專用、依識別碼載入及保存的最小寫入 Port：`FindByIdAsync`／`SaveAsync`。它讓 Application 明確表達「取得這個 Aggregate、執行領域行為、保存結果」，避免狀態搜尋、排序、分頁及畫面 DTO 的需求不斷擴張到寫入抽象，並減少各儲存 Adapter 被迫實作無關能力的壓力。`Save` 表達保存意圖，具體 insert、update 或事件 append 的責任由採用的 Adapter 契約決定。
+ArchPrecept 進一步限制 .NET 聚合根儲存庫只提供 `FindByIdAsync` 和 `SaveAsync`。應用程式依識別碼取得聚合根，執行領域操作後再儲存。這次儲存要新增、更新資料或附加事件，取決於儲存端的契約。
 
-條件搜尋由 Query Repository／Service 回傳 ID、純量或 Read Model。查詢所得候選 ID 不是執行命令的授權或有效性證明；命令流程仍須載入 Aggregate，依目前狀態檢查不變條件。泛用可寫 Entity CRUD 可能繞過 Aggregate，不因改名稱或包一層介面就取得相同語意。
+查詢儲存庫或查詢服務可依條件搜尋、排序、分頁，回傳識別碼、單一數值或讀取模型。假設查到十筆待出貨訂單，真正出貨時仍要逐筆確認權限和最新狀態。若讓外部透過泛用介面直接修改訂單明細，就可能繞過訂單的限制。軟刪除也應由領域操作決定，再儲存結果。實體刪除需要另外界定權限與責任。
 
-代價是單筆載入不一定適合大量資料。已確認有基數或 I/O 壓力時，可以另選具體的有界批次 Port，並說明缺漏／重複 ID、排序、分塊、併發、部分失敗、重試及事件狀態；不讓每個單筆 Use Case 或 Adapter 承擔批次能力。批次 I/O 本身不等於跨 Aggregate 的 all-or-nothing 交易。軟刪除以領域行為及 Save 表達；實體清除是另有權限與責任的能力，不能藉泛用 CRUD 繞過模型。
+逐筆載入造成效能問題時，可以另外定義有筆數上限的批次操作。請先約定識別碼重複或不存在時怎麼處理，再決定回傳順序、分批方式、並行更新、部分失敗、重試與事件狀態。合併讀寫次數本身無法保證多筆訂單一起成功或一起回復。
 
-[APDDD1001](../diagnostics/APDDD1001.md)按繼承後的有效成員及逐 Port 泛型替換檢查上述契約，再分開檢查 Adapter 實作對應及額外暴露能力；不能把第一組 Aggregate／ID 套到所有 Port，或僅因 Adapter 同時實作分離窄 Port 就判定 Aggregate Port 混責。反之，criteria finder 若直接加入 Aggregate Port，仍違反選定的最小政策。非 Aggregate／錯誤 ID、可寫 query 宣告與回傳 Entity 的情況按實際契約判定；靜態 shape 不證明 finder 無副作用或儲存成功。
+[APDDD1001](../diagnostics/APDDD1001.md) 在 .NET 會逐一代入各個儲存庫介面的泛型引數，檢查聚合根、識別碼、繼承來的方法、實作對應與額外公開的操作。單一類別可以同時實作分開的查詢與儲存介面。直接把條件搜尋加進聚合根介面，仍會違反約定。Rust 檢查 `find_by_id`、`save` 與可辨識的建構操作，也會看查詢方法名稱和回傳的實體，尚未核對自訂契約的完整簽章。
 
-[APDDD1013](../diagnostics/APDDD1013.md)保護讀取 Port，不得呼叫所辨識持久化契約宣告的寫入 API，含真正 override 與介面實作；無關同名方法不能單憑繼承型別就成為該 API。本文的 `projection` 是讀取端 Port／Service；消費事件並更新自己 Read Store 的 Projector 是不同責任。[Event Sourcing 平台模式](methodology-references.md#s8)支持後者可以更新物化檢視。使用同一個英文詞不能把兩種角色合併，也不能把合法 Projector 的寫入套成全面禁令。目前沒有 store ownership 模型，不因 Projector 沒有 APDDD1013 就宣稱它只寫自己的 Read Store，或沒有 command-store／對外副作用。
+[APDDD1013](../diagnostics/APDDD1013.md) 保護只負責查詢的 `projection`。在 .NET，分析器會確認寫入方法由哪個契約宣告，包含真正的覆寫和介面實作。Rust 只檢查能辨識的參數或欄位上的特定寫入呼叫。
+
+另一種工作是收到出貨事件後更新供查詢的[物化檢視](methodology-references.md#s8)。這個更新者可以寫入自己負責的資料。兩者都有人稱為 projection，設定角色時請先看它負責哪一段工作。目前的分析器無法判斷更新者擁有哪些儲存區，也無法保證它只寫入自己的資料。
 
 <a id="outbound-adapter"></a>
-## Outbound Adapter 的持久化與封裝邊界
+<a id="outbound-adapter-的持久化與封裝邊界"></a>
+## 轉接器如何封裝資料庫相依
 
-[Clean Architecture](methodology-references.md#s2)與 [Hexagonal Architecture](methodology-references.md#s3)支持 Application 透過 Port 使用外部能力，由 Adapter 管理具體技術。針對 Repository 與事件分派、發布、Outbox Port 的具體實作，[APDDD1020](../diagnostics/APDDD1020.md)限制 Adapter 的公開欄位、屬性及非 Port 一般方法直接暴露已辨識的 ORM 型別；建構式仍可接收這些相依供 Composition Root 組裝。這讓呼叫端可沿 Port 互動，必要資料轉由 Adapter 轉換。代價是增加映射程式或額外的中立資料表示。
+應用程式透過連接埠（Port）要求儲存訂單、分派領域事件、發布整合事件或寫入寄件匣（Outbox）。轉接器（Adapter）負責處理資料庫與訊息系統的細節。若呼叫端還得取得 `DbContext` 或 `DbSet<T>` 才能完成工作，就會跟著依賴儲存技術。[Clean Architecture](methodology-references.md#s2) 和 [Hexagonal Architecture](methodology-references.md#s3) 說明了這項分工。
 
-[APDDD1021](../diagnostics/APDDD1021.md)另採用可對外公開的具體 Adapter 為 `sealed` 或縮小可見性的慣例。組件內封裝可透過公開註冊方法提供組裝入口；跨組件的具體型別若需保持公開，可禁止繼承。此取捨可能影響依賴子類別的代理機制、繼承式測試及組裝方式。官方 port 的具體實作可逐條停用，自有契約則明選 `framework` 或個別規則。兩項檢查均以宣告角色與型別形狀為證據，應另驗證 DI 註冊、資料庫交易、Outbox 寫入原子性及訊息遞送行為。
+[APDDD1020](../diagnostics/APDDD1020.md) 在 .NET 檢查有契約依據的具體轉接器，避免公開欄位、屬性及介面操作以外的一般方法直接暴露這些型別。建構子仍可接收相依物件，讓啟動程式負責組裝。Rust 會檢查對外公開的欄位與非建構方法簽章。改用與儲存技術無關的資料型別，通常要多寫一段轉換程式。
+
+[APDDD1021](../diagnostics/APDDD1021.md) 建議把 .NET 轉接器留在組件內，透過公開方法註冊。若其他組件必須直接使用具體類別，可以用 `sealed` 限制繼承。採用前要確認代理物件和測試替身是否依賴繼承。Rust 沒有這條檢查。
+
+.NET 官方契約的預設檢查可以逐條停用。使用自有契約時，請指定角色並選用 `framework` 或個別規則。相依性注入的註冊是否正確、資料與寄件匣是否一起寫入、訊息是否送達，都要另外驗證。
 
 <a id="application"></a>
 ## 應用流程、入口與組裝
 
-[Clean Architecture](methodology-references.md#s2)與 [Hexagonal Architecture](methodology-references.md#s3)支持應用政策與交付／儲存機制分離，並可由不同入口驅動。ArchPrecept 據此選擇：Use Case 擁有應用編排，Controller 與派送 Handler 擁有輸入／輸出轉換，Repository Adapter 擁有資料存取，Composition Root 擁有具體協作者組裝。
+下單可以從網頁、訊息或背景工作開始。確認庫存、建立訂單和儲存結果的順序由使用案例（Use Case）決定。控制器與派送處理常式（Handler）負責轉換輸入和輸出，儲存庫轉接器負責資料存取。應用程式啟動時，再由組裝入口（Composition Root）選定各個實作。[Clean Architecture](methodology-references.md#s2) · [Hexagonal Architecture](methodology-references.md#s3)
 
-明確注入的窄 Port 讓依賴、生命週期及替換邊界可見。[APDDD1002](../diagnostics/APDDD1002.md)、[APDDD1010](../diagnostics/APDDD1010.md)限制 Service Provider／Locator 及屬性注入；[APDDD1012](../diagnostics/APDDD1012.md)限制 Application 直接建立 Repository；[APDDD1006](../diagnostics/APDDD1006.md)限制 Controller 直接建立 Use Case／Handler。代價是需要顯式契約與組裝，但測試及其他入口可以使用同一個應用邊界。這些規則有角色範圍，不禁止 Composition Root 使用容器，也不禁止建立一般 Input、DTO 或領域值。
+**讓呼叫端看得到需要哪些物件。** 若建構子只要求一個服務容器，測試時很難看出下單還需要哪些服務。直接要求庫存和訂單儲存庫，雖然多了介面與組裝工作，卻能逐一替換。下列限制只適用於受檢角色。啟動程式仍可使用容器，使用案例也可以建立輸入物件或領域值。
 
-Use Case 選定唯一 `ExecuteAsync`、真正 BCL `Task`／`Task<TOutput>`、末尾非選用 `CancellationToken`，並採零個輸入、單一標準純量或專屬 `*Input`。[APDDD1015](../diagnostics/APDDD1015.md)依有效繼承契約與實作對應檢查這個形狀，包含 override／顯式介面實作；同名自有 Task、CancellationToken 或日期型別不自動取得 BCL 身分，ValueTask 也不是已選的回傳契約。必要取消參數讓呼叫者明確傳遞取消意圖；它不證明協作者真的遵守取消。專屬 Input 把 HTTP Request、派送 Command／Query 與應用資料的演進分開，代價是額外型別與轉換程式。`CreateOrderCommand` 即使由 Application 擁有，仍不符合已選的非純量 `*Input` 命名；這是命名契約問題，不足以宣稱該物件必為傳輸型別。
+- [APDDD1002](../diagnostics/APDDD1002.md) 限制 .NET 使用案例與處理常式直接依賴 `IServiceProvider`。
+- [APDDD1010](../diagnostics/APDDD1010.md) 限制服務定位器與 .NET 的屬性注入。Rust 檢查欄位或方法參數裡已指定的 `service-locator`。
+- [APDDD1012](../diagnostics/APDDD1012.md) 限制使用案例與處理常式自己建立儲存庫。[APDDD1006](../diagnostics/APDDD1006.md) 則限制控制器自己建立使用案例或處理常式。
 
-Transport 身分由真正 framework 組件／契約或明確 mapping 辨識。Input／Output 的陣列及泛型引數追蹤上限為 8 層，另檢查一層 public instance field／property；外層叫 Input 不會掩蓋已涵蓋的 transport 成員，但這個有界深度亦不證明任意物件圖傳輸中立。名稱政策、身分證據與未分析路徑須分別解讀。
+**同一個使用案例可以從不同入口呼叫。** [APDDD1015](../diagnostics/APDDD1015.md) 要求 .NET 使用案例只提供一個有效的 `ExecuteAsync`。回傳型別用 .NET 的 `Task` 或 `Task<TOutput>`。最後一個參數必須是必填的 `CancellationToken`，讓呼叫端明確傳入取消要求。後續操作是否真的停止，還要看每個協作者怎麼處理。
 
-Clean Architecture 的相依方向支持 Use Case 隔離 Vendor Bus 與 Transport。ArchPrecept 對同層 Use Case 另外限制直接相依，讓單一應用流程擁有協調責任。多個流程共用的行為可依責任放入領域服務或窄 Port。[APDDD1016](../diagnostics/APDDD1016.md)檢查直接欄位／屬性、建構式及一般方法參數、直接呼叫所暴露的禁止型別，包含 abstract Use Case 的實際宣告；不追蹤任意 Wrapper 內部或完整跨方法相依圖。Application-owned 的 Domain Event Dispatcher／Publisher／Outbox 能力應按實際契約評估；介面名稱含 Publisher 或 Dispatcher 不等於 Vendor Bus，重新命名也不能隱藏對 Vendor API 的耦合。合法 Port 若混入 forbidden capability，禁止證據仍須生效。允許注入 Port 不提供交易原子性或可靠傳遞保證。
+取消權杖之前可以沒有業務參數，也可以傳入一個標準純量或專用的 `*Input` 型別。若直接傳入自己定義的 `CreateOrderCommand`，即使內容與 HTTP 無關，也會遇到命名限制。分開定義輸入型別要多寫一段轉換，但也讓訊息和應用程式可以各自演進。
 
-[APDDD1017](../diagnostics/APDDD1017.md)要求派送 Handler 對接一個 Use Case 目標，不自行持有 Repository／Domain Service 編排業務。這讓訊息入口、HTTP 及其他入口共用流程，並避免把業務流程綁在派送機制上。薄 Handler 增加一次轉換與一個入口類型；產品接受此成本以換取固定、可教導的責任界線。目前計算建構式參數、欄位與屬性中的不同 Use Case 相依型別，不能證明每條路徑恰好呼叫一次。[APDDD1011](../diagnostics/APDDD1011.md)另將所選 CQRS Handler 的 Command／Query 責任分開；Command 有回傳值仍可為 Command。
+分析器會核對繼承、覆寫和明確介面實作。自行宣告的同名型別無法取代 .NET 的 `Task`、`DateTime` 或 `CancellationToken`，`ValueTask` 也不符合這項回傳約定。傳輸型別要能從框架組件、契約或明確設定辨識。檢查會追蹤最多八層陣列及泛型引數，另看一層公開執行個體欄位與屬性。更深層的物件仍可能藏有 HTTP 請求。
+
+Rust 改看公開的 `execute`、接收者、參數數量，以及輸入輸出是否包含已指定的 `transport` 型別。Rust 使用案例無須宣告 `async` 或接收 .NET 的取消權杖。
+
+**由一個使用案例協調流程。** [APDDD1016](../diagnostics/APDDD1016.md) 限制直接依賴其他使用案例、特定供應商的訊息匯流排或傳輸框架。共同行為可依職責放入領域服務或獨立介面。.NET 檢查直接宣告的成員、參數和呼叫，包含抽象類別。Rust 檢查欄位與參數。兩者都無法完整追蹤層層包裝後的呼叫。
+
+應用程式可以定義[事件分派、整合事件發布或寄件匣介面](messaging-contract.md)。名稱裡有 `Publisher` 或 `Dispatcher`，不代表它必然依賴某個供應商。若同一介面也暴露受限的匯流排能力，仍須處理該項相依。
+
+**派送處理常式負責轉交。** [APDDD1017](../diagnostics/APDDD1017.md) 要求它只對接一種使用案例，避免再拿儲存庫或領域服務編排第二套流程。這會多一層轉換，卻能讓訊息和 HTTP 入口共用相同的業務流程。分析器計算可辨識的使用案例型別數，同一型別出現兩次仍算一種。每條執行路徑呼叫了幾次，需要另行確認。
+
+[APDDD1011](../diagnostics/APDDD1011.md) 另外檢查處理方法是否同時接收命令與查詢。下單後回傳訂單編號，仍然可以是一個命令。
 
 <a id="http"></a>
 ## HTTP API 的責任與查詢例外
 
-Controller 處理 HTTP 輸入、呼叫應用邊界及轉換結果。[APDDD1005](../diagnostics/APDDD1005.md)限制直接持久化，[APDDD1014](../diagnostics/APDDD1014.md)限制繞過 Use Case 的相依。這讓 HTTP 狀態、序列化及框架生命週期不接管業務流程。相應的成本是簡單端點也可能需要小型 Use Case 與資料轉換。
+一筆訂單找不到時，控制器決定回傳哪個 HTTP 狀態。訂單能否取消，則由應用流程和領域模型判斷。[APDDD1005](../diagnostics/APDDD1005.md) 限制控制器直接存取持久化機制，[APDDD1014](../diagnostics/APDDD1014.md) 檢查建構子有沒有直接接收儲存庫等足以繞過使用案例的相依物件。即使端點很簡單，仍可能需要一個使用案例來隔開兩種責任。
 
-只有明確選定的純查詢入口，可以直接使用窄 Query Repository／Service；此例外允許但不鼓勵。當版 `PureQuery` 以精確 controller type＋assembly＋enabled 明選整個 Controller，不是 action／endpoint method selector，也不自動繼承至 derived Controller。相依仍須通過共用 query-only 實際 Port 視圖；同時暴露 Aggregate／寫入能力的混合介面或 concrete Adapter 不因具有 query 角色放行。明選只記錄採用決定，靜態可見方法集合也不證明無副作用；是否為純查詢仍須驗證實際行為。
+若整個 .NET 控制器只處理查詢，可評估是否用 `PureQuery` 讓它直接使用查詢儲存庫或查詢服務。預設仍建議經過使用案例。請指定完整型別名稱、組件和 `enabled`。這項設定套用到整個控制器，無法只挑一個方法，也不會自動套用到衍生類別。
 
-[APDDD1004](../diagnostics/APDDD1004.md)則選擇 ASP.NET Core Controller 使用真正 `ApiControllerAttribute` 的 API 行為，依據是 [Microsoft API 文件](methodology-references.md#s9)。當版核對精確 framework symbol 的直接、繼承與 assembly 層級屬性，不再接受無關同名 Attribute。此平台採用慣例與應用分層理由不同；現有 controller 角色仍可能涵蓋一般 MVC，不宣稱已縮限為 API-only，也不涵蓋 Minimal API 的完整入口判定。Attribute 存在並不驗證路由、模型驗證組態及實際 HTTP 執行結果。
+分析器會檢查建構子實際接收的型別。若注入的類別同時提供查詢和儲存，就算有查詢角色也不能取得例外。通過宣告檢查後，仍要確認查詢實作沒有寫入或其他副作用。Rust 的 `controller` 沒有這項 XML 例外。
+
+[APDDD1004](../diagnostics/APDDD1004.md) 檢查 ASP.NET Core 控制器有沒有用到 [`ApiControllerAttribute`](methodology-references.md#s9)。分析器核對平台型別，接受直接套用、繼承和組件層級的宣告。一般呈現檢視的控制器也可能受到檢查。使用 Minimal API 時，不宜用這一條推論所有端點都已受檢。路由、模型驗證和實際回應要另外測試。
 
 <a id="delivery"></a>
 ## gRPC 與背景交付入口的責任
 
-gRPC 服務管理傳輸資料、取消訊號與回應，背景服務管理觸發時機與停止訊號，兩者都透過同一應用邊界執行業務流程。依照 Clean Architecture 的相依方向及 Hexagonal Architecture 的入口分工，Use Case 擁有流程編排，持久化由下游 Port 與 Adapter 負責。維持共同邊界需要額外的資料轉換與依賴組裝，也讓其他宿主及測試能共用同一流程。 [Clean Architecture](methodology-references.md#s2) · [Hexagonal Architecture](methodology-references.md#s3)
+gRPC 服務接收呼叫內容和取消訊號，背景服務決定何時啟動或停止工作。兩種入口都可以交給同一個使用案例處理訂單。多一次資料轉換與組裝，就能讓測試或其他宿主重用流程。[Clean Architecture](methodology-references.md#s2) · [Hexagonal Architecture](methodology-references.md#s3)
 
-選用 `delivery` 時，APDDD1022 限制入口使用已辨識的 DbContext 與持久化寫入 API，APDDD1023 限制直接建立 Handler／Use Case，APDDD1024 限制繞過 Use Case 的建構式相依。三項規則共用 HTTP 的邊界判定，`PureQuery` 由 HTTP Controller 的規則處理。語意檢查以入口宣告與直接使用為範圍，路由與註冊、交易結果、服務生命週期、重試和背景排程仍需執行期證據。 [APDDD1022](../diagnostics/APDDD1022.md) · [APDDD1023](../diagnostics/APDDD1023.md) · [APDDD1024](../diagnostics/APDDD1024.md)
+選用 `delivery` 規則組後，請分開看三件事。HTTP 控制器的 `PureQuery` 例外不適用於這兩種入口。
 
-gRPC 服務透過基底上的 `BindServiceMethodAttribute` 辨識，背景服務透過 `BackgroundService` 繼承辨識。可用明確角色映射納入自有入口。APDDD1015／APDDD1016 也檢查其各自範圍內 `Grpc.Core.Api` 組件的 `Grpc.Core` 型別，例如 `ServerCallContext`。入口應抽取 Use Case 需要的資料與取消參數，讓內層維持傳輸中立。 [gRPC 繫結屬性](https://github.com/grpc/grpc-dotnet/blob/master/src/Grpc.Core.Api/BindServiceMethodAttribute.cs) · [Microsoft BackgroundService 文件](https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.backgroundservice)
+- [APDDD1022](../diagnostics/APDDD1022.md) 檢查直接存取持久化機制的情況。.NET 涵蓋已辨識的 `DbContext` 與寫入方法。Rust 檢查 `db-context` 的直接參考。
+- [APDDD1023](../diagnostics/APDDD1023.md) 檢查入口是否自行建立處理常式或使用案例。
+- [APDDD1024](../diagnostics/APDDD1024.md) 檢查建立入口時，參數是否直接依賴儲存庫、領域服務等受限角色。
+
+.NET 透過基底類別上的 [`BindServiceMethodAttribute`](https://github.com/grpc/grpc-dotnet/blob/master/src/Grpc.Core.Api/BindServiceMethodAttribute.cs) 辨識 gRPC 服務，透過 [`BackgroundService`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.hosting.backgroundservice) 的繼承關係辨識背景服務。也可以自行指定入口角色。請從 `ServerCallContext` 取出所需資料和取消權杖再交給使用案例，避免把傳輸型別帶入內層而觸發 APDDD1015 或 APDDD1016。
+
+Rust 請指定 `grpc-service` 或 `background-service`。兩種語言的檢查都無法保證服務已註冊、排程正確、交易成功，或重試時不會重複執行。
 
 <a id="mapper"></a>
 ## 純物件 Mapper 與資料完整性
 
-ArchPrecept 的 `mapper` 指資料表示之間的純物件轉換：不持有執行個體狀態、不需要 DI、不存取 I/O、不讀取隱含時鐘或目前使用者，也不決定業務流程。依 [SRP／DIP](methodology-references.md#s4)分開轉換與流程責任後，產品再選定 `static` 類別作為明確程式契約。[APDDD1007](../diagnostics/APDDD1007.md)檢查 `static`，[APDDD1008](../diagnostics/APDDD1008.md)限制 Repository、Use Case 與 Handler 相依。
+假設要把訂單轉成畫面上的摘要。複製訂單編號與總額屬於物件轉換，查詢會員目前的折扣則需要取得其他資料。ArchPrecept 的 `mapper` 只負責前一種工作。它不保留執行個體狀態、不讀取隱含的時鐘或目前使用者，也不決定業務流程。[單一職責與相依反轉](methodology-references.md#s4)
 
-這項選擇降低轉換過程的依賴圖與隱藏狀態，讓映射方向、遺漏欄位及巢狀資料較容易逐項審查。代價是不以執行個體多型或注入服務完成此角色；需要補資料、查時鐘或決定策略的元件須按其實際 Assembler／Enricher／Adapter／Service 責任設計。不能只改成 `static` 就稱為純轉換，也不能藉「另一種架構允許 instance mapper」放寬已選角色。
+[APDDD1007](../diagnostics/APDDD1007.md) 要求 .NET 的純物件轉換器使用 `static` 類別。這項限制讓資料來源比較容易辨識，代價是無法透過注入不同執行個體來切換轉換策略。需要取得額外資料或選擇策略時，請由應用服務或轉接器先處理，再傳入轉換所需的值。
 
-[Fowler 的 Data Mapper](methodology-references.md#s5)是分離物件模型與資料庫的持久化模式，與本角色的範圍不同。重建必要狀態、集合與巢狀物件仍須依實際契約檢查資料完整性及不變條件；`static` 與無禁止相依均不證明往返完整、決定性或無副作用。
+[APDDD1008](../diagnostics/APDDD1008.md) 檢查轉換器有沒有依賴儲存庫、使用案例或處理常式。Rust 也會檢查已指定角色的轉換函式，沒有 `static` 類別的要求。
+
+[Martin Fowler 的 Data Mapper](methodology-references.md#s5) 負責在物件模型與資料庫之間轉換。重建訂單時，仍須逐一比對必要欄位、明細集合和巢狀物件。就算符合轉換器的宣告限制，也無法保證資料往返完整、結果固定或沒有副作用。
 
 <a id="domain"></a>
-## 領域狀態、事件重建與 Value Object
+<a id="領域狀態事件重建與-value-object"></a>
+## 領域狀態、事件重建與值物件
 
-受檢 Entity 將狀態改動收在領域行為內。例如訂單可公開品項清單供讀取，新增品項則由訂單檢查數量並更新明細。公開 setter 或可直接修改的集合會讓另一個物件繞過這個入口。持久化還原已保存的事實有不同的責任，因此另檢查建立位置。唯讀集合介面只限制該宣告型別提供的操作。[成員封裝](../diagnostics/APDDD1025.md) · [建立與還原](../diagnostics/APDDD1028.md)
+**訂單可以公開品項清單，誰能修改清單？** 新增品項前，訂單得先確認數量和狀態。只要其他物件能直接寫入欄位或清空清單，就可能繞過這些檢查。
 
-呼叫端可先取得結算日、時區與儲存資料，再以明確的值呼叫領域方法。同一筆輸入便能重現跨日判斷，測試也可涵蓋截止時間前後。產品檢查已知時鐘與 I/O 型別及特定操作。判斷應歸屬哪個物件、跨聚合協調是否正確、重複的狀態集合是否代表同一條業務規則，仍需要具體業務案例。[時間讀取](../diagnostics/APDDD1029.md) · [I/O 與非同步方法](../diagnostics/APDDD1032.md)
+| 要確認的問題 | .NET 的例子 | Rust 的例子 |
+| --- | --- | --- |
+| [APDDD1025](../diagnostics/APDDD1025.md) 誰可以改寫狀態？ | `internal set` 仍允許組件內其他型別改寫。 | 對外可見的實體公開 `pub` 欄位。 |
+| [APDDD1026](../diagnostics/APDDD1026.md) 拿到集合後能直接修改嗎？ | 只有 `get` 的 `List<T>` 仍能呼叫 `Clear()`。 | 公開方法從 `&mut self` 回傳集合的可變借用。 |
+| [APDDD1027](../diagnostics/APDDD1027.md) 實際寫入了誰的狀態？ | 訂單直接改寫品項數量，繞過品項的方法。 | 在外部函式直接改寫實體參數的欄位。 |
+| [APDDD1028](../diagnostics/APDDD1028.md) 誰能指定初始值？ | 在一般服務中用物件初始化器設定狀態。 | 在實體外直接填入結構欄位。 |
 
-[APDDD1003](../diagnostics/APDDD1003.md)保護 Aggregate／Entity 的領域行為不依賴資料存取機制。其理由來自 [Dependency Rule](methodology-references.md#s2)及 [Aggregate 一致性邊界](methodology-references.md#s1)：不變條件應能在不啟動特定資料庫 Provider 的條件下推演與測試。這可能增加儲存模型轉換成本；目前 DbContext 子集檢查不是所有 I/O 或跨專案依賴的完整證明。
+建立新訂單時要檢查業務條件，從資料庫還原舊訂單時則要保留已經發生的事實。兩種語言都為特定重建位置保留例外，但辨識方式不同。請依 APDDD1028 確認儲存庫或持久化轉換器的角色設定。
 
-只有明確採用 Event Sourcing 的 Aggregate 受 [APDDD1009](../diagnostics/APDDD1009.md)約束。[事件重建及重播副作用分離](methodology-references.md#s7)支持事件轉換路徑，產品再選擇合法 Transition、pending events 與確認提交的契約。新行為與歷史重播須得到一致的領域狀態；重播不能成為新的 pending 變更，亦不能因重播重做外部副作用。代價是維護事件、版本演進及重建測試。一般 Aggregate 不因此被要求採 Event Sourcing。
+**優惠在午夜到期，要怎麼重現當時的判斷？** 由呼叫端依時區算出判斷所需的時間點，再把這個值交給領域方法。測試就能固定在截止前、剛好截止和截止後。三條規則分別處理實體[直接讀時間（APDDD1029）](../diagnostics/APDDD1029.md)、[持有時鐘或建立時接收時鐘（APDDD1030）](../diagnostics/APDDD1030.md)，以及[一般方法接收時鐘（APDDD1031）](../diagnostics/APDDD1031.md)。把時鐘從欄位改成方法參數，仍然讓實體自行決定何時讀取時間。
 
-當版只承認內建或精確映射 ES 根實際宣告的 canonical virtual／abstract `void When(TEvent)` 及其真正 override 為 transition；普通同名方法不取得豁免，宣告在 transition 內的 lambda／local function 也不繼承豁免。檢查範圍是方法內對 `this`／`base` instance state 的直接指派及遞增遞減，不包括 constructor／initializer、collection 呼叫或任意 helper 間接副作用；helper 自身的直接指派仍按其所在方法檢查。此契約與有界檢查不證明可重播性或事件已成功儲存；CT-005 的 apply／replay／append／commit 生命週期須另有行為證據。
+**把讀寫留在領域判斷之外。** [APDDD1003](../diagnostics/APDDD1003.md) 限制實體與聚合根依賴資料庫內容物件（`DbContext`），[APDDD1032](../diagnostics/APDDD1032.md) 另檢查已知的輸入輸出相依與非同步方法。這樣可以單獨測試領域條件，代價是需要在外層載入和轉換資料。[相依方向](methodology-references.md#s2)與[聚合的一致性邊界](methodology-references.md#s1)提供這項分工的依據。檢查只涵蓋能辨識的型別與操作。哪些條件該由哪個物件維護，跨聚合時如何協調，仍要用業務案例判斷。
 
-[Value Object 的值語意與不變性](methodology-references.md#s1)支持避免值在共用後被悄悄修改。[APDDD1018](../diagnostics/APDDD1018.md)對官方 VO 契約預設啟用，自有 VO 可用 `ddd` 或個別 Rule 啟用。此規則限制所有一般 setter（含 private／protected）、可寫欄位及已知可變集合。這比外部唯讀更嚴，成本是更新值須建立新值，持久化及序列化也須配合。允許 `init` 是一項程式形狀選擇，仍須檢查成員型別；`record`、getter-only 或唯讀集合介面不自動提供深層不可變性。
+**重播之後，訂單狀態應該相同。** 若確認訂單時只改欄位，重播就會少一筆確認事件。採用[事件溯源](methodology-references.md#s7)後，新事件和歷史事件共用轉換邏輯。重播期間不應新增待提交事件或重做外部操作。團隊也要維護事件格式、版本演進和重建測試。普通聚合根無須為此改用事件溯源。
 
-[APDDD1019](../diagnostics/APDDD1019.md)另選 VO 的宣告狀態不持有 Entity／Aggregate，以降低 identity、可變狀態及別名影響值語意的風險；以 ID 或不可變 Snapshot 表達必要資訊。這是保守產品政策，不聲稱作者 Reference 已提出「任何 VO 絕對不可參照 Entity」的普遍定理。成本是額外值模型與 Snapshot 語意。未知 Wrapper 的型別引數不能單獨證明實際持有 Entity，也不能當成安全證明；不確定部分須保持未評估。
+[APDDD1009](../diagnostics/APDDD1009.md) 檢查具有 `event-sourced-aggregate` 角色的型別。.NET 的命名慣例可以讓型別受到檢查。要取得狀態轉換的例外，則要由內建或明確指定的根型別宣告可覆寫的 `void When(TEvent)`。一般同名方法、轉換方法內的匿名函式和區域函式都沒有這項例外。
+
+.NET 會檢查方法中直接指派、遞增或遞減目前執行個體成員的操作，包含繼承來的成員。建構子、初始設定和透過集合方法造成的變更不在這項檢查內。輔助方法內的直接寫入仍按該方法判斷。Rust 檢查 `self` 欄位的直接指派與複合指派，允許 `EventState` 或已對應的 `event-state` 特徵（trait）中符合條件的 `when`。事件是否已經寫入、何時確認版本，請分別看 [.NET 事件溯源契約](event-sourcing-contract.md)與 [Rust 的重播與提交](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/contracts.md#重播與提交)。
+
+**值物件（Value Object）共用後仍應代表相同的值。** [值語意與不變性](methodology-references.md#s1)是這項限制的理由。[APDDD1018](../diagnostics/APDDD1018.md) 對 .NET 官方值物件契約預設啟用。自有契約可指定角色並選用 `ddd` 或個別規則。一般寫入存取子即使標成 `private` 或 `protected` 也會受到限制，另外還會檢查可寫欄位和已知可變集合。更新時要建立新值，儲存與序列化方式也要配合。
+
+.NET 允許 `init`，仍要檢查成員型別。Rust 檢查公開欄位、特定可變借用和能辨識的內部可變型別。單看 `record`、沒有寫入存取子的屬性或唯讀集合介面，都不足以保證其中的每個物件都無法改變。
+
+[APDDD1019](../diagnostics/APDDD1019.md) 另限制值物件持有實體或聚合根。以收件地址為例，若地址直接指向會員物件，之後修改會員資料可能連舊訂單的地址都一起改變。只需辨識會員時可以保存識別碼。需要當時的地址時，請另外保存不可變的地址快照。代價是要決定複製哪些資料、何時取值。這是產品採用的保守限制。遇到不明的包裝型別，僅憑泛型引數無法判斷實際持有的內容。
 
 <a id="evidence"></a>
-## 設定、覆蓋與結論的證據責任
+<a id="設定覆蓋與結論的證據責任"></a>
+## 沒有收到診斷時如何確認檢查範圍
 
-[APDDD0001](../diagnostics/APDDD0001.md)回報無效或有歧義的設定，避免設定讀取失敗後被當成合規。[APDDD0002](../diagnostics/APDDD0002.md)說明編譯組件的設定狀態及角色辨識結果，並在指定型別上區分適用、停用、不適用及未評估。即使外圍組件沒有命中角色，也可確認 Analyzer 在該次編譯中處理了其設定。
+建置成功卻沒看到預期的 .NET 診斷時，先確認編譯器是否載入分析器，並透過 `AdditionalFiles` 收到設定檔。檔案放在專案目錄裡，編譯器未必會讀取。
 
-代價是設定錯誤會阻擋有效評估，而需要完整證據的團隊必須安排適當的輸出留存。磁碟上有設定檔不代表編譯器收到 AdditionalFiles；零 Diagnostic、`applicable` 或建置成功也不表示全部規則已執行並通過。判讀應合併實際編譯輸入、Analyzer 載入、違規、suppression、未評估路徑及所需執行期證據。局部 suppression 表示縮小檢查，不表示原規則已修復。
+- [APDDD0001](../diagnostics/APDDD0001.md) 指出無效或有歧義的設定。這次編譯會停止評估產品規則，請先修正設定。
+- [APDDD0002](../diagnostics/APDDD0002.md) 在收到設定時回報組件摘要。即使沒有辨識出任何角色，仍然有摘要。透過 `Expected` 指定型別後，還能分辨適用、停用、不適用與未評估。`applicable` 只表示符合檢查條件。
+
+Rust 請核對[退出碼、已執行與略過的檢查](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/getting-started.md#判讀報告)。只要有部分規則未評估，就要保留這項限制。兩種語言都要一起看實際輸入、啟用範圍、違規、停用或抑制的項目。若只留下建置成功或零筆診斷，日後很難分辨是修正了問題，還是縮小了檢查範圍。
 
 ## 尚未定義的政策
 
-「全面禁止 Aggregate static factory」與「跨 Bounded Context 傳遞一律限 MQ」的理由、適用條件及取捨仍未完整。前者仍須區分建構、領域建立不變條件與持久化重建的責任；[DDD Factory](methodology-references.md#s1)本身不足以支持全面禁令。後者仍須說明交付需求及跨邊界責任；[Hexagonal Architecture](methodology-references.md#s3)允許不同技術互動，不能直接推導 MQ-only。保留這兩項未決範圍，不據此新增 Analyzer 禁令，亦不自行放寬為另一政策；不能宣稱現有 Diagnostic 已強制或已驗證。
+目前仍有兩個問題需要先釐清適用情境，現有診斷都沒有強制這兩項限制。
+
+- **是否全面禁止聚合根提供靜態工廠方法？** 先分清建立新物件時要維護的條件，以及還原已儲存狀態時要保留的資料。[工廠的責任](methodology-references.md#s1)本身不足以支持全面禁用。
+- **跨限界上下文（Bounded Context）的互動是否一律要用訊息佇列？** 要先確認交付需求和各方責任。[Hexagonal Architecture](methodology-references.md#s3)允許不同的互動技術，沒有據此限定單一傳遞方式。

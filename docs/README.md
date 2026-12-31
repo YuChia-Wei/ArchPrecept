@@ -1,6 +1,6 @@
 # ArchPrecept 套件使用手冊
 
-如果查詢訂單的介面多了一個 `Delete` 方法，或是訂單自己去讀取系統時間，語言本身都允許這樣做。團隊約定要把查詢和寫入分開，或把到期時間當成參數傳入時，可以讓 ArchPrecept 幫忙找出違反約定的位置。
+如果查詢訂單的介面多了一個 `Delete` 方法，或是訂單自己去讀取系統時間，語言本身都允許這樣做。團隊約定要把查詢和寫入分開，或把判斷是否到期的時間當成參數傳入時，可以讓 ArchPrecept 幫忙找出違反約定的位置。
 
 | 使用環境 | 先跑一個會出現診斷的例子 | 換成自己的專案 |
 |---|---|---|
@@ -17,12 +17,12 @@
 |---|---|
 | 第一次安裝，選擇專案需要的套件 | [安裝指南](dotnet/getting-started.md) |
 | 從空目錄建立可執行的範例專案，再新增代表價格的值物件 `Price` | [Price 範例與範本命令](dotnet/templates.md) |
-| 測試 Domain 是否直接參考指定的 Infrastructure 組件 | [加入可自訂的 xUnit 邊界測試](dotnet/architecture-testing.md) |
+| 測試領域層是否直接參考指定的基礎設施組件 | [加入可自訂的 xUnit 邊界測試](dotnet/architecture-testing.md) |
 | 分別驗證實體是否依賴時鐘，以及優惠到期的判斷是否正確 | [AI Collaboration Framework、ArchPrecept 與 Stryker.NET 整合練習](dotnet/aicf-stryker.md) |
-| 從編譯器輸出的 靜態分析結果檔案（SARIF）查閱哪些規則適用、哪些有執行紀錄，以及發現了哪些違規 | [評估範圍報告](dotnet/scope-report.md) |
+| 從編譯器輸出的靜態分析結果檔案（SARIF）查閱哪些規則適用、哪些有執行紀錄，以及發現了哪些違規 | [評估範圍報告](dotnet/scope-report.md) |
 | 避免值物件建立後還能修改內容 | [APDDD1018 修正說明](diagnostics/APDDD1018.md#修正指引) |
 | 保留自己的領域介面，只加入分析器 | [安裝分析器並透過 AdditionalFiles 載入設定檔](dotnet/getting-started.md)，再[指定型別的角色並選擇規則組](product/analyzer-policy.md) |
-| 在 Domain 或 Application 採用參考契約 | [各套件的最小使用範例、相依與 API 說明](dotnet/package-usage.md) |
+| 在領域層或應用層採用參考契約 | [各套件的最小使用範例、相依與 API 說明](dotnet/package-usage.md) |
 | 重播歷史事件以還原聚合根的狀態，或向其他系統發布整合事件 | [事件溯源的重播與提交責任](product/event-sourcing-contract.md) · [訊息契約與整合事件發布介面](product/messaging-contract.md) |
 
 還原參考契約套件後，開發工具可以讀取 `lib/net8.0/` 中與組件同名的 XML 文件，在你使用型別或呼叫方法時顯示說明。
