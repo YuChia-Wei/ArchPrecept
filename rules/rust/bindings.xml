@@ -32,6 +32,11 @@
     <TargetRole>use-case</TargetRole>
     <TargetRole>handler</TargetRole>
   </Binding>
+  <Binding diagnostic="APDDD1009" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/mutation.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/mutation.rs"
+    message="Change event-sourced state in the event transition only.">
+  </Binding>
   <Binding diagnostic="APDDD1010" mechanism="archrules+syn" coverage="partial"
     implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
     tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
@@ -50,6 +55,13 @@
     tests="src/rust/crates/archprecept-analyzers-core/tests/application.rs"
     message="Inject the repository instead of constructing it inside the operation.">
     <TargetRole>repository</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1013" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/mutation.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/mutation.rs"
+    message="Keep persistence writes outside projections.">
+    <TargetRole>db-context</TargetRole>
+    <TargetRole>db-set</TargetRole>
   </Binding>
   <Binding diagnostic="APDDD1014" mechanism="archrules+syn" coverage="partial"
     implementation="src/rust/crates/archprecept-analyzers-core/src/boundary.rs"
@@ -135,6 +147,16 @@
     implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
     tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
     message="Expose a read-only view of the selected entity collection.">
+  </Binding>
+  <Binding diagnostic="APDDD1027" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/mutation.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/mutation.rs"
+    message="Move this assignment into the entity that owns the field.">
+  </Binding>
+  <Binding diagnostic="APDDD1028" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/mutation.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/mutation.rs"
+    message="Initialize domain fields inside the entity or an authorized rehydration boundary.">
   </Binding>
   <Binding diagnostic="APDDD1029" mechanism="archrules+syn" coverage="partial"
     implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"

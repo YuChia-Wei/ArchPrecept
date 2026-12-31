@@ -10,7 +10,14 @@ use archrules::core::Certainty;
 
 pub fn evaluate(check: &mut Check, sources: &Sources<'_>, policy: &Policy) {
     let subject = check.subject.clone();
-    let targets = sources.targets(&check.targets, Usage::Type);
+    let targets = sources.targets(
+        &check.targets,
+        if check.diagnostic == "APDDD1020" {
+            Usage::Direct
+        } else {
+            Usage::Type
+        },
+    );
     let public = sources.declarations.iter().any(|d| {
         d.path.join("::") == subject && d.relations.iter().any(|r| r.relation == "exported")
     });

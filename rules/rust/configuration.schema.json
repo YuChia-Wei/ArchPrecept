@@ -24,9 +24,11 @@
           "APDDD1005",
           "APDDD1006",
           "APDDD1008",
+          "APDDD1009",
           "APDDD1010",
           "APDDD1011",
           "APDDD1012",
+          "APDDD1013",
           "APDDD1014",
           "APDDD1015",
           "APDDD1016",
@@ -39,6 +41,8 @@
           "APDDD1024",
           "APDDD1025",
           "APDDD1026",
+          "APDDD1027",
+          "APDDD1028",
           "APDDD1029",
           "APDDD1030",
           "APDDD1031",
@@ -132,6 +136,12 @@
           "$ref": "#/$defs/paths"
         },
         "query-service": {
+          "$ref": "#/$defs/paths"
+        },
+        "event-state": {
+          "$ref": "#/$defs/paths"
+        },
+        "persistence-mapper": {
           "$ref": "#/$defs/paths"
         }
       }

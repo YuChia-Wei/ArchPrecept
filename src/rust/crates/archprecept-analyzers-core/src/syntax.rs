@@ -44,6 +44,7 @@ pub struct Method {
     pub name: String,
     pub trait_point: Option<Point>,
     pub receiver: bool,
+    pub effects: crate::effects::Effects,
     pub result: Option<Point>,
     pub returns_self: bool,
     pub args: Vec<(Point, Vec<Point>)>,
@@ -227,6 +228,7 @@ impl Syntax<'_> {
         self.positions.methods.insert(
             at(signature.ident.span()),
             Method {
+                effects: crate::effects::Effects::default(),
                 name: signature.ident.to_string(),
                 trait_point: self.trait_point,
                 receiver,
@@ -364,6 +366,9 @@ impl<'ast> Visit<'ast> for Syntax<'_> {
             })
         {
             self.signature(&method.sig);
+            if let Some(m) = self.positions.methods.get_mut(&at(method.sig.ident.span())) {
+                m.effects = crate::effects::collect(&method.sig, &method.block);
+            }
         }
         visit::visit_impl_item_fn(self, method);
     }
@@ -376,6 +381,13 @@ impl<'ast> Visit<'ast> for Syntax<'_> {
     fn visit_item_fn(&mut self, function: &'ast syn::ItemFn) {
         let enclosing = self.trait_point.take();
         self.signature(&function.sig);
+        if let Some(m) = self
+            .positions
+            .methods
+            .get_mut(&at(function.sig.ident.span()))
+        {
+            m.effects = crate::effects::collect(&function.sig, &function.block);
+        }
         self.trait_point = enclosing;
         visit::visit_item_fn(self, function);
     }

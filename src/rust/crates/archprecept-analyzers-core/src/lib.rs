@@ -2,7 +2,9 @@
 mod boundary;
 mod catalog;
 mod diagnostics;
+mod effects;
 mod model;
+mod mutation;
 mod roles;
 mod sources;
 mod syntax;

@@ -23,9 +23,15 @@ pub(super) fn evaluate(
             subjects.extend(names.iter().map(String::as_str));
         }
     }
-    let sources = Sources::load(root, code, &subjects)?;
+    let external = checks
+        .iter()
+        .any(|c| matches!(c.diagnostic.as_str(), "APDDD1027" | "APDDD1028"));
+    let sources = Sources::load(root, code, &subjects, external)?;
     for check in checks {
         match check.diagnostic.as_str() {
+            "APDDD1009" | "APDDD1013" | "APDDD1027" | "APDDD1028" => {
+                crate::mutation::evaluate(check, &sources, policy)
+            }
             "APDDD1006" | "APDDD1010" | "APDDD1011" | "APDDD1012" | "APDDD1014" | "APDDD1015"
             | "APDDD1016" | "APDDD1017" | "APDDD1023" | "APDDD1024" => {
                 crate::boundary::evaluate(check, &sources, policy)

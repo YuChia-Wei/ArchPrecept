@@ -35,7 +35,12 @@ pub fn paths(r: &Reference) -> impl Iterator<Item = String> + '_ {
 }
 
 impl<'a> Sources<'a> {
-    pub fn load(root: &Path, code: &'a Crate, subjects: &BTreeSet<&str>) -> Result<Self, String> {
+    pub fn load(
+        root: &Path,
+        code: &'a Crate,
+        subjects: &BTreeSet<&str>,
+        external: bool,
+    ) -> Result<Self, String> {
         let declarations: Vec<_> = code
             .facts()
             .declarations
@@ -44,7 +49,7 @@ impl<'a> Sources<'a> {
             .collect();
         let mut files = BTreeMap::new();
         for d in &declarations {
-            if d.kind == "type" || subjects.iter().any(|s| belongs_to(&d.path, s)) {
+            if external || d.kind == "type" || subjects.iter().any(|s| belongs_to(&d.path, s)) {
                 files.entry(d.file.as_str()).or_insert_with(File::default);
             }
         }
@@ -53,7 +58,7 @@ impl<'a> Sources<'a> {
         for fact in &code.facts().facts {
             if let Some(item) = &fact.item
                 && !fact.tags.iter().any(|tag| tag == TAG_TEST)
-                && subjects.iter().any(|s| belongs_to(item, s))
+                && (external || subjects.iter().any(|s| belongs_to(item, s)))
             {
                 files.entry(fact.file.as_str()).or_default();
             }
@@ -122,6 +127,7 @@ impl<'a> Sources<'a> {
                                         }
                                     }
                                     Usage::Call => {}
+                                    Usage::Direct if !alias.direct => {}
                                     _ => set.add(&d.path, &path),
                                 }
                             }
@@ -145,6 +151,7 @@ impl<'a> Sources<'a> {
 #[derive(Clone, Copy)]
 pub enum Usage {
     Type,
+    Direct,
     Call,
 }
 

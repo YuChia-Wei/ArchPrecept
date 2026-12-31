@@ -110,7 +110,8 @@ pub fn resolve(root: &Path, code: &Crate, policy: &mut Policy) -> Result<Roles, 
             "aggregate" | "entity" | "value-object" | "event-sourced-aggregate" => {
                 &["struct", "enum"]
             }
-            "mapper" => &["struct", "enum", "fn"],
+            "event-state" => &["trait"],
+            "mapper" | "persistence-mapper" => &["struct", "enum", "fn"],
             "controller" | "background-service" | "grpc-service" | "projection"
             | "dispatch-handler" => &["struct", "enum"],
             "command"
