@@ -62,15 +62,17 @@ cargo archprecept check ../orders --config orders.json --json
 
 | Diagnostic | 受檢角色 | 能指出的位置 |
 |---|---|---|
-| [APDDD1003](../diagnostics/APDDD1003.md) | `entity`、`aggregate` | 明列的 `db-context` 出現在型別或 trait 約束中的位置。 |
-| [APDDD1008](../diagnostics/APDDD1008.md) | `mapper` | 型別或 trait 約束引用明列的 `repository`、`use-case` 或 `handler`。 |
+| [APDDD1003](../diagnostics/APDDD1003.md) | `entity`、`aggregate` | 明列的 `db-context` 出現在型別、trait 約束、直接建立或關聯函式路徑的位置。 |
+| [APDDD1008](../diagnostics/APDDD1008.md) | `mapper` | 型別、trait 約束或運算式路徑引用明列的 `repository`、`use-case` 或 `handler`。 |
 | [APDDD1029](../diagnostics/APDDD1029.md) | `entity`、`aggregate` | 直接呼叫 `std::time::SystemTime::now`、`chrono::Utc::now` 或 `chrono::Local::now`。 |
-| [APDDD1030](../diagnostics/APDDD1030.md) | `entity`、`aggregate` | 欄位型別包含指定的 `clock`，含可辨識的泛型容器。 |
-| [APDDD1031](../diagnostics/APDDD1031.md) | `entity`、`aggregate` | 有 `self` 接收者的實例方法，參數型別包含指定的 `clock`。 |
+| [APDDD1030](../diagnostics/APDDD1030.md) | `entity`、`aggregate` | 結構或列舉欄位、回傳自身的建構函式參數持有 `clock`。也辨識 `Option<Self>` 和 `Result<Self, E>`。 |
+| [APDDD1031](../diagnostics/APDDD1031.md) | `entity`、`aggregate` | 有 `self` 接收者的方法參數含指定的 `clock`，包含能定位的 trait 實作。 |
 
-受檢角色必須是唯一可辨識的 `struct`，相依目標可指定 `struct`、`enum` 或 `trait` 的宣告路徑。取時 API 已在映射中指定。其餘各條至少要設定一個適用目標。沒有按資料夾命名推定角色，也不會自動追蹤間接呼叫、任意型別別名、所有重新匯出或巨集展開。特別是透過 `pub use ...::*` 匯出的名稱，原始碼分析可能漏掉相依。
+受檢目標須對應到唯一的有效宣告。實體和聚合可使用 `struct` 或 `enum`，Mapper 也可指定獨立函式。相依目標可以是結構、列舉或 trait。取時 API 由映射指定，其他四條至少要設定一個適用目標。時鐘辨識涵蓋直接實作、部分型別別名、明確的泛型限制和 `where` 條件。分析器會檢查已知的標準容器如 `Box`、`Arc` 與 `Option`，不把函式指標的參數或 `PhantomData` 視為持有時鐘。
 
-archrules 讀取原始碼，略過它能辨識的測試程式。syn 用來區分呼叫與函式參考、實例方法與關聯函式。平台或 feature 目前未啟用的分支仍可能被掃描。請保留專案本來的 Cargo 測試和 [Clippy 設定](https://doc.rust-lang.org/clippy/configuration.html)。本命令不會啟動 Clippy，也不讀取其 suppression。`#[allow(clippy::...)]` 不會關閉這些架構檢查。
+archrules 提供解析過的路徑與測試程式篩選。syn 用來辨識呼叫、參數和欄位。只取得函式值不會觸發讀時診斷。可以加入 `"target": "host"` 或具體的平台 triple，並以 `"features": ["audit"]` 指定啟用的 feature，空陣列表示全部關閉。兩項省略時，工具可能同時掃到多個條件分支。這裡的清單由掃描者提供，不會模擬完整的 Cargo 相依解析。
+
+未追蹤間接呼叫、所有重新匯出、編譯器推斷與任意巨集展開。自訂容器、條件式或 blanket impl 等情況仍可能漏報。請保留專案本來的 Cargo 測試和 [Clippy 設定](https://doc.rust-lang.org/clippy/configuration.html)。本命令不會啟動 Clippy，也不讀取其 suppression。`#[allow(clippy::...)]` 不會關閉這些架構檢查。
 
 ## 判讀報告
 

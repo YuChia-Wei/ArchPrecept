@@ -104,3 +104,50 @@ fn unimplemented_rules_incomplete_configuration_and_missing_types_are_not_evalua
         assert!(check(ROOT, &invalid).is_err(), "{invalid}");
     }
 }
+
+#[test]
+fn resolves_aliases_bounds_trait_methods_and_calls_without_reporting_markers_or_callbacks() {
+    let mut cfg: Value = serde_json::from_str(POLICY).unwrap();
+    cfg["roles"]["entity"] = json!(["crate::advanced::Invoice", "crate::advanced::Status"]);
+    cfg["roles"]["mapper"] = json!(["crate::advanced::project"]);
+    let report = scan(cfg);
+    assert!(!report.has_candidates());
+    let mut observed = report
+        .checks
+        .iter()
+        .flat_map(|check| {
+            check.findings.iter().map(|f| {
+                assert_eq!(f.file, "src/advanced.rs");
+                (f.line, check.diagnostic.as_str())
+            })
+        })
+        .collect::<Vec<_>>();
+    observed.sort();
+    let expected = include_str!("fixtures/shop/src/advanced.rs")
+        .lines()
+        .enumerate()
+        .filter_map(|(i, line)| {
+            line.split_once("// APDDD")
+                .map(|(_, n)| (i as u32 + 1, format!("APDDD{}", n.trim())))
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        observed,
+        expected
+            .iter()
+            .map(|(line, id)| (*line, id.as_str()))
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn honors_target_and_explicit_features() {
+    let mut cfg = json!({"roles":{"entity":["crate::advanced::Other"]},
+        "rules":["APDDD1029"],"target":"wasm32-unknown-unknown","features":[]});
+    assert!(scan(cfg.clone()).is_clean());
+    cfg["features"] = json!(["wall"]);
+    assert!(!scan(cfg.clone()).is_clean());
+    cfg["features"] = json!([]);
+    cfg["target"] = json!("x86_64-unknown-linux-gnu");
+    assert!(!scan(cfg).is_clean());
+}

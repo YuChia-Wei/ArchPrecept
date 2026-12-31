@@ -1,6 +1,7 @@
 //! Opt-in, syntax-based Rust architecture checks. No runtime contracts are required.
 mod catalog;
 mod diagnostics;
+mod sources;
 mod syntax;
 
 use archrules::{Crate, Detail, Violation, Workspace, any_of, rule};
@@ -13,6 +14,8 @@ use std::path::Path;
 struct Policy {
     #[serde(default, deserialize_with = "members")]
     members: Option<Vec<String>>,
+    target: Option<String>,
+    features: Option<Vec<String>>,
     #[serde(default)]
     rules: Vec<String>,
     #[serde(default)]
@@ -78,6 +81,10 @@ pub struct Report {
     pub language: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub members: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub features: Option<Vec<String>>,
     pub checks: Vec<Check>,
 }
 
@@ -102,18 +109,37 @@ pub fn check(root: impl AsRef<Path>, config: &str) -> Result<Report, String> {
     if policy.rules.is_empty() && policy.forbidden_dependencies.is_empty() {
         return Err("select at least one check".into());
     }
+    if policy.target.as_ref().is_some_and(|t| t.trim().is_empty())
+        || policy.features.as_ref().is_some_and(|fs| {
+            fs.iter().collect::<BTreeSet<_>>().len() != fs.len()
+                || fs.iter().any(|f| f.trim().is_empty())
+        })
+    {
+        return Err("expected nonempty target and distinct feature names".into());
+    }
     let root = root.as_ref();
     if !root.join("Cargo.toml").is_file() {
         return Err(format!("missing Cargo.toml in {}", root.display()));
     }
     if let Some(members) = &policy.members {
-        let ws = Workspace::options(root)
-            .members(members)
-            .load()
-            .map_err(|e| format!("workspace: {e:?}"))?;
+        let mut options = Workspace::options(root).members(members);
+        if let Some(target) = &policy.target {
+            options = options.target(target);
+        }
+        if let Some(features) = &policy.features {
+            options = options.features(features);
+        }
+        let ws = options.load().map_err(|e| format!("workspace: {e:?}"))?;
         evaluate(root, &ws, &policy)
     } else {
-        let code = Crate::load(root).map_err(|e| format!("crate: {e:?}"))?;
+        let mut options = Crate::options(root);
+        if let Some(target) = &policy.target {
+            options = options.target(target);
+        }
+        if let Some(features) = &policy.features {
+            options = options.features(features);
+        }
+        let code = options.load().map_err(|e| format!("crate: {e:?}"))?;
         evaluate(root, &code, &policy)
     }
 }
@@ -159,6 +185,8 @@ fn evaluate(root: &Path, code: &Crate, policy: &Policy) -> Result<Report, String
     Ok(Report {
         language: "rust",
         members: policy.members.clone(),
+        target: policy.target.clone(),
+        features: policy.features.clone(),
         checks,
     })
 }

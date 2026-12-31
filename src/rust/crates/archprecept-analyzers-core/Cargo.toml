@@ -11,6 +11,6 @@ publish.workspace = true
 archrules = "0.10.1"
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
 roxmltree = "0.21"
-syn = { version = "3", default-features = false, features = ["full", "parsing", "visit"] }
+syn = { version = "3", default-features = false, features = ["full", "parsing", "visit", "printing"] }
 serde.workspace = true
 serde_json.workspace = true
