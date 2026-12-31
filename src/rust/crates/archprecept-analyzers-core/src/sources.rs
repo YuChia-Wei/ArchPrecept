@@ -184,3 +184,67 @@ impl Targets {
             .min()
     }
 }
+
+/// A method is either an active declaration or an explicit implementation
+/// of an active trait. archrules exposes the latter through impl references.
+pub struct Operation<'a> {
+    pub file: &'a str,
+    pub pos: Point,
+    pub method: &'a syntax::Method,
+    pub public: bool,
+}
+
+impl Sources<'_> {
+    pub fn operations(&self, subject: &str) -> Vec<Operation<'_>> {
+        let mut methods = Vec::new();
+        for d in &self.declarations {
+            if d.kind != "method" || !belongs_to(&d.path, subject) {
+                continue;
+            }
+            let pos = (d.line, d.column);
+            if let Some(method) = self.files[d.file.as_str()].syntax.methods.get(&pos) {
+                methods.push(Operation {
+                    file: &d.file,
+                    pos,
+                    method,
+                    public: d.visibility == "pub",
+                });
+            }
+        }
+        for (&name, file) in &self.files {
+            for (&pos, method) in &file.syntax.methods {
+                if let Some(point) = method.trait_point
+                    && let Some(owner) = file.owners.get(&point)
+                    && owner.join("::") == subject
+                {
+                    methods.push(Operation {
+                        file: name,
+                        pos,
+                        method,
+                        public: true,
+                    });
+                }
+            }
+        }
+        methods
+    }
+}
+
+impl Targets {
+    pub fn at<'s>(&'s self, file: &File<'_>, points: &[Point]) -> BTreeMap<&'s str, bool> {
+        let mut found = BTreeMap::new();
+        for r in points
+            .iter()
+            .flat_map(|p| file.names.get(p).into_iter().flatten())
+        {
+            if let Some(target) = self.find(r) {
+                let candidate = r.certainty == Certainty::Candidate;
+                found
+                    .entry(target)
+                    .and_modify(|v| *v &= candidate)
+                    .or_insert(candidate);
+            }
+        }
+        found
+    }
+}

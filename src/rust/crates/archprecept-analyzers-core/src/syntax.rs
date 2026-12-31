@@ -29,6 +29,7 @@ pub struct Positions {
     pub aliases: BTreeMap<Point, Alias>,
     pub direct_types: BTreeMap<Point, Point>,
     pub collections: BTreeSet<Point>,
+    pub units: BTreeSet<Point>,
     pub literals: BTreeSet<Point>,
     pub initializers: BTreeSet<Point>,
 }
@@ -40,6 +41,8 @@ pub struct Alias {
 
 #[derive(Default)]
 pub struct Method {
+    pub name: String,
+    pub trait_point: Option<Point>,
     pub receiver: bool,
     pub result: Option<Point>,
     pub returns_self: bool,
@@ -55,6 +58,7 @@ pub fn parse(text: &str, names: &Names<'_>) -> Result<Positions, syn::Error> {
         names,
         positions: Positions::default(),
         bounds: Bounds::new(),
+        trait_point: None,
     };
     visitor.visit_file(&file);
     Ok(visitor.positions)
@@ -64,6 +68,7 @@ struct Syntax<'a> {
     names: &'a Names<'a>,
     positions: Positions,
     bounds: Bounds,
+    trait_point: Option<Point>,
 }
 
 fn first(path: &syn::Path) -> Point {
@@ -222,6 +227,8 @@ impl Syntax<'_> {
         self.positions.methods.insert(
             at(signature.ident.span()),
             Method {
+                name: signature.ident.to_string(),
+                trait_point: self.trait_point,
                 receiver,
                 returns_self,
                 result,
@@ -292,6 +299,9 @@ impl<'ast> Visit<'ast> for Syntax<'_> {
     fn visit_item_struct(&mut self, item: &'ast ItemStruct) {
         let outer = std::mem::take(&mut self.bounds);
         self.bounds = bounds(&Bounds::new(), &item.generics);
+        if matches!(item.fields, syn::Fields::Unit) {
+            self.positions.units.insert(at(item.ident.span()));
+        }
         visit::visit_item_struct(self, item);
         self.bounds = outer;
     }
@@ -320,7 +330,10 @@ impl<'ast> Visit<'ast> for Syntax<'_> {
     fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
         let outer = std::mem::take(&mut self.bounds);
         self.bounds = bounds(&Bounds::new(), &item.generics);
+        let previous = self.trait_point;
+        self.trait_point = item.trait_.as_ref().map(|(path, _)| first(path));
         visit::visit_item_impl(self, item);
+        self.trait_point = previous;
         self.bounds = outer;
     }
 
@@ -341,7 +354,17 @@ impl<'ast> Visit<'ast> for Syntax<'_> {
     }
 
     fn visit_impl_item_fn(&mut self, method: &'ast ImplItemFn) {
-        self.signature(&method.sig);
+        // A trait implementation has no standalone archrules declaration.
+        // Without one, do not guess whether a conditional method was active.
+        if self.trait_point.is_none()
+            || !method.attrs.iter().any(|a| {
+                a.path().is_ident("cfg")
+                    || a.path().is_ident("cfg_attr")
+                    || a.path().is_ident("test")
+            })
+        {
+            self.signature(&method.sig);
+        }
         visit::visit_impl_item_fn(self, method);
     }
 
@@ -351,7 +374,9 @@ impl<'ast> Visit<'ast> for Syntax<'_> {
     }
 
     fn visit_item_fn(&mut self, function: &'ast syn::ItemFn) {
+        let enclosing = self.trait_point.take();
         self.signature(&function.sig);
+        self.trait_point = enclosing;
         visit::visit_item_fn(self, function);
     }
 

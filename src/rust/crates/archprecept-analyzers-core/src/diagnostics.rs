@@ -11,11 +11,28 @@ pub(super) fn evaluate(
     policy: &Policy,
     checks: &mut [Check],
 ) -> Result<(), String> {
-    let subjects = checks.iter().map(|c| c.subject.as_str()).collect();
+    let mut subjects: std::collections::BTreeSet<_> =
+        checks.iter().map(|c| c.subject.as_str()).collect();
+    if checks.iter().any(|c| {
+        matches!(
+            c.diagnostic.as_str(),
+            "APDDD1006" | "APDDD1012" | "APDDD1023"
+        )
+    }) {
+        for names in policy.roles.values() {
+            subjects.extend(names.iter().map(String::as_str));
+        }
+    }
     let sources = Sources::load(root, code, &subjects)?;
     for check in checks {
         match check.diagnostic.as_str() {
-            "APDDD1003" | "APDDD1008" => references(check, &sources, false),
+            "APDDD1006" | "APDDD1010" | "APDDD1011" | "APDDD1012" | "APDDD1014" | "APDDD1015"
+            | "APDDD1016" | "APDDD1017" | "APDDD1023" | "APDDD1024" => {
+                crate::boundary::evaluate(check, &sources, policy)
+            }
+            "APDDD1003" | "APDDD1008" | "APDDD1005" | "APDDD1022" => {
+                references(check, &sources, false)
+            }
             "APDDD1029" => references(check, &sources, true),
             "APDDD1030" | "APDDD1031" => clocks(check, &sources),
             "APDDD1001" | "APDDD1018" | "APDDD1019" | "APDDD1020" | "APDDD1025" | "APDDD1026"
@@ -81,7 +98,6 @@ fn clocks(check: &mut Check, sources: &Sources<'_>) {
                 });
             }
         };
-        let mut owners = std::collections::BTreeMap::new();
         for d in sources
             .declarations
             .iter()
@@ -101,30 +117,31 @@ fn clocks(check: &mut Check, sources: &Sources<'_>) {
                         }
                     }
                 }
-                "method" => {
-                    owners.insert(pos, d.path.as_slice());
-                }
                 _ => {}
             }
         }
-        for (pos, method) in &file.syntax.methods {
-            let returns_owner = crate::model::constructor(method, file, subject);
-            let kind = match (held, method.receiver, returns_owner) {
-                (true, false, true) => "constructor",
-                (false, true, _) => "method",
-                _ => continue,
-            };
-            for (point, points) in &method.args {
-                // Trait implementations are represented by owned references.
-                // Require a matching active owner even in that case.
-                if let Some(owner) = owners
-                    .get(pos)
-                    .or_else(|| points.iter().find_map(|p| file.owners.get(p)))
-                    && belongs_to(owner, subject)
-                    && owner.len() == subject.split("::").count() + 1
-                {
-                    inspect(*point, kind, owner.join("::"), points);
-                }
+    }
+    let subject = check.subject.clone();
+    for op in sources.operations(&subject) {
+        let file = &sources.files[op.file];
+        let kind = match (
+            held,
+            op.method.receiver,
+            crate::model::constructor(op.method, file, &subject),
+        ) {
+            (true, false, true) => "constructor",
+            (false, true, _) => "method",
+            _ => continue,
+        };
+        for (point, points) in &op.method.args {
+            if let Some(candidate) = targets.evidence(file, points) {
+                check.record(
+                    op.file,
+                    *point,
+                    kind,
+                    format!("{subject}::{}", op.method.name),
+                    candidate,
+                );
             }
         }
     }

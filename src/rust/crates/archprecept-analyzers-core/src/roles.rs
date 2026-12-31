@@ -111,7 +111,15 @@ pub fn resolve(root: &Path, code: &Crate, policy: &mut Policy) -> Result<Roles, 
                 &["struct", "enum"]
             }
             "mapper" => &["struct", "enum", "fn"],
-            "db-context"
+            "controller" | "background-service" | "grpc-service" | "projection"
+            | "dispatch-handler" => &["struct", "enum"],
+            "command"
+            | "query"
+            | "transport"
+            | "service-locator"
+            | "domain-service"
+            | "query-service"
+            | "db-context"
             | "db-set"
             | "repository"
             | "aggregate-repository"
@@ -188,6 +196,7 @@ pub fn resolve(root: &Path, code: &Crate, policy: &mut Policy) -> Result<Roles, 
     }
     for roles in [&mut detected, &mut policy.roles] {
         for (child, parent) in [
+            ("dispatch-handler", "handler"),
             ("event-sourced-aggregate", "aggregate"),
             ("aggregate-repository", "repository"),
             ("query-repository", "repository"),

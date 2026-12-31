@@ -63,6 +63,14 @@ pub(super) fn select(
             }
             continue;
         }
+        if id == "APDDD1011"
+            && !(policy.roles.contains_key("command") && policy.roles.contains_key("query"))
+        {
+            return Err(format!("{id} needs both command and query targets"));
+        }
+        if id == "APDDD1017" && !policy.roles.contains_key("use-case") {
+            return Err(format!("{id} needs at least one known use-case"));
+        }
         let mut targets = BTreeSet::new();
         let mut needs_target = false;
         for node in binding.children().filter(Node::is_element) {

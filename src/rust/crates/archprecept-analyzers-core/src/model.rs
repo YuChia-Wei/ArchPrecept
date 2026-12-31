@@ -135,13 +135,21 @@ pub fn evaluate(check: &mut Check, sources: &Sources<'_>, policy: &Policy) {
             {
                 report("mutable-collection", false);
             }
-            "APDDD1032" if d.kind == "method" && method.is_some_and(|m| m.asynchronous) => {
-                report("async", false);
-            }
             _ => {}
         }
     }
     if id == "APDDD1032" {
+        for op in sources.operations(&subject) {
+            if op.method.asynchronous {
+                check.record(
+                    op.file,
+                    op.pos,
+                    "async",
+                    format!("{subject}::{}", op.method.name),
+                    false,
+                );
+            }
+        }
         for (fact, r) in &sources.references {
             if !fact
                 .item

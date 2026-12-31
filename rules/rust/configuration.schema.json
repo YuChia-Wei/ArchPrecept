@@ -21,10 +21,22 @@
         "enum": [
           "APDDD1001",
           "APDDD1003",
+          "APDDD1005",
+          "APDDD1006",
           "APDDD1008",
+          "APDDD1010",
+          "APDDD1011",
+          "APDDD1012",
+          "APDDD1014",
+          "APDDD1015",
+          "APDDD1016",
+          "APDDD1017",
           "APDDD1018",
           "APDDD1019",
           "APDDD1020",
+          "APDDD1022",
+          "APDDD1023",
+          "APDDD1024",
           "APDDD1025",
           "APDDD1026",
           "APDDD1029",
@@ -87,6 +99,39 @@
           "$ref": "#/$defs/paths"
         },
         "bus": {
+          "$ref": "#/$defs/paths"
+        },
+        "controller": {
+          "$ref": "#/$defs/paths"
+        },
+        "grpc-service": {
+          "$ref": "#/$defs/paths"
+        },
+        "background-service": {
+          "$ref": "#/$defs/paths"
+        },
+        "projection": {
+          "$ref": "#/$defs/paths"
+        },
+        "dispatch-handler": {
+          "$ref": "#/$defs/paths"
+        },
+        "command": {
+          "$ref": "#/$defs/paths"
+        },
+        "query": {
+          "$ref": "#/$defs/paths"
+        },
+        "transport": {
+          "$ref": "#/$defs/paths"
+        },
+        "service-locator": {
+          "$ref": "#/$defs/paths"
+        },
+        "domain-service": {
+          "$ref": "#/$defs/paths"
+        },
+        "query-service": {
           "$ref": "#/$defs/paths"
         }
       }

@@ -1,4 +1,5 @@
 //! Opt-in, syntax-based Rust architecture checks. No runtime contracts are required.
+mod boundary;
 mod catalog;
 mod diagnostics;
 mod model;
