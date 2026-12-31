@@ -1,5 +1,6 @@
 //! Application-side publishing port. Brokers, retries, delivery guarantees
 //! and outbox persistence are responsibilities of the adapter and application.
+#![doc=include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

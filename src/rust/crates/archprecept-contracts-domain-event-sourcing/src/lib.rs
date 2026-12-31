@@ -1,5 +1,6 @@
 //! In-memory event-sourced aggregates. Storage, expected-revision checks
 //! and transactions are owned by the caller. There is no event buffer mutator.
+#![doc=include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

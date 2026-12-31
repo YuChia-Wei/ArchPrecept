@@ -1,5 +1,6 @@
 //! Application ports. Implementations supply their own error types and
 //! async execution. No transport, executor or persistence provider is required.
+#![doc=include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

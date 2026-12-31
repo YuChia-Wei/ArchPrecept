@@ -1,6 +1,7 @@
 //! Opt-in domain contracts. Implement these traits on your own types.
 //! Identity is available at construction. A domain event can be an enum
 //! when one aggregate records several kinds of events.
+#![doc=include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

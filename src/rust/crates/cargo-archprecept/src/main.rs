@@ -1,7 +1,10 @@
+#![forbid(unsafe_code)]
 use archprecept_analyzers_core::{Report, check};
 use std::{env, ffi::OsString, fs, path::PathBuf, process::ExitCode};
 
 const USAGE: &str = "Usage: cargo archprecept check [directory] [--config <file>] [--json]
+       cargo archprecept schema
+       cargo archprecept --version
 Defaults: current directory and <directory>/archprecept.json
 Exit code: 0 clean, 1 findings, 2 incomplete scan or invalid input";
 
@@ -11,6 +14,10 @@ fn main() -> ExitCode {
         args.next();
     }
     let args: Vec<_> = args.collect();
+    if args.len() == 1 && args[0] == "schema" {
+        print!("{}", archprecept_analyzers_core::CONFIGURATION_SCHEMA);
+        return ExitCode::SUCCESS;
+    }
     if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
         println!("cargo-archprecept {}", env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;

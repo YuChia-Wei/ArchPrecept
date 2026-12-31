@@ -1,4 +1,6 @@
 //! Opt-in, syntax-based Rust architecture checks. No runtime contracts are required.
+#![doc=include_str!("../README.md")]
+#![forbid(unsafe_code)]
 mod boundary;
 mod catalog;
 mod diagnostics;
@@ -8,6 +10,12 @@ mod mutation;
 mod roles;
 mod sources;
 mod syntax;
+
+/// JSON Schema shipped with this version of the architecture checks.
+pub const CONFIGURATION_SCHEMA: &str = include_str!(concat!(
+    env!("ARCHPRECEPT_RULES"),
+    "/rust/configuration.schema.json"
+));
 
 use archrules::{Crate, Detail, Violation, Workspace, any_of, rule};
 use serde::{Deserialize, Serialize};

@@ -2,8 +2,8 @@ use crate::{Check, Policy, Skipped, roles::Roles};
 use roxmltree::{Document, Node};
 use std::collections::BTreeSet;
 
-const CATALOG: &str = include_str!("../../../../../rules/catalog.xml");
-const BINDINGS: &str = include_str!("../../../../../rules/rust/bindings.xml");
+const CATALOG: &str = include_str!(concat!(env!("ARCHPRECEPT_RULES"), "/catalog.xml"));
+const BINDINGS: &str = include_str!(concat!(env!("ARCHPRECEPT_RULES"), "/rust/bindings.xml"));
 
 fn attribute<'a>(node: Node<'a, '_>, name: &str) -> Result<&'a str, String> {
     node.attribute(name)
