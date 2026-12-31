@@ -4,7 +4,7 @@
 
 ## 目前的產品邊界
 
-[本機試用指南](../../docs/rust/getting-started.md)說明兩個入口與可重現的正反例。分析核心和 CLI 共用規則。採用者可以明列自有的型別、函式及 trait，也可使用[五個選配契約](../../docs/rust/contracts.md)。
+[本機試用指南](../../docs/rust/getting-started.md)說明 Cargo 子命令與架構測試的用法。兩者共用分析核心。採用者可以明列自有的型別、函式及 trait，也可以使用[五個選配契約](../../docs/rust/contracts.md)。下方第一階段的資料保留當時的測試條件。要查候選版已實作的部分，請從[各規則的判定範圍](../../docs/rust/diagnostics.md)和[跨語言驗收](../../tests/conformance/README.md)開始。
 
 | 用途 | 位置與責任 |
 |---|---|
@@ -15,11 +15,13 @@
 | Rust | [Cargo workspace](../../src/rust/Cargo.toml) 共用鎖檔。七個 crate 使用同一個候選版號。命令列和架構測試共用核心，不要求 consumer 安裝參考契約。 |
 | 文件與驗證 | `docs/product/`、`docs/diagnostics/` 保存共用政策與診斷入口，`docs/dotnet/`、`docs/rust/` 分別說明使用方法。`eng/dotnet/`、`eng/rust/` 提供各自的建置入口。[跨語言對照](../../tests/conformance/Get-RuleCoverage.ps1)從目錄和映射即時計算支援程度。 |
 
-Catalog 結構由 v1 改為 v2。直接讀 XML 的工具要改用同一版的兩份輸入，例如先讀取 `rules/dotnet/bindings.xml` 的 `diagnostic`，再連到 `rules/catalog.xml`。語言特定的 `description` 優先用於該語言的顯示訊息。.NET Analyzer 的 DiagnosticDescriptor、consumer XML 格式與原有套件內設定檔路徑維持不變。已發布的套件和標籤仍對應原始版本。
+目前原始碼採用第二版規則目錄（v2）。直接讀取 XML 的工具需要同一份提交的目錄與語言映射。例如，從 `rules/dotnet/bindings.xml` 找到 `diagnostic` 後，再用這個編號查 `rules/catalog.xml`。語言映射中的 `description` 優先用來顯示該語言的訊息。
+
+已發布的 [.NET 0.3.1](../../docs/releases/0.3.1.md) 仍以[第一版目錄](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/rules/catalog.xml)保存這些資料。新目錄沒有改變 .NET 診斷描述、採用端的 XML 格式或套件內原有的 `rules/configuration.xsd` 路徑。原始碼中的設定結構已移至 [rules/dotnet/configuration.xsd](../../rules/dotnet/configuration.xsd)。
 
 ### 採用順序
 
-先保留專案原有的 Cargo、Clippy、測試和相依樹檢查。這些做法可作為 AICF 通用基線的建議。需要限定角色和模組方向時，再選用 archrules 或 ArchPrecept。原始 Clippy 訊息保留原生 lint 名稱與 suppression，Rust 架構掃描只回報自己執行的檢查。兩邊的命中不能直接相加。
+先保留專案原有的 Cargo、Clippy、測試和相依樹檢查。這些做法可作為 AI Collaboration Framework 通用基線的建議。需要限定角色和模組方向時，再選用 archrules 或 ArchPrecept。Clippy 保留原生檢查名稱和抑制設定。ArchPrecept 另外回報架構檢查的結果。兩者可能指出同一段程式碼，請分開判讀。
 
 ### 候選版與第一階段的差異
 
@@ -168,10 +170,10 @@ let result = rule("Domain should not use Application")
 | 架構測試 | `archprecept-analyzers-core` | 以 dev-dependency 引入，用一般 `cargo test` 執行架構測試。封裝角色、規則與結構化結果，避免公開 API 綁死 archrules 型別。 |
 | 命令列 | `cargo-archprecept` | 依賴同一個核心，負責選取 workspace、讀入設定、呈現位置與退出狀態。無須修改採用端的 `Cargo.toml` 即可掃描。 |
 | 領域契約 | `archprecept-contracts-domain` | 用 trait 表達識別、聚合版本、值物件與事件。一般事件緩衝可獨立組合。 |
-| 應用與事件溯源 | `archprecept-contracts-application`、`archprecept-contracts-domain-event-sourcing` | 分開應用 port 與事件重播、待提交事件、版本責任。由採用端擁有持久化與交易。 |
-| 訊息與發布 | `archprecept-contracts-messaging`、`archprecept-contracts-application-messaging` | 訊息資料和應用層發布 port 分開，契約不保證 broker 交付。 |
+| 應用程式與事件溯源 | `archprecept-contracts-application`、`archprecept-contracts-domain-event-sourcing` | 前者定義使用案例與儲存庫等介面，後者負責事件重播、待提交事件與版本確認。採用端負責儲存與交易。 |
+| 訊息與發布 | `archprecept-contracts-messaging`、`archprecept-contracts-application-messaging` | 前者定義訊息資料，後者提供應用程式的發布介面。訊息代理程式是否送達，需要另外驗證。 |
 
-兩個入口共用同一個核心。暫不建立同名門面包 `archprecept`，範本也先用文件範例，未排定 `archprecept-templates`。保留 `contracts` 能直接看出參考契約的責任。參考契約與明確角色映射可以合用，分析器不會引入契約相依。
+兩個分析入口共用同一個核心。目前沒有整合所有功能的 `archprecept` 套件，也未排定 `archprecept-templates`。可從手冊的範例開始採用。名稱中含 `contracts` 的五個套件各自提供選配契約。參考契約與自訂角色可以合用，分析器本身不依賴這五個套件。
 
 ### 第一階段的雙入口原型
 

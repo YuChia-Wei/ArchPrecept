@@ -1,29 +1,33 @@
 # ArchPrecept 開發導覽
 
-[根目錄協作入口](../AGENTS.md)定義開發邊界、授權、驗證與暫存資料的共同規則。
+[根目錄協作入口](../AGENTS.md)定義開發邊界、授權、驗證與暫存資料的共同規則。查目前可以使用的功能時，先從[產品手冊](../docs/README.md)選擇語言與版本。.NET 0.3.1 已發布。Rust 0.1.0 仍是本機候選版。
 
 | 工作 | 來源 |
 |---|---|
 | 產品範圍、能力、相依與驗收 | [產品決策](../docs/product/README.md#已確認的產品決策)、[PRD](product/prd.md) |
-| Rust 與跨語言規則 | [試用指南](../docs/rust/getting-started.md)、[開發與套件規劃](product/rust-analysis.md)、[32 條技術盤點](product/rust-diagnostics.md)、[實作對照與驗收](../tests/conformance/README.md) |
-| DDD／CA／Hex Arch 規則或相容性 | [Framework 採用](standards/framework-adoption.md)、[診斷目錄](../docs/diagnostics/README.md) |
-| Event Sourcing 的 replay、pending events、版本與提交 | [Event Sourcing 契約](../docs/product/event-sourcing-contract.md) |
-| Messaging 契約、Application port 與 host／adapter 責任 | [Messaging 契約](../docs/product/messaging-contract.md) |
-| 文件正式來源、Rule 與 Diagnostic 追溯 | [文件治理與規則追溯](governance/document-governance-and-traceability.md) |
-| 版本、相容性、交付 | [版本政策](../docs/releases/version-policy.md)、[CI/CD 規則](releases/cicd-plan.md) |
+| .NET 分析器、契約與範本 | [安裝與首次診斷](../docs/dotnet/getting-started.md)、[套件分工](../docs/dotnet/package-usage.md)、[範本](../docs/dotnet/templates.md) |
+| Rust 命令列與架構測試 | [試用指南](../docs/rust/getting-started.md)、[目前的判定範圍](../docs/rust/diagnostics.md)、[開發與套件規劃](product/rust-analysis.md) |
+| 兩種語言的共用規則 | [診斷手冊](../docs/diagnostics/README.md)、[實作對照與驗收](../tests/conformance/README.md)、[第一階段技術評估](product/rust-diagnostics.md) |
+| 領域驅動設計、整潔架構與六角架構 | [規則設計理由](../docs/product/rule-design-rationale.md)、[Framework 採用](standards/framework-adoption.md) |
+| 事件重播、待提交事件與版本確認 | [.NET 事件溯源](../docs/product/event-sourcing-contract.md)、[Rust 重播與提交](../docs/rust/contracts.md#重播與提交) |
+| 訊息資料、發布介面與外部交付 | [.NET 訊息契約](../docs/product/messaging-contract.md)、[Rust 訊息發布](../docs/rust/contracts.md#訊息發布) |
+| 文件正式來源、規則與診斷的對應 | [文件治理與規則追溯](governance/document-governance-and-traceability.md) |
+| 版本、相容性、交付 | [版本政策](../docs/releases/version-policy.md)、[套件與文件發布](releases/cicd-plan.md) |
 | 既有工作、驗收與實作範圍 | [ArchPrecept Issues](https://github.com/YuChia-Wei/ArchPrecept/issues) |
 
-領域設計以共同語言、Bounded Context、Aggregate 不變條件及行為例子表達。CA／Hex Arch 工作交代責任、相依方向、port／adapter 和技術取捨。任務需要兩者時，核對技術邊界如何維持領域規則。
+討論領域設計時，請用業務案例說明團隊共用的詞彙、限界上下文與聚合必須維護的條件。討論架構時，請說明責任由誰負擔、依賴哪個介面、由哪個轉接器接上外部技術，以及這樣分工的代價。兩者相關時，請用同一個案例檢查技術設計能否維持領域規則。
 
 ## 驗證入口
 
 | 變更類型 | 驗證 |
 |---|---|
-| 文件／規範 | 核對內容、適用性、來源、連結與差異 |
-| 受影響的 .NET 專案 | 核對 [global.json](../global.json) 與已安裝 SDK，選擇對應建置與測試 |
-| 套件結構或相依 | [Build-Packages.ps1](../eng/dotnet/Build-Packages.ps1) |
-| SDK、安裝與公開 API 相容性 | [Test-PackageConsumer.ps1](../eng/dotnet/Test-PackageConsumer.ps1) 的對應 consumer 情境 |
-| 合併與發布 | [CI/CD 規則](releases/cicd-plan.md)的適用檢查及[首個正式版條件](releases/cicd-plan.md#首個正式版條件) |
+| 文件或規範 | 核對適用版本、內容、來源、連結與差異。網站另查 [DocFX 本機建置與歷史網址](releases/cicd-plan.md#文件發布)。 |
+| 共用規則與語言映射 | 用 [Get-RuleCoverage.ps1](../tests/conformance/Get-RuleCoverage.ps1) 查實作範圍，再重現各語言受影響的正反例。 |
+| .NET 建置、測試與套件 | 先用 `dotnet --list-sdks` 和 `dotnet --version` 核對主機與 [global.json](../global.json)，再使用 [.NET 建置入口](../eng/dotnet/Build-Packages.ps1)。 |
+| .NET 安裝與公開 API | 用 [.NET 套件採用驗收](../eng/dotnet/Test-PackageConsumer.ps1) 分別指定 `-SdkMajor 8` 或 `-SdkMajor 10`，核對該版成品。 |
+| Rust 程式、設定與公開文件 | 執行 [Test-Workspace.ps1](../eng/rust/Test-Workspace.ps1)。公開 API 文件另以 `cargo doc` 產生，見[本機驗收步驟](releases/cicd-plan.md#在本機驗收七個成品)。 |
+| Rust 封裝與安裝方式 | [Rust 封裝入口](../eng/rust/Build-Packages.ps1)會從解開的 crate 執行[採用驗收](../eng/rust/Test-PackageConsumer.ps1)。正式來源仍待另行驗證。 |
+| 合併與發布 | 依[發布要求](releases/cicd-plan.md#發布要求觸發的文件與規則檢查)核對適用項目，分開看 [.NET 首個正式版條件](releases/cicd-plan.md#首個正式版條件)與 [Rust 獨立發行規劃](releases/cicd-plan.md#rust-release)。 |
 
 ### 選用的 Analyzer 變異測試
 
