@@ -11,30 +11,34 @@ canonical_path: docs/diagnostics/APDDD1022.md
 
 ## 目的與預設嚴重性
 
-gRPC 服務與背景服務透過應用邊界觸發工作，將資料存取與交易安排交給 Use Case 及其下游 Port／Adapter。
+背景服務要把一批訂單存回資料庫，可以直接在 `ExecuteAsync` 呼叫 `SaveChangesAsync` 嗎？
 
-| 項目 | 值 |
-| --- | --- |
-| Diagnostic ID | `APDDD1022` |
-| Descriptor 標題 | `Delivery entry point must not access persistence directly` |
-| 類別 | `Architecture` |
-| 預設嚴重性 | `error` |
-| 啟用條件 | 選用 `delivery` 或個別啟用規則 |
-| 回報位置 | `DbContext` 型別使用或持久化寫入 API 呼叫 |
+如果儲存流程放在背景服務內，改由 gRPC 觸發同一個工作時，也得知道哪些資料需要一併保存。這條規則會指出入口直接使用資料庫物件或執行已知寫入操作的位置。
+
+預設為錯誤（`error`）。需選用 `delivery` 規則組或單獨啟用這條規則。只繼承服務基底類別不會啟用檢查。
 
 ## 設計理由與取捨
 
-入口若自行持有 `DbContext` 或保存資料，從另一宿主重用同一流程時容易漏掉必要的交易及資料操作。經由 Use Case 讓流程與持久化協作可以從不同入口重用，代價是需要應用契約、儲存 Port 與資料轉換。此規則和 HTTP 的 APDDD1005 共用判定。 [交付入口的設計理由](../product/rule-design-rationale.md#delivery) · [APDDD1005](APDDD1005.md)
+讓背景服務安排何時執行，使用案例決定本次要處理哪些訂單、何時儲存。不同入口才能共用相同的處理順序、失敗處理與交易安排。這需要另外定義應用程式與儲存庫之間的介面。[交付入口的設計理由](../product/rule-design-rationale.md#delivery)
 
 ## 適用範圍與觸發條件
 
-適用於取得 `grpc-service` 或 `background-service` 角色的具體 class／record。gRPC 服務繼承具 `Grpc.Core.Api` 中 `Grpc.Core.BindServiceMethodAttribute` 的基底。背景服務繼承 `Microsoft.Extensions.Hosting.Abstractions` 中的 `Microsoft.Extensions.Hosting.BackgroundService`。自有入口可在 `Role` 指定精確 metadata name 與 assembly。抽象類別及 generated code 排除。
+適用於已辨識為下列入口的具體類別或記錄類別。
 
-檢查入口自身語法中對已辨識 `db-context` 型別的使用，以及呼叫相應契約宣告的 `SaveChanges`／`SaveChangesAsync`。另檢查 `db-context`／`db-set` 契約宣告的 `Add`／`AddAsync`／`Update`／`Remove`。判定依方法符號、真正的 override 或相應介面實作。
+- gRPC 服務（`grpc-service`）的基底類別套用了 `Grpc.Core.Api` 組件的 `Grpc.Core.BindServiceMethodAttribute`。
+- 背景服務（`background-service`）繼承 `Microsoft.Extensions.Hosting.Abstractions` 組件的 `Microsoft.Extensions.Hosting.BackgroundService`。
+- 專案也可以用 `Role` 指定自己的入口契約，明確填寫型別的完整名稱與組件。
+
+分析器會分開檢查入口對 `db-context` 型別的引用，以及下列執行個體方法的呼叫。
+
+- `db-context` 契約的 `SaveChanges`、`SaveChangesAsync`。
+- `db-context` 或 `db-set` 契約的 `Add`、`AddAsync`、`Update`、`Remove`。
+
+判斷時會核對方法宣告、覆寫關係和介面實作。HTTP 控制器對應的檢查是 [APDDD1005](APDDD1005.md)。
 
 ## 違規範例
 
-以下範例選用 `delivery`，並保留預設名稱慣例。
+下例選用 `delivery` 規則組，使用 .NET 背景服務與 Entity Framework Core。建構子接收 `DbContext`，執行時又直接用 `store` 呼叫儲存方法，這幾個位置會分別受到檢查。
 
 ```csharp
 using System.Threading;
@@ -50,6 +54,8 @@ public sealed class OrderWorker(DbContext store) : BackgroundService
 ```
 
 ## 合規範例
+
+把儲存訂單的工作交給使用案例。背景服務仍然負責傳遞宿主要求停止工作的取消權杖。
 
 ```csharp
 using System.Threading;
@@ -70,25 +76,29 @@ public sealed class OrderWorker(IFlushOrdersUseCase useCase) : BackgroundService
 
 ## 修正指引
 
-將資料庫寫入移入負責該流程的 Use Case 所使用的 Repository／Unit of Work。入口只傳入必要的資料與取消參數。自有儲存抽象可精確映射 `db-context` 或 `db-set` 角色。
+把資料庫操作移到儲存庫實作，讓使用案例安排資料讀寫。入口只負責處理請求、排程和取消。組裝背景服務時，還要確認使用案例及其相依物件的生命週期適合這項工作。
 
 ## 已知限制與例外
 
-檢查入口宣告自身，巢狀型別依自身角色判定。自訂 SQL、其他 I/O 機制、任意跨方法資料流及交易結果需要各自的驗證。
+只分析入口本身，巢狀型別依自己的角色另外判斷。抽象類別與工具產生的程式碼會略過，手寫的服務實作仍可透過產生的基底類別被辨識。
 
-使用 `Expected` 時，可從 APDDD0002 檢視宣告的適用、停用或未評估狀態。`applicable` 表示符合角色與宣告適用條件。 [評估範圍手冊](APDDD0002.md)
+無關的同名方法、任意 SQL、其他資料存取工具及跨方法的間接寫入都可能超出範圍。分析器無法證明資料已寫入或交易成功。
 
 ## 設定與 Suppression
 
-在送入編譯器的 AdditionalFiles 設定 `profiles="delivery"`，或在 XML 用 `<Rule id="APDDD1022" enabled="true" />` 啟用個別規則。`.editorconfig` 可設定已啟用規則的嚴重性。臨時例外可在最小範圍使用 `#pragma warning disable APDDD1022` 與 `#pragma warning restore APDDD1022` 並記錄理由。 [設定與優先序](../product/analyzer-policy.md)
+上述範例使用的[專案設定](../product/analyzer-policy.md)會啟用三條非 HTTP 入口規則，保留預設的命名慣例。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1022.severity = error
+```xml
+<ArchPrecept version="1" profiles="delivery" />
 ```
+
+若只想開啟本項檢查，可以在現有的 `ArchPrecept` 元素內加入 `<Rule id="APDDD1022" enabled="true" />`。若設定了 `Expected`，可從 [APDDD0002](APDDD0002.md) 核對服務角色與適用條件。
+
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1022.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- [規則目錄](../../rules/catalog.xml)
-- [DeliveryComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs) · [DeliveryBoundaryChecks.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryBoundaryChecks.cs)
-- [DeliveryComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs) · [套件 consumer 驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)
+- 檢查邏輯見 [DeliveryComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs)、[DeliveryBoundaryChecks.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryBoundaryChecks.cs)、[PersistenceWriteFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/PersistenceWriteFacts.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)。
+- 測試案例見 [DeliveryComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-DELIVERY-001` 對應 `APDDD1022`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

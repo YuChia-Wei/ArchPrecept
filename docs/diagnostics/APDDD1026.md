@@ -11,13 +11,21 @@ canonical_path: docs/diagnostics/APDDD1026.md
 
 ## 目的與預設嚴重性
 
-Entity 的集合由領域操作維護。公開可變集合會讓呼叫端直接新增、刪除或替換元素，繞過領域驗證。官方 Entity 與 Aggregate Root 契約預設啟用，嚴重性為 Warning。 [領域模型設計理由](../product/rule-design-rationale.md#domain)
+`Order.ItemIds` 明明只有 `get`，為什麼外部仍然能刪掉所有品項？
+
+`get` 傳回的是 `List<int>`。呼叫端只要執行 `order.ItemIds.Clear()`，就能清空訂單，不需要重新指派屬性。
+
+預設為警告（`warning`）。採用 ArchPrecept 的實體或聚合根契約時預設啟用。使用自訂契約時，需明確設定 `entity` 或 `aggregate` 角色，再啟用這條規則。
+
+## 設計理由與取捨
+
+若訂單不允許重複加入相同品項，只有 `AddItem()` 會檢查重複，公開清單就讓呼叫端有機會繞過檢查。把集合留在實體內部之後，還要依讀取需求選擇提供唯讀檢視，或複製一份當下的資料。[實體的封裝設計](../product/rule-design-rationale.md#domain)
 
 ## 適用範圍與觸發條件
 
-適用於透過內建契約或精確 `Role` 映射辨識的 Entity 與 Aggregate 類別、結構及 record。公開執行個體欄位與具有公開 getter 的執行個體屬性，宣告型別為陣列或已知可變集合時回報。例子包括 `List<T>`、`ICollection<T>`、`IList<T>`、`IDictionary<TKey, TValue>`、`HashSet<T>`、`ISet<T>` 及其衍生型別或實作。`readonly`、只有 getter 或只有 `init` 仍可暴露可變集合。繼承與具現化後的集合型別也納入檢查。
+分析器檢查實體與聚合根的公開執行個體欄位，以及具有公開讀取存取子的執行個體屬性和索引子。只要宣告型別是陣列或已知可變集合，就會回報。即使欄位標有 `readonly`，或屬性只有 `get` 或 `init`，也會檢查。
 
-來源成員的違規定位在成員宣告。繼承自 metadata 或只在具現化型別可確認的違規定位在 Entity 宣告。
+常見的型別包括 `List<T>`、`ICollection<T>`、`IList<T>`、`IDictionary<TKey, TValue>`、`HashSet<T>` 和 `ISet<T>`。分析器也會比對繼承關係、實作的介面與泛型條件約束。若基底類別的成員在代入泛型引數後才成為可變集合，或宣告只存在於參考組件中，診斷可能會標在實體宣告上。
 
 ## 違規範例
 
@@ -33,6 +41,8 @@ public sealed class Order(int id) : IDomainEntity<int>
 ```
 
 ## 合規範例
+
+把清單留在訂單內，讓 `AddItem()` 負責避免重複加入同一個品項。呼叫端透過 `AsReadOnly()` 取得唯讀檢視。
 
 ```csharp
 using System.Collections.Generic;
@@ -55,16 +65,23 @@ public sealed class Order(int id) : IDomainEntity<int>
 
 ## 修正指引
 
-將可變集合保留在 Entity 內部，透過領域操作維護內容。依呼叫端需求提供唯讀包裝或不可變快照。選擇唯讀包裝時，呼叫端仍可讀到 Entity 後續更新的內容。
+先把外部的 `Add`、`Remove` 和 `Clear` 呼叫改成對應的領域操作。若呼叫端需要隨時看到最新內容，可以像範例一樣提供唯讀檢視。若要保留結帳當下的內容，則應建立獨立的快照。
 
 ## 已知限制與例外
 
-唯讀介面、已知唯讀包裝與不可變集合可通過這項宣告檢查。此規則檢查外露成員的型別表面，集合實際回傳值、轉型、別名、任意自訂 API 與元素的不變性超出範圍。靜態成員與 generated code 排除。一般 setter 由 [APDDD1025](APDDD1025.md) 判斷。
+檢查以公開的宣告型別為準。唯讀介面、已知唯讀包裝與不可變集合可以通過。若實際傳回的是原本的清單，呼叫端仍可能轉型後修改資料。即使容器不可變，元素本身也可能改變。
+
+分析器不追蹤執行時的物件參考，也不推測任意自訂方法能否修改集合。靜態成員與工具產生的程式碼會略過。屬性能否被重新指派，另見 [APDDD1025](APDDD1025.md)。
 
 ## 設定與 Suppression
 
-自有契約可透過 AdditionalFiles 選用 `ddd` 或以 `<Rule id="APDDD1026" enabled="true" />` 啟用。已啟用規則的嚴重性可在 `.editorconfig` 設定 `dotnet_diagnostic.APDDD1026.severity`。需要例外時，在最小範圍 suppression 並記錄理由。 [設定與優先序](../product/analyzer-policy.md)
+在[分析器設定檔](../product/analyzer-policy.md)選用 `ddd` 規則組，或以 `<Rule id="APDDD1026" enabled="true" />` 單獨啟用這條規則。
+
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1026.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- `EntityEncapsulationAnalyzer.cs`、`CollectionTypeFacts.cs` 與 `EntityEncapsulationAnalyzerTests.cs`。 [規則目錄](../../rules/catalog.xml)
+- 檢查邏輯見 [EntityEncapsulationAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EntityEncapsulationAnalyzer.cs)、[EntityRuleFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EntityRuleFacts.cs)、[CollectionTypeFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/CollectionTypeFacts.cs)。
+- 測試案例見 [EntityEncapsulationAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityEncapsulationAnalyzerTests.cs)、[OfficialContractDefaultsTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OfficialContractDefaultsTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-ENTITY-002` 對應 `APDDD1026`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

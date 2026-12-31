@@ -11,95 +11,81 @@ canonical_path: "docs/diagnostics/APDDD1011.md"
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>APDDD1011</code>
-- **標題**：Handler should not mix command and query responsibilities
-- **預設 severity**：<code>Error</code>（預設啟用）
+`OrderHandler` 已經把建立訂單和查詢訂單寫成兩個不同的 `Handle` 方法，為什麼還會收到診斷？
 
-CQRS 的 Command 與 Query 有不同的副作用與讀取責任。單一 Handler 同時處理兩者會模糊邊界，讓依賴、測試與擴充策略難以維持一致。
+這條規則看的是同一個型別承接了哪些訊息。即使分成兩個多載，只要同一型別同時接收命令與查詢，仍然混合了兩種責任。
+
+`legacy` 和 `messaging` 規則組都會啟用這條規則，預設嚴重性為錯誤（`error`）。
 
 ## 設計理由與取捨
 
-[CQRS 的讀寫模型分責](../product/methodology-references.md#s6)支持在已選範圍內分開更新與查詢。產品再把此意圖收斂為同一 Handler 不混合已辨識 Command／Query marker 的形狀，避免單一訊息入口承擔不同流程與期望。
-
-代價是需要分開 Handler 類型；這不要求所有應用採 CQRS，也不禁止 Command 回傳結果。現版只辨識直接 Handle／HandleAsync 參數的 marker，不能證明查詢無副作用、訊息路由或執行期行為；其與薄 Handler 的關係見 [應用與入口責任](../product/rule-design-rationale.md#application)。
+建立訂單需要驗證並儲存狀態，查詢訂單可能只需要讀取摘要。依照[命令與查詢責任分離](../product/methodology-references.md#s6)的想法，將兩種工作交給不同的處理常式，可以分別調整相依物件和測試。代價是型別與派送註冊會增加。這項檢查本身不要求使用兩套資料庫。詳見[應用流程與派送的分工](../product/rule-design-rationale.md#application)。
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 handler／use-case 的 class／record／struct 之直接 `Handle`／`HandleAsync` 方法。第一個參數分別辨識為 command 與 query 時，表示同一型別混合兩種責任，回報一次。Command／Query 的明確 mapping、繼承與選用名稱慣例共用中央分類器。
+分析器檢查 `handler` 或 `use-case` 角色的類別、結構及記錄型別，逐一查看自行宣告、名稱為 `Handle` 或 `HandleAsync` 且有參數的方法。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+若第一個參數在這些方法中同時出現命令（`command`）與查詢（`query`）角色，就在型別宣告上回報一次。單一參數型別若同時具備兩種角色，也可能觸發。下例使用預設的命名慣例，透過 `ICommand` 和 `IQuery` 辨識它們的實作。
 
 ## 違規範例
 
-~~~csharp
-public interface ICommand<T>
-{
-}
+為了讓兩個範例可以分開編譯，這裡只保留訊息契約與派送入口，省略實際訂單處理。
 
-public interface IQuery<T>
-{
-}
+```csharp
+public interface ICommand { }
+public interface IQuery { }
 
-public sealed class CreateOrder : ICommand<string>
-{
-}
-
-public sealed class GetOrder : IQuery<string>
-{
-}
+public sealed record CreateOrder(int CustomerId) : ICommand;
+public sealed record GetOrder(int OrderId) : IQuery;
 
 public sealed class OrderHandler
 {
-    public string Handle(CreateOrder command) => string.Empty;
-
-    public string Handle(GetOrder query) => string.Empty;
+    public void Handle(CreateOrder command) { }
+    public void Handle(GetOrder query) { }
 }
-~~~
-
-<code>OrderHandler</code> 同時處理 Command 與 Query marker，因此會回報 <code>APDDD1011</code>。
+```
 
 ## 合規範例
 
-~~~csharp
+拆開後，每個處理常式只負責一種訊息角色。
+
+```csharp
+public interface ICommand { }
+public interface IQuery { }
+
+public sealed record CreateOrder(int CustomerId) : ICommand;
+public sealed record GetOrder(int OrderId) : IQuery;
+
 public sealed class CreateOrderHandler
 {
-    public string Handle(CreateOrder command) => string.Empty;
+    public void Handle(CreateOrder command) { }
 }
 
 public sealed class GetOrderHandler
 {
-    public string Handle(GetOrder query) => string.Empty;
+    public void Handle(GetOrder query) { }
 }
-~~~
+```
 
 ## 修正指引
 
-1. 將 Command 與 Query 的處理拆分為不同的 Handler。
-2. 讓每個 Handler 的 <code>Handle</code> 或 <code>HandleAsync</code> 入口只接受單一角色的訊息。
-3. 將共用的無狀態轉換或查詢邏輯抽出，但不要讓共用元件重新成為同時協調讀寫的 Handler。
-4. 若 API 端點需要同時回應資料與執行命令，請由端點或明確的 Use Case 編排，而非由同一個 dispatch Handler 吸收兩種 marker。
+列出所有 `Handle` 和 `HandleAsync` 的第一個參數，確認每個訊息代表的是要求改變狀態，還是取得資料。分開處理常式後，同步調整派送註冊。若同一訊息被辨識為兩種角色，也要檢查它實作的介面和角色設定。
 
 ## 已知限制與例外
 
-只看 Handle／HandleAsync 第一參數的靜態型別，不推論 runtime 路由、方法呼叫或訊息處理次數。只選 messaging Profile 不會自動要求 framework 的薄 Handler 慣例。
+沒有參數的方法、第二個以後的參數、其他方法名稱及僅繼承而未重新宣告的方法，不會用來判定這項混用。工具產生的程式碼會略過。分析器無法從方法名稱判斷實際資料讀寫、執行時路由或處理次數。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+只選用 `messaging` 規則組不會同時啟用 [APDDD1017](APDDD1017.md) 的派送限制。若型別是使用案例，另須留意 [APDDD1015](APDDD1015.md) 對公開操作的要求。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `messaging`，或以 `<Rule id="APDDD1011" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1011.severity = error
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1011`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1011.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- 實作：[UseCaseServiceProviderInjectionAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs)。
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`UseCaseServiceProviderInjectionAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [UseCaseServiceProviderInjectionAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [UseCaseServiceProviderInjectionAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-HANDLER-001` 對應 `APDDD1011`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

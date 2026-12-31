@@ -11,53 +11,88 @@ canonical_path: docs/diagnostics/APDDD1027.md
 
 ## 目的與預設嚴重性
 
-當外部程式碼直接改寫 Entity 或 Aggregate 的執行個體欄位或屬性，`APDDD1027` 在寫入目標回報 `warning`。對官方 Entity 與 Aggregate Root 契約預設啟用。
+訂單是聚合根，可以直接改寫明細的數量嗎？
+
+執行 `line.Quantity += units` 時，被改寫的是 `OrderLine`。即使這行程式碼寫在 `Order` 裡，對 `OrderLine` 來說仍是外部寫入。這條規則會標出實際被改寫的成員。
+
+預設為警告（`warning`）。採用 ArchPrecept 的實體或聚合根契約時預設啟用。使用自訂契約時，需明確設定 `entity` 或 `aggregate` 角色，再啟用這條規則。
+
+## 設計理由與取捨
+
+如果增加數量前必須檢查件數是否大於零，將檢查與狀態變更一起放在訂單明細中，呼叫端就不必各自維護一份判斷。聚合根仍可決定訂單是否允許修改，再請明細執行這次變更。[領域模型的責任分工](../product/rule-design-rationale.md#domain)
 
 ## 適用範圍與觸發條件
 
-Analyzer 以接收物件的編譯期型別辨識 Entity，包括精確映射的自有契約、內建 Entity／Aggregate 契約及其繼承鏈。泛型限制也可提供角色證據。即使成員宣告在一般基底類別，透過已辨識 Entity 寫入時仍受檢查。
+分析器依寫入目標所屬物件的編譯期型別、繼承關係與泛型條件約束辨識實體。直接指派、複合指派、`??=`、`++`、`--` 及解構指派都在範圍內。即使欄位或屬性宣告在一般基底類別，只要透過已辨識的實體寫入，就會檢查。
 
-直接指派、複合指派、`??=`、`++`、`--` 及解構指派都會檢查。Entity 自身、其衍生類別及這些型別內的巢狀型別可以寫入。Aggregate Root 持有另一個 Entity 時，直接改寫該子實體仍會回報。Repository、Mapper 及測試專案也須遵守既有實例的寫入邊界。
-
-在 `Order` 內透過 `((IEntity)this).State` 寫入時，一般參考轉型保留原物件身分。若參數有 `where T : Order` 的類別限制，也可確認它屬於這個 Entity 的繼承鏈。單憑兩個實體共用的介面，無法取得此豁免。自訂轉型可能傳回另一個物件，也不沿用來源的身分。
+實體本身、它的衍生類別，以及這些型別內的巢狀型別可以寫入。一般參考轉型仍可追溯原本的物件。若寫入目標是泛型參數，`where T : OrderLine` 這類具體類別約束也能提供判斷依據。單純共用一個實體介面，無法讓兩種實體彼此改寫成員。
 
 ## 違規範例
 
-假設 `OrderLine` 已由契約辨識為 Entity，以下 Aggregate Root 直接寫入其數量，會在 `line.Quantity` 回報。
+為了看清楚寫入發生的位置，這裡刻意把 `Quantity` 宣告成公開欄位。診斷會標在 `line.Quantity`。
 
 ```csharp
-public void AddUnits(OrderLine line, int units)
+using ArchPrecept.Contracts.Domain;
+
+public sealed class OrderLine(int id) : IDomainEntity<int>
 {
-    line.Quantity += units;
+    public int Id { get; } = id;
+    public int Quantity;
+}
+
+public sealed class Order(int id) : AggregateRoot<int>(id)
+{
+    public void AddUnits(OrderLine line, int units) => line.Quantity += units;
 }
 ```
 
 ## 合規範例
 
-由 `OrderLine` 的行為檢查數量並維護狀態。Aggregate Root 可呼叫 `line.AddUnits(units)`。
+由明細驗證數量並完成加總。即使未來有其他地方需要加購，也會走過相同的檢查。
 
 ```csharp
-public void AddUnits(int units)
+using System;
+using ArchPrecept.Contracts.Domain;
+
+public sealed class OrderLine(int id) : IDomainEntity<int>
 {
-    if (units <= 0) throw new ArgumentOutOfRangeException(nameof(units));
-    Quantity = checked(Quantity + units);
+    public int Id { get; } = id;
+    public int Quantity { get; private set; }
+
+    public void AddUnits(int units)
+    {
+        if (units <= 0)
+            throw new ArgumentOutOfRangeException(nameof(units));
+
+        Quantity = checked(Quantity + units);
+    }
+}
+
+public sealed class Order(int id) : AggregateRoot<int>(id)
+{
+    public void AddUnits(OrderLine line, int units) => line.AddUnits(units);
 }
 ```
 
 ## 修正指引
 
-把合法狀態變更與不變條件放回持有該狀態的型別。檢查外部呼叫點是否應使用既有 Entity 方法，並縮小欄位或 setter 的可見性。
+先確認寫入的是哪一個實體，再找出該型別已有的操作。若沒有合適的方法，就把變更所需的檢查一起移回實體，並縮小欄位或寫入存取子的可見性。儲存庫、資料對應器與測試專案改寫既有實體時，也適用這項限制。
 
 ## 已知限制與例外
 
-物件建立時，初始化器直接指定新實例成員的部分由 APDDD1028 處理。停用 APDDD1028 後，APDDD1027 仍會檢查初始化器右側對其他 Entity 的寫入，例如 `new Row { Count = ++line.Quantity }`。對既有子實體使用 `new Row { Line = { Quantity = 3 } }` 也會在內層指派處回報。 [Entity 初始化器](APDDD1028.md)
+建立物件時，直接指定新實例成員的操作由 [APDDD1028](APDDD1028.md) 檢查。即使停用該規則，`new Row { Count = ++line.Quantity }` 仍會改寫既有明細。`new Row { Line = { Quantity = 3 } }` 若設定的是既有的明細物件，內層指派也會受檢查。
 
-檢查範圍限於有編譯期 Entity 證據的接收物件。一般基底或介面若未帶此證據，Analyzer 無法從執行期型別推知 Entity 身分。陣列元素寫入、集合方法、`ref` 別名、反射、`dynamic` 成員查找及 `with` 複製時的成員設定不在這項直接寫入檢查內。Generated code 也略過。
+若只看得到沒有實體角色的一般基底類別或介面，分析器無法推知執行時的型別。自訂轉型可能傳回另一個物件，因此不沿用轉型前的身分。陣列元素、集合方法、`ref` 別名、反射、`dynamic` 成員查找、`with` 複製時直接設定的成員和工具產生的程式碼，都不在這項檢查範圍內。
 
 ## 設定與 Suppression
 
-自有契約可以 `profiles="ddd"` 或 `<Rule id="APDDD1027" enabled="true" />` 選用。已啟用的規則可以 `.editorconfig` 設定嚴重性。若特定寫入經專案核准，可用成對的 `#pragma warning disable APDDD1027` 與 `#pragma warning restore APDDD1027` 限縮例外範圍。 [Analyzer 設定](../product/analyzer-policy.md)
+在[分析器設定檔](../product/analyzer-policy.md)選用 `ddd` 規則組，或以 `<Rule id="APDDD1027" enabled="true" />` 單獨啟用這條規則。
+
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1027.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-`EntityWriteAnalyzer` 分析寫入目標與接收物件。`EntityWriteAnalyzerTests` 涵蓋繼承成員、泛型限制、解構、Aggregate 修改子實體、內部寫入及初始化器的責任範圍。 [規則目錄](../../rules/catalog.xml)
+- 檢查邏輯見 [EntityWriteAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EntityWriteAnalyzer.cs)、[EntityRuleFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EntityRuleFacts.cs)。
+- 測試案例見 [EntityWriteAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityWriteAnalyzerTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-ENTITY-003` 對應 `APDDD1027`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

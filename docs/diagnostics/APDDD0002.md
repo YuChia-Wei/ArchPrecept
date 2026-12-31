@@ -11,47 +11,64 @@ canonical_path: docs/diagnostics/APDDD0002.md
 
 ## 目的與預設嚴重性
 
-提供可讀與機器可讀的評估範圍。預設 Info；不是規則通過證明，也不預設阻擋 build。
+建置沒有回報架構違規，怎麼知道原本想檢查的型別有沒有被辨識？先看 `APDDD0002` 的 `scopeKind`，再看 `status` 和 `reason`。
+
+這是預設為資訊（`info`）的診斷，通常不會讓建置失敗。它會分開記錄組件、型別與成員的評估情況。
 
 ## 設計理由與取捨
 
-ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)說明 Analyzer 能評估哪些型別與規則。組件摘要讓 CI 得知哪些編譯已交給 Analyzer 檢查設定，包含沒有架構角色的外圍組件。`Expected` 提供逐型別的明確範圍，已啟用的 Value Object 規則也會回報無法判定的個別成員。
+假設 `Order` 有一筆 `applicable`，其中一個成員卻標成 `not-evaluated`。前者表示型別符合規則的適用條件，後者表示分析器無法判定那個成員。兩筆紀錄都要保留。
 
-代價是需保存並合併範圍、違規與載入狀態；Info 也可能需要輸出策略才能留存。applicable 只說明適用條件，不證明規則執行、執行期行為或完整合規；局部 not-evaluated 不能被同一型別的一般 applicable 抵銷。
+如果要在持續整合流程判斷檢查結果，還得一起看分析器有沒有載入、實際違規和編譯結果。為什麼要分開記錄，見[評估範圍與執行證據](../product/rule-design-rationale.md#evidence)。
 
 ## 適用範圍與觸發條件
 
-編譯收到 `archprecept.repository.xml` 或 `archprecept.project.xml` 時，回報一筆 `scopeKind=assembly`。組件診斷沒有來源位置，無須宣告 `Expected`。未傳入這兩種檔案時維持預設行為，不產生組件摘要。
+**組件（`scopeKind=assembly`）**
 
-| 組件 `status` | 意義 |
+編譯器收到 `archprecept.repository.xml` 或 `archprecept.project.xml` 時，分析器會為本次編譯回報一筆沒有來源位置的組件摘要，不需要先宣告 `Expected`。兩個檔案都沒傳入時，則不會有組件摘要。
+
+| `status` | 怎麼判讀 |
 | --- | --- |
-| `configured` | 設定有效，型別角色摘要至少有一個命中。 |
-| `no-recognized-roles` | 設定有效，來源型別未命中角色。 |
-| `not-evaluated` | 設定無效。`reason` 指向 APDDD0001 的詳細錯誤，有效 Profile、分層和角色欄位留空。 |
+| `configured` | 設定有效，至少有一個來源型別符合某個角色。 |
+| `no-recognized-roles` | 設定有效，但沒有辨識到角色。例如組件只有連線設定。 |
+| `not-evaluated` | 設定無效，請先處理 [APDDD0001](APDDD0001.md)。此時 `layer`、`profiles` 與 `roles` 留空。 |
 
-組件 properties 包含 `scopeKind`、`assembly`、`layer`、`profiles`、`roles`、`status` 與 `reason`。`assembly` 是組件簡單名稱，未宣告 `layer` 時值為空字串。`profiles` 是以逗號分隔並依名稱排序的有效 Profile。`roles` 依角色名稱排序，格式例如 `mapper:2,use-case:1`，無命中時為空字串。摘要只計入本次組件的來源型別，排除產生碼、編譯器隱含型別與參考組件。巢狀型別各自計入，同一個 partial 型別對每個命中的角色計一次。型別可以同時有多個角色，角色計數也包含弱命名證據，並獨立於規則的 Profile、override 與 severity。
+`assembly` 是組件簡單名稱。`layer` 記錄設定的分層，沒指定就留空。`profiles` 列出有效規則組。`roles` 列出各角色的型別數，例如 `mapper:2,use-case:1`。這兩份清單都依名稱排序，以逗號分隔。`reason` 補充判斷原因。
 
-`scopeKind=type` 為下列 `Expected` 的逐型別／規則回報。`scopeKind=member` 保留 Value Object 的成員缺口，0.3.0 另記錄 APDDD1031 的方法檢查。兩種回報保留 `type`、`role`、`ruleId`、`diagnosticId`、`status`、`reason`、`roleEvidence` 和 `confidence`。
+計數只包含本次組件的手寫來源型別，排除工具產生的宣告、編譯器隱含的型別和參考組件。巢狀型別各自計算，同一個 `partial` 型別每個角色只算一次。一個型別可以有好幾個角色，僅靠命名辨識的角色也會列入。關閉規則或調整嚴重性不會扣掉這些角色。
 
-`Expected` 指定的型別無法唯一解析、角色未辨識或設定無效時，Analyzer 對該宣告回報 `not-evaluated` 及原因，Rule ID 留空。型別與角色可辨識、但沒有規則適用於該角色時，則回報 `not-applicable`。
+**型別（`scopeKind=type`）**
 
-有對應規則時，Analyzer 逐條回報狀態。0.3.0 的判定包含受檢型別的官方契約預設檢查。`Expected` 只要求回報，省略它仍會檢查違規。規則停用時回報 `disabled`。宣告型規則若依檔案設定嚴重性，會在所有手寫 partial 宣告都停用時回報 `disabled`。針對型別宣告的規則在宣告來自產生碼或只有 metadata 時回報 `not-evaluated`。宣告形狀不適用時回報 `not-applicable`，符合適用條件時回報 `applicable`。自 0.2.0 起，APDDD1027／APDDD1028 檢查手寫呼叫端，因此參考組件中的 Entity 也可成為寫入或建立的目標。此處的 `applicable` 只表示該目標可受檢查。
+`Expected` 指定要追蹤的型別與角色。它不會替型別指派角色，也不會啟用規則。省略 `Expected` 仍可能收到違規診斷。
 
-已啟用的 Value Object 檢查遇到 `object`、`dynamic`、未知 metadata wrapper、無約束泛型、循環或深度上限時，會對無法判定的成員回報 `not-evaluated`。
+| `status` | 怎麼判讀 |
+| --- | --- |
+| `applicable` | 角色、設定與宣告形式符合檢查條件。要確認是否執行過，還需要另外的紀錄。 |
+| `disabled` | 規則組未選用這條規則，或規則設定、編譯器設定已停用它。 |
+| `not-applicable` | 沒有規則檢查該角色，或指定規則不適用於這種宣告。例如測試專案允許使用實體初始化器。 |
+| `not-evaluated` | 設定無效、找不到唯一型別、角色證據不足，或只能取得產生的程式碼或外部組件的宣告。 |
 
-在已辨識的測試專案中，若 `Expected` 指定了可辨識的 Entity 且 APDDD1028 已啟用，該項回報 `not-applicable`。測試可以用初始設定式建立該 Entity。APDDD1027 仍依原設定檢查對既有 Entity 的外部寫入。[測試專案辨識](APDDD1028.md)
+型別或角色無法解析、設定有誤，或角色沒有對應規則時，紀錄不會填入規則編號。有對應規則時會逐條判斷，包含 0.3.0 起由官方契約預設啟用的檢查。宣告分散在多份手寫檔案時，要每份都停用才會因檔案設定而列為 `disabled`。
 
-共同設定、權威與角色優先序見 [Analyzer 採用政策](../product/analyzer-policy.md)。
+[APDDD1027](APDDD1027.md) 與 [APDDD1028](APDDD1028.md) 從 0.2.0 起檢查寫入或建立物件的程式碼。實體即使來自參考組件，也可以是受檢目標。實際檢查取決於呼叫端的設定。符合[測試專案條件](APDDD1028.md#測試專案)時，已啟用的 APDDD1028 會列為 `not-applicable`，APDDD1027 仍會檢查對既有實體的寫入。
+
+**成員（`scopeKind=member`）**
+
+值物件的檢查若遇到 `object`、`dynamic`、無法判斷的外部包裝型別、未加條件約束的泛型、循環參考或走訪深度上限，會針對無法判斷的成員回報 `not-evaluated`。
+
+型別與成員紀錄都包含 `type`、`role`、`ruleId`、`diagnosticId`、`status`、`reason`、`roleEvidence` 和 `confidence`。角色如何辨識，見[分析器設定](../product/analyzer-policy.md)。
 
 ### APDDD1031 方法檢查
 
-明列 `Expected` 的 Entity 或 Aggregate 必須有精確角色證據。啟用 [APDDD1031](APDDD1031.md) 且宣告可分析時，請分開看型別與方法。
+從 0.3.0 起，若 `Expected` 指定了有明確契約證據的實體或聚合根，且 [APDDD1031](APDDD1031.md) 已啟用，還能核對每個方法的檢查紀錄。
 
-* 型別沒有宣告任何帶參數的一般方法或明確介面實作時，型別回報 `not-applicable`。只有建構式參數或無參數方法也屬這一類。
-* 有候選參數時，型別回報 `applicable`。Analyzer 完成該方法的參數檢查才另發一筆 `scopeKind=member`、`status=evaluated`、`diagnosticId=APDDD1031`，`reason` 含方法簽章。直接參數型別無法解析時，該方法回報 `not-evaluated`。若另有違規，仍由 APDDD1031 依其有效嚴重性回報。
-* 停用規則、未列入 `Expected`、略過的產生碼或被抑制的範圍紀錄都可能缺少方法證據。某個方法有紀錄，其他方法仍須分開判讀。0.2.0 沒有這項方法紀錄。參閱[報告對照範例](../scope-report.md#用方法參數核對執行證據)。
+- 只有建構式參數或無參數方法時，型別會列為 `not-applicable`。要有帶參數的一般方法或明確介面實作才會列為 `applicable`。
+- 完成參數檢查後，方法會另外留下 `status=evaluated`、`diagnosticId=APDDD1031` 的成員紀錄，`reason` 包含方法簽章。直接參數型別無法解析時，方法會列為 `not-evaluated`。
+- `evaluated` 表示檢查已執行。若發現方法接收時鐘，仍會另外回報 APDDD1031。請依[報告對照範例](../scope-report.md#用方法參數核對執行證據)逐一核對方法。
 
 ## 違規範例
+
+假設專案裡根本沒有 `My.Application.MissingOperation`，設定卻要求追蹤它。
 
 ```xml
 <ArchPrecept version="1" profiles="core" namingConventions="false">
@@ -59,9 +76,25 @@ ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)�
 </ArchPrecept>
 ```
 
-型別不存在會是 not-evaluated，不是成功。
+這份 XML 的格式有效，但型別紀錄會是 `not-evaluated`。
 
 ## 合規範例
+
+假設要追蹤的是下面這個使用案例。為了看清楚設定的效果，範例只保留 [APDDD1015](APDDD1015.md) 要求的操作，省略實際儲存流程。
+
+```csharp
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace My.Application;
+
+public sealed class SaveUseCase
+{
+    public Task ExecuteAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+```
+
+把 `Expected` 改成實際型別的完整名稱，並允許分析器透過名稱尾碼辨識使用案例。
 
 ```xml
 <ArchPrecept version="1" profiles="framework" namingConventions="true">
@@ -69,38 +102,38 @@ ArchPrecept 透過[覆蓋資訊](../product/rule-design-rationale.md#evidence)�
 </ArchPrecept>
 ```
 
-存在且可辨識的來源型別可回報 applicable，但仍須合併所有違規與編譯結果判讀。
+此時 `APDDD1015` 會列為 `applicable`，未由 `framework` 啟用的 `APDDD1002` 則會列為 `disabled`。這兩筆紀錄都在描述檢查範圍。
 
-只有連線設定等一般型別的外圍專案可加入下列 `archprecept.project.xml`。此專案會回報 `layer=persistence`、`profiles=core`，若無已辨識角色則為 `no-recognized-roles`。
+另一個組件若只放連線設定，可以在它的 `archprecept.project.xml` 僅選用規則組並指定分層。
 
 ```xml
 <ArchPrecept version="1" profiles="core" layer="persistence" />
 ```
 
+若沒有辨識到任何角色，組件摘要會記錄 `layer=persistence`、`profiles=core` 和 `no-recognized-roles`。
+
 ## 修正指引
 
-依 reason 補齊 mapping、修正型別 metadata 名稱，或確認停用／排除是刻意政策。一般 helper 不需要全部列為 Expected。
+先確認本次建置的每個預期組件都有摘要。再依 `reason` 核對型別的完整名稱、角色設定、規則組及檔案的嚴重性設定。只需為想持續追蹤的型別加入 `Expected`。
 
 ## 已知限制與例外
 
-組件摘要的證據限於該次編譯的 Analyzer 設定狀態與角色辨識。跨組件的依賴方向、執行期行為與完整架構合規各需自己的證據。`applicable` 只代表角色、設定及宣告形狀符合規則適用條件。VO 的局部未知結果優先於同一型別的一般 applicable 訊息，須合併同一 rule/type 的全部結果。
+組件摘要無法驗證跨組件相依方向或執行期行為。規則停用、未宣告 `Expected`、程式碼由工具產生，或範圍資訊被抑制，都可能讓方法紀錄缺席。0.2.0 也不會提供 APDDD1031 的方法紀錄。
 
 ## 設定與 Suppression
 
-命令列建置可能省略 Info。需要將組件與型別的範圍資訊存入 SARIF 時，在所有受檢專案適用的 `.globalconfig` 將 APDDD0002 提升為 Warning，讓沒有來源位置的組件記錄也適用同一設定。
+命令列建置可能略過資訊等級的診斷。若要將組件和型別的評估紀錄保存在編譯器的靜態分析結果檔（SARIF），請在適用於所有受檢專案的 `.globalconfig` 提高嚴重性。如此一來，沒有來源位置的組件紀錄也能套用相同設定。
 
 ```ini
 is_global = true
 dotnet_diagnostic.APDDD0002.severity = warning
 ```
 
-用 `dotnet build -p:ErrorLog=diagnostics.sarif` 保存 properties。多專案建置須為每個專案配置獨立的 ErrorLog 輸出路徑，再彙整各專案的紀錄。停用 APDDD0002 會失去覆蓋訊息。
+用 `dotnet build -p:ErrorLog=diagnostics.sarif` 保存結果。停用 APDDD0002 會失去範圍資訊。若建置將警告視為錯誤，請一併確認這項調整對建置結果的影響。
 
 ### 判讀多專案的 SARIF
 
-先以受管專案清單核對本次編譯的組件摘要。即使某個專案漏掛 Analyzer，編譯器仍可能為它產生 SARIF；入門指南提供了[逐專案核對組件摘要的範例](../getting-started.md#讓-ci-指出漏掛-analyzer-的專案)。
-
-核對後，可用以下 PowerShell 讀取本次編譯的檔案。將第一行換成實際路徑，每個專案及目標框架保留各自的檔案。
+每個專案和目標框架要使用獨立的輸出路徑。即使專案漏載分析器，編譯器仍可能產生檔案。請先[逐專案核對組件摘要](../getting-started.md#讓-ci-指出漏掛-analyzer-的專案)，再將以下範例的檔案路徑換成本次建置的結果。
 
 ```powershell
 $reports = @('Orders/diagnostics.sarif', 'Products/diagnostics.sarif')
@@ -125,11 +158,12 @@ $rows | Group-Object Report, Scope, Status | Select-Object Count, Name
 $rows | Where-Object Status -eq 'not-evaluated' | Format-List
 ```
 
-第一份輸出將組件摘要、型別及成員紀錄分開計數；第二份保留每筆未評估的來源與原因。例如同一 Value Object 在某條規則有一筆型別 `applicable` 和一筆成員 `not-evaluated`，該成員仍需依 `reason` 個別判讀。回報驗收結果時，分列受管專案數、未評估項目與實際違規，並註明採用的 Profile、severity 和 suppression 範圍。
+第一份輸出分開統計各個組件、型別與成員的狀態。第二份列出未評估的原因。彙整時請另外列出違規、規則組、嚴重性與抑制範圍，避免把未評估的項目計為通過。
 
 ## 對應實作與測試
 
-- 實作：ConfigurationCoverageAnalyzer.cs、ValueObjectAnalyzer.cs、EntityPurityAnalyzer.cs（src/Analyzers/ArchPrecept.Analyzers.Core）。
-- 語意測試：ConfigurationCoverageAnalyzerTests、ValueObjectAnalyzerTests、EntityPurityAnalyzerTests。隨包報告由 ScopeReport.Tests.ps1 驗證。
-- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)。
-- Descriptor／文件連結由 DiagnosticDocumentationCoverageTests 核對；產品規則另由 [唯一 Catalog](../../rules/catalog.xml) 連接來源、實作與測試。
+- 檢查邏輯見 [ConfigurationCoverageAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ConfigurationCoverageAnalyzer.cs)、[ValueObjectAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ValueObjectAnalyzer.cs)、[EntityPurityAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs)。
+- 測試案例見 [ConfigurationCoverageAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ConfigurationCoverageAnalyzerTests.cs)、[ValueObjectAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ValueObjectAnalyzerTests.cs)、[EntityPurityAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs)、[DiagnosticDocumentationCoverageTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DiagnosticDocumentationCoverageTests.cs)。
+- [隨套件提供的評估報告測試](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Conformance/ScopeReport.Tests.ps1)
+- [設定檔結構](../../rules/configuration.xsd) 與[規則目錄](../../rules/catalog.xml)。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

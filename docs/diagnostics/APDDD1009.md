@@ -11,114 +11,104 @@ canonical_path: "docs/diagnostics/APDDD1009.md"
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>APDDD1009</code>
-- **標題**：Event-sourced aggregate state should change through event transitions
-- **預設 severity**：<code>Warning</code>。官方 `EsAggregateRoot<TId>` 預設啟用，其他型別可由 `legacy`、`event-sourcing` 或個別 Rule 啟用。
+執行 `Confirm()` 後，訂單顯示已確認。把同一筆訂單從事件歷史重建，卻又變成未確認。少了什麼？
 
-事件溯源 Aggregate 的狀態變更必須可由事件重播得到相同結果。產品要求狀態變更經合法事件轉換；Analyzer 只豁免內建或精確映射 ES 根所宣告的 canonical `void When(TEvent)` virtual／abstract 方法及其真正 override 鏈，名稱本身不提供豁免。
+如果命令只做了 `IsConfirmed = true`，重播時就沒有「訂單已確認」這筆事件可以套用。這條規則會指出事件轉換方法以外直接改寫聚合根狀態的位置。
+
+預設為警告（`warning`）。繼承 ArchPrecept 的 `EsAggregateRoot<TId>` 時預設啟用。自訂事件溯源契約可選用 `legacy`、`event-sourcing` 或個別啟用。
 
 ## 設計理由與取捨
 
-[Event Sourcing 的狀態重建及重播副作用分離](../product/rule-design-rationale.md#domain)支持事件化的狀態轉換。產品僅對 event-sourced-aggregate 選定合法 Transition 路徑，讓新行為與歷史重播能得到一致狀態；普通 Aggregate 不被迫採用事件溯源。
-
-代價是事件演進及重建測試。重播不應產生新 pending 變更，儲存成功與提交確認也有不同責任；局部指派檢查雖會核對 transition 契約身分，仍無法證明 replay 正確性、儲存原子性或交易成功。
+新事件與歷史事件共用同一段轉換邏輯，才有辦法比較即時執行與重播的結果。採用這種設計也要處理事件格式演進、重播和儲存確認。一般聚合根無須因此改用事件溯源。[事件溯源的設計取捨](../product/rule-design-rationale.md#domain)
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 event-sourced-aggregate 的型別中，方法內對 `this`／`base` instance 欄位／屬性的指派與遞增遞減，含 `>>>=`。以 Roslyn operation receiver 區分自身與其他實例；static 狀態不是此處的 instance state。方法外 initializer 與 constructor 不在此有界檢查內。
+分析器檢查 `event-sourced-aggregate` 角色的方法，找出對目前實例欄位或屬性的直接指派、複合指派（含 `>>>=` 和 `??=`）、遞增與遞減。明寫 `this`、省略 `this` 或透過 `base` 存取繼承成員都會檢查。
 
-型別可由真正 EsAggregateRoot、自有 mapping 或明選命名慣例辨識；但 transition 豁免須有高信心的內建或精確映射根。自有 `event-sourced-aggregate` mapping 的根必須實際宣告非 static、回傳 void、單一非 ref 事件參數的 virtual／abstract `When`，衍生類別沿 override 鏈繼承該契約。不新增任意 transition selector，也不承認只有相同名稱的 overload／hidden 方法。`When` 內的 lambda／local function 是另一執行邊界，不因詞彙位置就豁免。
+**哪些方法可以直接改寫狀態？**
 
-`IESAggregateRoot<TId>` 繼承 Aggregate 契約，預設啟用一般 Aggregate 規則。這個儲存端介面提供讀取及確認能力，未宣告 `When`。自行實作這個介面的聚合若要套用 APDDD1009，請將宣告 virtual／abstract When 的自有基底映射為 `event-sourced-aggregate` 並啟用該規則。[ES 能力契約](../product/event-sourcing-contract.md)說明讀取、儲存及執行轉換各自接受的型別。
+分析器會沿著覆寫關係確認 `When` 來自內建或明確對應的事件溯源根型別。該契約必須宣告可覆寫的執行個體方法 `void When(TEvent)`，只有一個按值傳入的參數。直接覆寫或經過中間基底類別覆寫都適用。僅靠命名慣例可讓型別受到檢查，卻無法讓同名方法取得這項例外。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+`IESAggregateRoot<TId>` 提供儲存端需要的讀取與確認能力，繼承了一般聚合根契約，沒有宣告 `When`。若自行實作此介面，請將實際宣告轉換方法的基底類別對應到 `event-sourced-aggregate`，並啟用本規則。詳見[事件溯源契約](../product/event-sourcing-contract.md)。
 
 ## 違規範例
 
-~~~csharp
-public abstract class EsAggregateRoot<TId>
-{
-}
+雖然 `When` 已經知道如何套用確認事件，`Confirm()` 卻直接修改屬性，沒有留下待儲存的事件。
 
-public sealed class Order : EsAggregateRoot<string>
-{
-    public string State { get; private set; } = "New";
-
-    public void Confirm()
-    {
-        State = "Confirmed"; // APDDD1009
-    }
-}
-~~~
-
-## 合規範例
-
-~~~csharp
+```csharp
+using System;
 using ArchPrecept.Contracts.Domain;
 using ArchPrecept.Contracts.Domain.EventSourcing;
 
-public sealed class Order : EsAggregateRoot<string>
+public sealed record OrderConfirmed(Guid EventId, DateTime OccurredOn) : IDomainEvent;
+
+public sealed class Order(int id) : EsAggregateRoot<int>(id)
 {
-    public Order(string id) : base(id) { }
-    public string State { get; private set; } = "New";
+    public bool IsConfirmed { get; private set; }
 
-    public void Confirm() => Apply(new OrderConfirmed());
+    public void Confirm() => IsConfirmed = true;
 
-    protected override void When(IDomainEvent @event)
+    protected override void When(IDomainEvent change)
     {
-        if (@event is OrderConfirmed) State = "Confirmed";
-        else throw new System.ArgumentException("Unknown event", nameof(@event));
+        if (change is OrderConfirmed)
+            IsConfirmed = true;
+        else
+            throw new ArgumentException("無法辨識的訂單事件。", nameof(change));
     }
 }
+```
 
-public sealed class OrderConfirmed : IDomainEvent
+## 合規範例
+
+讓呼叫端提供事件識別碼和發生時間。`Confirm()` 透過 `Apply` 套用事件，狀態變更集中在真正覆寫的 `When`。
+
+```csharp
+using System;
+using ArchPrecept.Contracts.Domain;
+using ArchPrecept.Contracts.Domain.EventSourcing;
+
+public sealed record OrderConfirmed(Guid EventId, DateTime OccurredOn) : IDomainEvent;
+
+public sealed class Order(int id) : EsAggregateRoot<int>(id)
 {
-    public System.Guid EventId { get; } = System.Guid.NewGuid();
-    public System.DateTime OccurredOn { get; } = System.DateTime.UtcNow;
-}
-~~~
+    public bool IsConfirmed { get; private set; }
 
-此例以實際 reference contract 的 override 表達 transition。若採 analyzer-only，自有根可用 metadata name＋assembly 精確映射，不需改繼承本產品類別。方法身分通過不是完整事件重播或儲存驗收。
+    public void Confirm(Guid eventId, DateTime occurredOn) =>
+        Apply(new OrderConfirmed(eventId, occurredOn));
+
+    protected override void When(IDomainEvent change)
+    {
+        if (change is OrderConfirmed)
+            IsConfirmed = true;
+        else
+            throw new ArgumentException("無法辨識的訂單事件。", nameof(change));
+    }
+}
+```
 
 ## 修正指引
 
-1. 在公開命令方法中建立代表狀態變更的領域事件。使用 `EsAggregateRoot<TId>` 時，呼叫 `Apply` 套用事件並將它加入待提交集合。
-2. 將欄位或屬性的直接指派移入實際 override 的 <code>When</code> transition；不要只把普通 helper 改名。
-3. 保持事件重播與即時處理都走同一個狀態轉換路徑。
-4. 若 Aggregate 並非事件溯源模型，請確認它不會因基底類別名稱誤被辨識為 <code>EsAggregateRoot</code>。
+找出每次直接寫入所代表的事實，建立能重現這次變更的領域事件。使用 `EsAggregateRoot<TId>` 時，由命令呼叫 `Apply`。它會先呼叫 `When`，成功後才將事件加入待提交集合。重播歷史則透過 `LoadFromHistory` 呼叫 `When`，不應因此新增待提交事件。
+
+若使用自己的契約，可以在[設定檔](../product/analyzer-policy.md)指定基底類別的完整型別名稱和組件，不必改用 ArchPrecept 的基底類別。
 
 ## 已知限制與例外
 
-| 案例 | 本版結果與證明界線 |
-| --- | --- |
-| 內建或精確自有根的有效 override，含間接繼承 | 允許其中直接 instance state 指派 |
-| 普通同名 When／不同參數 overload／hidden 方法 | 沒有 transition 豁免，直接修改自身狀態會報 |
-| 其他實例成員／static 成員 | 不屬此規則自身 instance state 範圍 |
-| Constructor／field 或 property initializer | 未分析，不代表重建 invariant 通過 |
-| Collection.Add、索引、反射或 dynamic 修改 | 未分析，不代表沒有狀態變更 |
-| When 呼叫 helper，helper 自己直接指派自身欄位 | 在 helper 指派處報告；不做呼叫鏈豁免或推論合法上下文 |
-| 外部 helper 的間接副作用 | 不分析跨方法 effect，零診斷不是無副作用證明 |
-| 未解析 mapping／不完整編譯 | 設定或編譯失敗，不當成已驗證合法 transition |
+把一般輔助方法改名成 `When`、新增多載或隱藏基底方法，都不會自動取得例外。`When` 內的匿名函式和區域函式會分開檢查。即使輔助方法只被 `When` 呼叫，其中直接改寫自身狀態的程式碼仍會收到診斷。
 
-CT-005 的 apply、replay、append 與 commit 生命週期另由 Contracts tests 保護；MarkChangesAsCommitted 只檢查本機確認，不能證明外部儲存成功。
+建構子、方法外的初始化器、其他實例、靜態成員、集合的 `Add` 操作、反射與動態呼叫，都不屬於這項直接寫入檢查。分析器也不追蹤其他方法的間接副作用。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+請另外測試重播結果、事件附加和儲存失敗時的處理。`MarkChangesAsCommitted` 只核對本機版本並清除待提交事件，無法證明外部儲存已成功或交易具備原子性。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `event-sourcing`，或以 `<Rule id="APDDD1009" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1009.severity = warning
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1009`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1009.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- 實作：[EventSourcedAggregateMutationAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EventSourcedAggregateMutationAnalyzer.cs)。
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`EventSourcedAggregateMutationAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [EventSourcedAggregateMutationAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EventSourcedAggregateMutationAnalyzer.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [EventSourcedAggregateMutationAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EventSourcedAggregateMutationAnalyzerTests.cs)、[OfficialContractDefaultsTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OfficialContractDefaultsTests.cs)、[LocalPredicatePrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/LocalPredicatePrecisionTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-EVENTSOURCING-001` 對應 `APDDD1009`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

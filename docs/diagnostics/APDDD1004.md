@@ -11,76 +11,70 @@ canonical_path: docs/diagnostics/APDDD1004.md
 
 ## 目的與預設嚴重性
 
-此規則要求已辨識的具體 Controller 具有有效 ASP.NET Core `ApiControllerAttribute`，可來自自身、基底或所在組件。適用角色仍涵蓋一般 MVC ControllerBase，不宣稱已限縮為 API Controller。
+`OrdersController` 已經繼承 `ControllerBase`，為什麼還會收到缺少 `ApiControllerAttribute` 的警告？
 
-| 項目 | 值 |
-| --- | --- |
-| Diagnostic ID | `APDDD1004` |
-| Descriptor 標題 | `Controller should have effective ApiControllerAttribute` |
-| 類別 | `Architecture` |
-| 預設嚴重性 | `warning` |
-| 預設啟用 | 是 |
+繼承關係讓分析器認出這是一個控制器。控制器是否套用 `[ApiController]`，是另一項需要確認的設定。
+
+`legacy` 和 `web-api` 規則組都會啟用這條規則，預設嚴重性為警告（`warning`）。
 
 ## 設計理由與取捨
 
-[Microsoft 的 ApiControllerAttribute 定義](../product/methodology-references.md#s9)是本規則的平台依據。產品選擇 Web API Controller 採用一致的 API 行為；這是平台採用慣例，與 DDD 或 Clean Architecture 的分層原則分開。
-
-代價是端點必須接受並明確管理所選框架行為；Attribute 存在仍不證明完整輸入驗證。一般 MVC 與 Minimal API 的適用性需另辨。官方也支援繼承及 Assembly 層級的用法，此版已依真正符號涵蓋這三種有效宣告；細節見 [HTTP 政策與限制](../product/rule-design-rationale.md#http)。
+同一個網站可能同時有提供頁面的控制器和提供資料的控制器。ArchPrecept 為提供 Web API 的控制器選用一致的[ASP.NET Core API 行為](../product/methodology-references.md#s9)。若兩種用途共用同一個專案，必須先確認這項約定要套用在哪些控制器上。
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 controller 的非抽象 class／record；型別可由 MVC ControllerBase、明確 mapping 或選用的命名慣例識別。若自身、class 基底或所在 assembly 沒有真正 `Microsoft.AspNetCore.Mvc.ApiControllerAttribute`（來自 `Microsoft.AspNetCore.Mvc.Core`），便回報。自訂衍生 attribute 沿真正基底辨識；只有同名不算證據。
+檢查已辨識為控制器的非抽象類別及記錄類別。分析器可以透過 ASP.NET Core 的 `ControllerBase`、明確的 `controller` 角色設定，或啟用的命名慣例辨識控制器。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+分析器會沿著控制器本身、基底類別與所在組件查找屬性。只要其中一處套用了 `Microsoft.AspNetCore.Mvc.Core` 組件提供的 `Microsoft.AspNetCore.Mvc.ApiControllerAttribute` 或其衍生屬性，就符合要求。若都找不到，會在控制器名稱上回報。
 
 ## 違規範例
 
+這個控制器已經設定路由，仍然缺少 `[ApiController]`。
+
 ```csharp
-public sealed class ResourceController
+using Microsoft.AspNetCore.Mvc;
+
+[Route("orders")]
+public sealed class OrdersController : ControllerBase
 {
+    [HttpGet("{id:int}")]
+    public int Get(int id) => id;
 }
 ```
 
-`ResourceController` 是具體 class，名稱又以 `Controller` 結尾，但沒有 `ApiControllerAttribute`，因此觸發 `APDDD1004`。
-
 ## 合規範例
+
+若此控制器確實要提供 Web API，可直接在類別上套用屬性。
 
 ```csharp
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
-public sealed class ResourceController : ControllerBase
+[Route("orders")]
+public sealed class OrdersController : ControllerBase
 {
+    [HttpGet("{id:int}")]
+    public int Get(int id) => id;
 }
 ```
 
 ## 修正指引
 
-1. 若此類別確實是 ASP.NET Core API Controller，直接在 class 上加入 `[ApiController]` 或 `[ApiControllerAttribute]`。
-2. 若類別不是 API Controller，先確認 controller 角色來自名稱慣例、框架繼承或明確 mapping，再依實際架構修正 mapping、選擇適當 Profile、停用此規則或採最小範圍 suppression。重新命名不能移除 ControllerBase 繼承或明確 mapping 的角色證據。
-3. 不要只因缺少 attribute 而建立同名的自訂 attribute；應確認採用端引用正確的 Web framework 與 API 行為。
+先確認這個端點的用途。對提供 Web API 的控制器，檢查專案參考與屬性的來源，再決定要在單一類別、共用基底類別或組件套用。若只是提供檢視頁面，請先核對控制器角色、規則組與適用範圍，避免改動整個網站的行為。
 
 ## 已知限制與例外
 
-此規則不判定路由是否真的啟用；凡被辨識為 controller 且規則啟用者都可能受檢，尚未精確區分一般 MVC 與 API Controller。web-api Profile 的存在不會補足這項區分；abstract Controller 略過。
-
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+分析器無法區分所有提供檢視頁面的控制器和 Web API 控制器，也不會確認路由是否真的啟用。自訂同名屬性若沒有繼承平台屬性，仍然不符合要求。抽象控制器和工具產生的程式碼會略過。哪些行為屬於團隊選用的規則，可參考[控制器的設計取捨](../product/rule-design-rationale.md#http)。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `web-api`，或以 `<Rule id="APDDD1004" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1004.severity = warning
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1004`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1004.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- 實作：[ControllerComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs)。
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`ControllerComplianceAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [ControllerComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[KnownSymbols.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/KnownSymbols.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [ControllerComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ControllerComplianceAnalyzerTests.cs)、[ApplicationBoundaryPrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ApplicationBoundaryPrecisionTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-HTTP-001` 對應 `APDDD1004`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

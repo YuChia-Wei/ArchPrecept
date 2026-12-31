@@ -11,45 +11,66 @@ canonical_path: docs/diagnostics/APDDD1019.md
 
 ## 目的與預設嚴重性
 
-限制 VO 的執行個體狀態持有 Entity。官方 VO 契約預設啟用，嚴重性為 Warning，可與 APDDD1018 分開調整。
+把訂單放進唯讀的 `OrderReference`，就能保留當時的訂單資料嗎？
+
+如果成員保存的是同一個 `Order` 實例，訂單取消後，從 `OrderReference` 讀到的狀態也會變。這條規則會找出值物件中直接或間接持有的實體參考。
+
+預設為警告（`warning`）。採用 ArchPrecept 的值物件契約時預設啟用，可與[可變狀態檢查](APDDD1018.md)分開調整。
 
 ## 設計理由與取捨
 
-[DDD 的值語意](../product/methodology-references.md#s1)支持關注 VO 與可變狀態的關係。產品另選 VO 宣告狀態不持 Entity／Aggregate，以降低 identity、可變狀態與別名對值語意的影響；這是較保守的產品政策，不宣稱作者 Reference 規定了所有 VO 的全面 Entity-reference 禁令。
+依[領域驅動設計的值語意](../product/methodology-references.md#s1)，判斷兩個值物件是否相等時，應該看它們表達的值。ArchPrecept 進一步限制值物件持有實體或聚合根，以免這個值受另一個物件的生命週期影響。
 
-代價是用 ID、純量或不可變 Snapshot 表達必要資訊，並管理額外模型。自有 VO 可用 `ddd` 或個別 Rule 啟用。Snapshot 名稱不證明安全，未知 Wrapper 的型別引數也不證明真正持有，須保留未評估。理由與 APDDD1018 的差異見 [領域值政策](../product/rule-design-rationale.md#domain)。
+若只保留訂單識別碼，日後要知道最新狀態就得再查一次。若要保留當時的金額，則須決定何時建立快照、保存哪些欄位。這是本產品採用的[領域值政策](../product/rule-design-rationale.md#domain)。
 
 ## 適用範圍與觸發條件
 
-VO 與 Entity／Aggregate 必須具有精確內建或明確 mapping 證據。檢查 instance property／field、繼承成員、array、已知 enumerable／collection／dictionary key/value、tuple、nullable、nested container 與 generic constraint。來源內可解析的 wrapper 依實際宣告成員追蹤，診斷包含成員／元素路徑。
+值物件與實體兩端都要有內建契約或明確的角色設定。分析器從執行個體屬性和欄位開始檢查，包含私用、唯讀及繼承的成員。即使只提供 `get` 或 `init`，也會繼續檢查成員型別。
 
-共同設定、權威與角色優先序見 [Analyzer 採用政策](../product/analyzer-policy.md)。
+遇到陣列、元組、可為空值的型別或已知集合時，會檢查元素、索引鍵和值。泛型參數的條件約束若已能辨識出實體，也會回報。對於能讀取原始碼的自訂包裝型別，會沿著實際宣告的成員尋找，並在診斷中指出路徑。
 
 ## 違規範例
 
+`OrderReference.Order` 保存整筆訂單，即使不重新指派這個屬性，也讀得到後續的變更。此例還會收到 [APDDD1018](APDDD1018.md)，因為 `IsCancelled` 有一般的寫入存取子。即使把訂單改成只能讀取，值物件持有實體的問題仍然存在。
+
 ```csharp
 using ArchPrecept.Contracts.Domain;
-public sealed class Order : AggregateRoot<System.Guid> { }
-public sealed record OrderReference(Order Entity) : IValueObject;
+
+public sealed class Order(int id) : IDomainEntity<int>
+{
+    public int Id { get; } = id;
+    public bool IsCancelled { get; private set; }
+
+    public void Cancel() => IsCancelled = true;
+}
+
+public sealed record OrderReference(Order Order) : IValueObject;
 ```
 
 ## 合規範例
 
+只需要辨識訂單時，保留識別碼即可。若用途是保存當時的狀態，可以另外建立快照。
+
 ```csharp
 using ArchPrecept.Contracts.Domain;
-public readonly record struct EntityId(System.Guid Value) : IValueObject;
-public sealed record OrderSnapshot(string Name, decimal Amount) : IValueObject;
+
+public readonly record struct OrderReference(int OrderId) : IValueObject;
+public sealed record OrderSnapshot(int OrderId, bool IsCancelled) : IValueObject;
 ```
 
 ## 修正指引
 
-保存 ID、必要純量或不可變 snapshot；不要把 Domain Entity 藏在 List、Dictionary value 或 readonly field 中。若型別其實不是 VO，先檢查 mapping 的適用性。
+依診斷中的路徑找到保存實體的成員，再依使用目的改存識別碼或快照。即使把 `Order` 放進不可變集合，集合內的每筆訂單仍是實體，也要一併處理。
 
 ## 已知限制與例外
 
-未知 generic wrapper 的型別引數不證明實際持有；metadata-only wrapper、object／dynamic、無約束 generic、循環與深度界線回報 APDDD0002。不以名稱含 Entity／Snapshot 推定角色。只分析宣告狀態，不追蹤方法參數、任意 runtime 物件圖或 reflection。generated code 排除。
+只檢查宣告的狀態。方法收到的參數、反射、執行時的物件關係、靜態成員及工具產生的程式碼都不在範圍內。型別名稱含有 `Entity` 或 `Snapshot`，也無法單憑名稱判斷它保存了什麼。
+
+只有外部組件資訊的未知包裝型別，即使帶有 `Order` 型別引數，也可能根本沒保存訂單。遇到這種情況、`object`、`dynamic`、無法判定的泛型參數、循環參考或達到 16 層檢查上限時，分析器會透過 [APDDD0002](APDDD0002.md) 說明未評估的原因。
 
 ## 設定與 Suppression
+
+自訂契約請在[設定檔](../product/analyzer-policy.md)中分別指定 `value-object` 與 `entity` 或 `aggregate` 角色，再選用 `ddd` 規則組或單獨啟用 `APDDD1019`。下例將持有實體的診斷調高為錯誤。
 
 ```xml
 <ArchPrecept version="1" profiles="ddd">
@@ -57,11 +78,11 @@ public sealed record OrderSnapshot(string Name, decimal Amount) : IValueObject;
 </ArchPrecept>
 ```
 
-自有契約可分別設定 value-object、entity、aggregate mapping；Analyzer-only 不需要 Contracts runtime。標準 Roslyn severity 最後套用，Rule enabled=false 可明確停用。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1019.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- 實作：ValueObjectAnalyzer.cs、RoleClassifier.cs（src/Analyzers/ArchPrecept.Analyzers.Core）。
-- 語意測試：ValueObjectAnalyzerTests、RoleClassifierTests。
-- 實際套件：SDK 8／10 的 [consumer 入口](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)。
-- Descriptor／文件連結由 DiagnosticDocumentationCoverageTests 核對；產品規則另由 [唯一 Catalog](../../rules/catalog.xml) 連接來源、實作與測試。
+- 檢查邏輯見 [ValueObjectAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ValueObjectAnalyzer.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[CollectionTypeFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/CollectionTypeFacts.cs)。
+- 測試案例見 [ValueObjectAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ValueObjectAnalyzerTests.cs)、[OfficialContractDefaultsTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OfficialContractDefaultsTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-VALUEOBJECT-002` 對應 `APDDD1019`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

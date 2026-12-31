@@ -11,95 +11,83 @@ canonical_path: "docs/diagnostics/APDDD1012.md"
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>APDDD1012</code>
-- **標題**：Use case should not construct repositories
-- **預設 severity**：<code>Error</code>（預設啟用）
+想改用記憶體中的儲存庫測試下單流程，卻發現 `ExecuteAsync` 裡直接建立了 `SqlOrderRepository`。該從哪裡替換？
 
-Use Case 與 Handler 應依賴 Repository Port，而非直接決定具體持久化實作。具體 Repository 的建立與組態屬於 composition root 的責任。
+這條規則會標出使用案例或處理常式自行建立儲存庫的位置，讓你把實作的選擇移到組裝應用程式的地方。
+
+`legacy` 和 `core` 規則組都會啟用這條規則，預設嚴重性為錯誤（`error`）。
 
 ## 設計理由與取捨
 
-[Dependency Rule 及 Port／Adapter 分工](../product/rule-design-rationale.md#application)支持 Application 表達所需能力、由外部組裝具體實作。產品禁止 Use Case／Handler 自行建立 Repository，避免把 Provider、連線與生命週期決策寫進應用流程。
-
-明確的 Port 與組裝設定讓測試及儲存 Adapter 可以替換協作者。規則檢查 `new Repository(...)` 與可推斷 Repository 型別的 `new(...)`。建立領域物件或 Input 不在此限制內，Factory、反射及其他間接建立方式也在檢查範圍之外。
+下單流程需要知道如何保存訂單。至於資料存在哪裡、連線如何建立，以及何時釋放資源，通常由儲存庫實作及組裝程式決定。透過介面把兩者分開，測試就可以換掉資料來源，代價是必須維護介面和註冊方式。[儲存介面與實作的分工](../product/rule-design-rationale.md#application)
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 use-case 或 handler 的 class／record／struct 中明示 `new T(...)` 或 target-typed `new(...)`；T 辨識為 repository 時回報。只針對物件建立語法，不分析 DI 註冊或執行期解析。
+使用案例（`use-case`）或處理常式（`handler`）直接建立 `repository` 角色的物件時，分析器會在建立位置回報。儲存庫子角色也適用。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+明寫的 `new SqlOrderRepository()` 會標示型別名稱。寫成 `SqlOrderRepository orders = new();` 時，編譯器仍能從宣告推斷型別，診斷會標在 `new()`。
 
 ## 違規範例
 
-~~~csharp
+下例採用預設命名慣例辨識使用案例與儲存庫。為了突出物件建立的位置，範例省略實際資料庫操作。
+
+```csharp
+using System.Threading;
+using System.Threading.Tasks;
+
 public sealed class SqlOrderRepository
 {
-}
-
-public sealed class PlaceOrderHandler
-{
-    public object Handle() => new SqlOrderRepository(); // APDDD1012
-}
-~~~
-
-## 合規範例
-
-~~~csharp
-public interface IOrderRepository
-{
-}
-
-public sealed class SqlOrderRepository : IOrderRepository
-{
+    public Task SaveAsync(int orderId, CancellationToken cancellationToken) =>
+        Task.CompletedTask;
 }
 
 public sealed class PlaceOrderUseCase
 {
-    private readonly IOrderRepository repository;
-
-    public PlaceOrderUseCase(IOrderRepository repository)
+    public Task ExecuteAsync(int orderId, CancellationToken cancellationToken)
     {
-        this.repository = repository;
+        var orders = new SqlOrderRepository();
+        return orders.SaveAsync(orderId, cancellationToken);
     }
 }
+```
 
-public static class CompositionRoot
+## 合規範例
+
+由建構子接收儲存介面。下單時只要呼叫已經取得的儲存庫。
+
+```csharp
+using System.Threading;
+using System.Threading.Tasks;
+
+public interface IOrderRepository
 {
-    public static PlaceOrderUseCase Create()
-        => new(new SqlOrderRepository());
+    Task SaveAsync(int orderId, CancellationToken cancellationToken);
 }
-~~~
 
-<code>SqlOrderRepository</code> 的建立發生在不以 <code>UseCase</code> 或 <code>Handler</code> 結尾的 composition root，因此不會觸發此規則。
+public sealed class PlaceOrderUseCase(IOrderRepository orders)
+{
+    public Task ExecuteAsync(int orderId, CancellationToken cancellationToken) =>
+        orders.SaveAsync(orderId, cancellationToken);
+}
+```
 
 ## 修正指引
 
-1. 為 Use Case 或 Handler 所需的持久化行為定義或使用 Repository Port。
-2. 以建構子注入該 Port，讓型別可明確宣告所需的相依。
-3. 把具體 Repository 的 <code>new</code>、DI 註冊與連線設定移至 composition root。
-4. 若 Handler 是 Command 或 Query dispatch Handler，也一併確認其相依符合 <code>APDDD1017</code> 的邊界。
+將使用案例需要的操作整理到介面，讓現有儲存庫實作它。把建立與註冊移到應用程式的組裝位置，再從使用案例的建構子傳入。若問題出在派送處理常式，請將資料存取交給使用案例，直接注入儲存庫可能另觸發 [APDDD1017](APDDD1017.md)。
 
 ## 已知限制與例外
 
-不分析 factory、反射或隱藏在其他方法中的建立流程；一般 class 若未被辨識為相關角色，不會無聲宣稱已完成此檢查。
-
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+只檢查能解析建立型別的物件建立運算式，略過工具產生的程式碼。工廠方法、反射、其他方法內的建立流程及執行時的服務解析都不在範圍內。將 `new` 換成 `IServiceProvider` 查找還可能引入 [APDDD1002](APDDD1002.md) 的問題。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `core`，或以 `<Rule id="APDDD1012" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1012.severity = error
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1012`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1012.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- 實作：[UseCaseServiceProviderInjectionAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs)。
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`UseCaseServiceProviderInjectionAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [UseCaseServiceProviderInjectionAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [UseCaseServiceProviderInjectionAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs)、[ApplicationBoundaryPrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ApplicationBoundaryPrecisionTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-APPLICATION-003` 對應 `APDDD1012`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

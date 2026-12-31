@@ -11,98 +11,76 @@ canonical_path: docs/diagnostics/APDDD1003.md
 
 ## 目的與預設嚴重性
 
-此規則避免 Aggregate 或 Entity 直接引用 `DbContext` 型別，讓 Domain 模型維持與持久化基礎設施分離。
+取消訂單時，應該由 `Order` 呼叫 `DbContext.SaveChanges()` 嗎？
 
-| 項目 | 值 |
-| --- | --- |
-| Diagnostic ID | `APDDD1003` |
-| Descriptor 標題 | `Domain model should not depend on DbContext` |
-| 類別 | `Architecture` |
-| 預設嚴重性 | `warning` |
-| 啟用條件 | 官方 Entity 與 Aggregate Root 契約預設啟用。其他型別可由 `legacy`、`core` 或個別 Rule 啟用 |
+如果訂單要拿到 `DbContext` 才能改變狀態，就連單獨驗證「已出貨的訂單能不能取消」都得先處理資料庫相依。分析器會在實體或聚合根引用資料庫型別的位置提醒你。
+
+預設為警告（`warning`）。採用 ArchPrecept 的實體或聚合根契約時預設啟用。自訂模型可使用 `legacy`、`core` 規則組或個別啟用。
 
 ## 設計理由與取捨
 
-[Clean Architecture 的依賴方向及 DDD Aggregate 邊界](../product/rule-design-rationale.md#domain)支持領域行為獨立於資料存取機制。不變條件若依賴 DbContext 或其生命週期，領域推演與測試就被 Provider 行為綁定；產品因此限制 Aggregate／Entity 對此類型的相依。
-
-代價是持久化模型可能需要額外轉換及 Adapter。這項理由涵蓋領域隔離方向，目前 Analyzer 只檢查已辨識的 db-context 型別參考；未回報其他 SDK、I/O 或跨專案依賴，不代表已驗證這些相依。
+讓訂單負責判斷取消條件，由儲存庫處理資料讀寫，能把領域規則與資料庫的追蹤、交易和連線管理分開。若資料庫結構和領域模型不同，儲存庫還要負責在兩者之間轉換資料。[領域模型的相依方向](../product/rule-design-rationale.md#domain)
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 aggregate 或 entity 的 class／record／struct／record struct 宣告中的型別語法。被參考型別若辨識為 db-context，則在該次參考位置回報。內建 EF Core DbContext、明確自有 mapping 與選用的 DbContext 命名慣例都由中央分類器處理。
+檢查被辨識為 `aggregate` 或 `entity` 的類別、結構及記錄型別。分析器會逐一解析宣告與方法內的型別語法，包含欄位、屬性、參數、回傳型別及區域變數。每個能辨識為 `db-context` 的位置都可能收到診斷。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+可從 Entity Framework Core 的 `Microsoft.EntityFrameworkCore.DbContext` 及其衍生型別、明確的角色設定或啟用的命名慣例辨識資料庫相依。使用預設命名慣例時，名稱以 `DbContext` 結尾的型別也可能符合。
 
 ## 違規範例
 
+下例參考 `ArchPrecept.Contracts.Domain` 與 `Microsoft.EntityFrameworkCore`。這段程式碼會標出兩處，分別是參數的 `DbContext` 和 `context.SaveChanges()` 裡的 `context`。即使移除呼叫，參數宣告仍會收到診斷。
+
 ```csharp
+using ArchPrecept.Contracts.Domain;
 using Microsoft.EntityFrameworkCore;
 
-public sealed class OrderAggregate
+public sealed class Order(int id) : AggregateRoot<int>(id)
 {
-    private readonly DbContext dbContext;
+    public bool IsCancelled { get; private set; }
 
-    public OrderAggregate(DbContext dbContext)
+    public void Cancel(DbContext context)
     {
-        this.dbContext = dbContext;
+        IsCancelled = true;
+        context.SaveChanges();
     }
 }
 ```
 
-欄位與建構式參數都是候選 class 內的型別使用；各出現位置都可能產生 `APDDD1003`。
-
 ## 合規範例
 
+讓訂單只處理取消，呼叫端完成操作後再透過儲存庫保存結果。
+
 ```csharp
-public sealed class OrderAggregate
+using ArchPrecept.Contracts.Domain;
+
+public sealed class Order(int id) : AggregateRoot<int>(id)
 {
-    public OrderAggregate(string id)
-    {
-        Id = id;
-    }
+    public bool IsCancelled { get; private set; }
 
-    public string Id { get; }
+    public void Cancel() => IsCancelled = true;
 }
-
-// DbContext 應位於 Repository 或其他 Infrastructure 實作中，
-// 而不是 Aggregate 內。
 ```
 
 ## 修正指引
 
-1. 從 Aggregate／Entity 的欄位、屬性、建構式與方法簽章移除 `DbContext` 與其衍生型別。
-2. 將查詢、追蹤、交易與持久化工作移至 Infrastructure Repository、Unit of Work 或 Application Use Case。
-3. Aggregate 只接收值、值物件與領域抽象所需資料；需要外部資料時，先在 Application 層取得並以明確輸入傳入。
-4. 若因框架模型需要保留基礎設施型別，先確認此 class 是否真的是 Domain Aggregate；不要只靠 suppression 掩蓋責任混合。
+先分辨哪些程式碼在做領域判斷，哪些在查詢、追蹤或儲存資料。把資料存取移到儲存庫實作，讓應用程式安排讀取、呼叫領域方法與儲存的順序。若判斷需要其他資料，先取得必要的值再傳入實體。
 
 ## 已知限制與例外
 
-掃描型別語法而非跨 Project 相依圖。欄位、屬性、參數、回傳及方法內可解析的型別語法屬分析範圍；巢狀型別按自身角色評估，不因位於 Aggregate 內就歸責外層。此規則不是所有 Infrastructure API 的完整清單；其他資料庫、I/O 或 runtime 服務需另訂 mapping／規則。型別無法解析時不產生具體依賴診斷；編譯錯誤或 APDDD0001 不能當成通過。
+巢狀型別依自己的角色受檢查。內部類別使用 `DbContext`，不會直接算成外層訂單的相依。關閉命名慣例後，無關的同名型別若沒有契約或設定依據，就不會被辨識。
 
-| 案例 | 本版結果與證明界線 |
-| --- | --- |
-| Aggregate 直接欄位／屬性／參數引用明選 db-context | 各型別語法位置回報 |
-| 巢狀 Infrastructure adapter 引用 DbContext，外層 Aggregate 沒有該依賴 | 不將巢狀依賴歸責外層 |
-| 同名無關 DbContext、名稱慣例關閉 | 不推定持久化角色 |
-| 未映射的其他資料庫 SDK | 未分析，不證明沒有技術依賴 |
-
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+這條規則不會建立跨專案相依圖，也無法涵蓋所有資料庫程式庫。其他外部服務和非同步操作見 [APDDD1032](APDDD1032.md)。若型別無法解析或發生 [APDDD0001](APDDD0001.md)，請先處理編譯或設定問題，再判讀分析結果。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `core`，或以 `<Rule id="APDDD1003" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1003.severity = warning
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1003`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1003.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- 實作：[AggregateInfrastructureDependencyAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AggregateInfrastructureDependencyAnalyzer.cs)。
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`AggregateInfrastructureDependencyAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [AggregateInfrastructureDependencyAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AggregateInfrastructureDependencyAnalyzer.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [AggregateInfrastructureDependencyAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/AggregateInfrastructureDependencyAnalyzerTests.cs)、[OfficialContractDefaultsTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OfficialContractDefaultsTests.cs)、[LocalPredicatePrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/LocalPredicatePrecisionTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-DOMAIN-001` 對應 `APDDD1003`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

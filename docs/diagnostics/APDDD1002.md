@@ -11,80 +11,80 @@ canonical_path: docs/diagnostics/APDDD1002.md
 
 ## 目的與預設嚴重性
 
-此規則禁止 Use Case 或 Handler 透過 `IServiceProvider` 採取 Service Locator 模式。相依應以具名、可檢視且可測試的建構式或成員型別宣告。
+只看 `PlaceOrderHandler(IServiceProvider services)`，你知道建立這個處理常式前要準備哪些服務嗎？
 
-| 項目 | 值 |
-| --- | --- |
-| Diagnostic ID | `APDDD1002` |
-| Descriptor 標題 | `Use case or handler should not inject IServiceProvider` |
-| 類別 | `Architecture` |
-| 預設嚴重性 | `error` |
-| 預設啟用 | 是 |
+如果要等到 `Handle` 執行時才從容器查找訂單儲存服務，少註冊一個服務也可能到那時才發現。這條規則會指出直接依賴 `System.IServiceProvider` 的宣告。
+
+`legacy` 和 `core` 規則組都會啟用這條規則，預設嚴重性為錯誤（`error`）。
 
 ## 設計理由與取捨
 
-[Dependency Rule、Ports and Adapters 及 DIP](../product/rule-design-rationale.md#application)支持讓應用邊界依賴明確協作者。產品禁止 Use Case／Handler 注入 `IServiceProvider`，避免執行期間才查找服務而隱藏真實依賴，讓測試與其他入口能直接組裝所需 Port。
-
-代價是建構契約與組裝需要明列依賴；若依賴過多，應檢查責任而非改回 Service Locator。此限制不禁止 Composition Root 使用 DI 容器，現版也沒有追蹤任意方法內的動態服務查找。
+讓建構子直接列出需要的介面，測試就能提供相同介面的替代實作，其他入口也能看出需要哪些服務。代價是建構子可能變長。如果同一個流程需要太多互不相關的服務，可以回頭檢查職責怎麼劃分。[應用程式的相依方向](../product/rule-design-rationale.md#application)
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 use-case 或 handler 的 class／record／struct 之直接欄位、屬性及方法／建構函式參數；型別為編譯參考中的真正 BCL `System.IServiceProvider` 時回報；來源或其他組件的同名型別不會命中。介面的 UseCase 形狀由 APDDD1015 處理，本規則不分析介面成員的服務提供者注入。
+檢查已辨識為使用案例（`use-case`）或處理常式（`handler`）的類別、結構與記錄型別。直接宣告的欄位、屬性、建構子參數、一般方法參數和明確介面實作的參數，只要型別是 .NET 的 `System.IServiceProvider`，就會在該成員或參數上回報。主要建構子也在範圍內。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+分析器會比對編譯器引用的 .NET 型別。專案自行宣告的同名介面，或只實作了這個介面的其他具體型別，不會因而被當成 `System.IServiceProvider` 本身。
 
 ## 違規範例
+
+下例用預設命名慣例辨識 `PlaceOrderHandler`。真正需要的 `IOrderStore` 只在方法內出現，診斷則會標在 `services` 參數。
 
 ```csharp
 using System;
 
-public sealed class PlaceOrderHandler(IServiceProvider serviceProvider)
+public interface IOrderStore
 {
+    void Save(int orderId);
+}
+
+public sealed class PlaceOrderHandler(IServiceProvider services)
+{
+    public void Handle(int orderId)
+    {
+        var orders = services.GetService(typeof(IOrderStore)) as IOrderStore
+            ?? throw new InvalidOperationException("尚未註冊訂單儲存服務。");
+        orders.Save(orderId);
+    }
 }
 ```
-
-上述 primary constructor 的 `serviceProvider` 會觸發 `APDDD1002`。
 
 ## 合規範例
 
-```csharp
-public interface IOrderRepository { }
+讓建構子直接接收 `IOrderStore`。此時建立處理常式的程式碼就必須提供訂單儲存服務。
 
-public sealed class PlaceOrderHandler(IOrderRepository repository)
+```csharp
+public interface IOrderStore
 {
+    void Save(int orderId);
+}
+
+public sealed class PlaceOrderHandler(IOrderStore orders)
+{
+    public void Handle(int orderId) => orders.Save(orderId);
 }
 ```
 
-此例明確宣告所需的相依，沒有讓 Handler 在執行期以 `IServiceProvider` 查找服務。
-
 ## 修正指引
 
-1. 找出實際以 `GetService`／`GetRequiredService` 取得的每一個服務。
-2. 將必要服務改成具體抽象型別的建構式參數，例如 Repository、Domain Service 或 Application Port。
-3. 對具有條件式選擇的服務，優先注入明確的 factory、策略集合或領域抽象，而非注入容器本身。
-4. 將 DI 註冊保留在 composition root；Use Case 與 Handler 只描述自身所需的相依。
+列出每個 `GetService` 或 `GetRequiredService` 實際取得的服務，把必要的介面移到建構子。若需要依條件選擇不同實作，可另外定義只負責該項選擇的介面，讓應用程式的組裝位置提供實作。
 
 ## 已知限制與例外
 
-不分析方法內部的任意服務查找流程或完整相依圖。低信心命名模式仍可能將同名 helper 納入，採用者可關閉 namingConventions 並使用明確 mapping。
+使用案例介面的操作由 [APDDD1015](APDDD1015.md) 檢查。這條規則不掃描介面宣告、區域變數、任意包裝型別或跨方法的服務查找，也略過工具產生的程式碼。服務定位器與屬性注入另見 [APDDD1010](APDDD1010.md)。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+範例中的 `PlaceOrderHandler` 是一般處理常式。若你的型別同時屬於命令或查詢的派送處理常式，還要遵守 [APDDD1017](APDDD1017.md) 的使用案例相依限制。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `core`，或以 `<Rule id="APDDD1002" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1002.severity = error
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1002`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1002.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- 實作：[UseCaseServiceProviderInjectionAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs)。
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`UseCaseServiceProviderInjectionAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [UseCaseServiceProviderInjectionAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs)、[KnownSymbols.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/KnownSymbols.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [UseCaseServiceProviderInjectionAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs)、[ApplicationBoundaryPrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ApplicationBoundaryPrecisionTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-APPLICATION-001` 對應 `APDDD1002`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

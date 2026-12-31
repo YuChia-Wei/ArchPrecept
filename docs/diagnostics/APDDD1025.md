@@ -11,15 +11,28 @@ canonical_path: docs/diagnostics/APDDD1025.md
 
 ## 目的與預設嚴重性
 
-Entity 將狀態轉移封裝在具名領域操作中，讓驗證與更新在同一處執行。官方 Entity 與 Aggregate Root 契約預設啟用，嚴重性為 Warning。 [領域模型設計理由](../product/rule-design-rationale.md#domain)
+把 `Order.IsCancelled` 改成 `internal set` 之後，其他組件就不能直接取消訂單了。為什麼還會收到警告？
+
+同一個組件裡的其他類別仍能寫入 `order.IsCancelled = true`，跳過 `Cancel()` 裡的檢查。
+
+預設為警告（`warning`）。採用 ArchPrecept 的實體或聚合根契約時預設啟用。使用自訂契約時，需明確設定 `entity` 或 `aggregate` 角色，再啟用這條規則。
+
+## 設計理由與取捨
+
+如果已出貨的訂單不能取消，把判斷寫在 `Cancel()` 裡，呼叫端就能共用這項限制。這也表示匯入舊訂單或從資料庫重建物件時，得另外安排初始化方式。[實體的封裝設計](../product/rule-design-rationale.md#domain)
 
 ## 適用範圍與觸發條件
 
-適用於透過內建契約或精確 `Role` 映射辨識的 Entity 與 Aggregate 類別、結構及 record。屬性與索引子的執行個體 `set` 存取子具有 `public`、`internal` 或 `protected internal` 可見性時回報。繼承的 setter 依 Entity 所在組件可用的公開或 internal 存取權判斷。跨組件基底的 setter 若只對衍生型別可見，符合此規則。
+檢查已辨識為實體或聚合根的類別、結構與記錄型別（`record`）。只要執行個體屬性或索引子的寫入存取子（`set`）符合以下任一條件，就會回報。
 
-程式碼內的違規定位在成員宣告。繼承自 metadata 的違規定位在 Entity 宣告。
+- 宣告為 `public`。
+- 宣告為 `internal` 或 `protected internal`，而實體所在的組件可以使用這項內部存取權。這包含基底組件透過 `InternalsVisibleTo` 開放存取的情況。
+
+繼承的屬性也會檢查。能取得原始碼時，通常會標示成員宣告。若只能從參考組件得知該成員，則會標示實體宣告。
 
 ## 違規範例
+
+在宣告 `Order` 的組件中，任何能取得這筆訂單的程式碼都能直接更改取消狀態。
 
 ```csharp
 using ArchPrecept.Contracts.Domain;
@@ -33,30 +46,46 @@ public sealed class Order(int id) : IDomainEntity<int>
 
 ## 合規範例
 
+讓呼叫端透過 `Cancel()` 取消訂單，並由訂單檢查是否已出貨。
+
 ```csharp
+using System;
 using ArchPrecept.Contracts.Domain;
 
-public sealed class Order(int id) : IDomainEntity<int>
+public sealed class Order(int id, bool shipped) : IDomainEntity<int>
 {
     public int Id { get; } = id;
     public bool IsCancelled { get; private set; }
 
-    public void Cancel() => IsCancelled = true;
+    public void Cancel()
+    {
+        if (shipped)
+            throw new InvalidOperationException("訂單已出貨，無法取消。");
+
+        IsCancelled = true;
+    }
 }
 ```
 
 ## 修正指引
 
-縮小 setter 的可見性，透過具名領域方法執行狀態轉移。建立時提供的值可用建構式或 `init` 初始化。
+查出哪些地方會改寫屬性，再依意圖改成具名操作，例如取消訂單或確認出貨。建立物件時就能決定的值，可以交給建構子或 `init` 設定。
 
 ## 已知限制與例外
 
-規則允許 `init` 與 `private`、`protected`、`private protected` 的一般 setter。靜態成員與 generated code 排除。規則範圍是存取子宣告，領域方法是否維持不變條件須依其行為驗證。可變集合由 [APDDD1026](APDDD1026.md) 判斷。
+`init`、`private set`、`protected set` 和 `private protected set` 不會觸發這條規則。若跨組件繼承後只剩衍生類別能使用 `protected internal set`，也不會回報。
+
+檢查限於存取子，略過靜態成員與工具產生的程式碼。方法有沒有正確執行取消條件，仍須驗證實際行為。沒有寫入存取子的集合仍可能讓人修改內容，請參考 [APDDD1026](APDDD1026.md)。
 
 ## 設定與 Suppression
 
-自有契約可透過 AdditionalFiles 選用 `ddd` 或以 `<Rule id="APDDD1025" enabled="true" />` 啟用。已啟用規則的嚴重性可在 `.editorconfig` 設定 `dotnet_diagnostic.APDDD1025.severity`。需要例外時，在最小範圍 suppression 並記錄理由。 [設定與優先序](../product/analyzer-policy.md)
+在[分析器設定檔](../product/analyzer-policy.md)選用 `ddd` 規則組，或以 `<Rule id="APDDD1025" enabled="true" />` 單獨啟用這條規則。
+
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1025.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- `EntityEncapsulationAnalyzer.cs` 與 `EntityEncapsulationAnalyzerTests.cs`。 [規則目錄](../../rules/catalog.xml)
+- 檢查邏輯見 [EntityEncapsulationAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EntityEncapsulationAnalyzer.cs)、[EntityRuleFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EntityRuleFacts.cs)。
+- 測試案例見 [EntityEncapsulationAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityEncapsulationAnalyzerTests.cs)、[OfficialContractDefaultsTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OfficialContractDefaultsTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-ENTITY-001` 對應 `APDDD1025`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

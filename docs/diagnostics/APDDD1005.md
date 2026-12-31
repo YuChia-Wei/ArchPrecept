@@ -11,113 +11,90 @@ canonical_path: docs/diagnostics/APDDD1005.md
 
 ## 目的與預設嚴重性
 
-此規則禁止 Controller 直接使用 `DbContext` 或呼叫 `SaveChanges`／`SaveChangesAsync`，使 HTTP 邊界只委派 Application 行為，而不承擔持久化責任。
+控制器只呼叫了一次 `SaveChangesAsync`，為什麼會收到好幾筆診斷？
 
-| 項目 | 值 |
-| --- | --- |
-| Diagnostic ID | `APDDD1005` |
-| Descriptor 標題 | `Controller should not access persistence directly` |
-| 類別 | `Architecture` |
-| 預設嚴重性 | `error` |
-| 預設啟用 | 是 |
+控制器接收 `DbContext`、在方法內使用它，以及呼叫寫入方法，都可能分別被標出來。把同步儲存改成非同步，資料庫操作仍留在控制器內。
+
+`legacy` 和 `web-api` 規則組都會啟用這條規則，預設嚴重性為錯誤（`error`）。
 
 ## 設計理由與取捨
 
-[應用流程與交付 Adapter 分責](../product/rule-design-rationale.md#http)支持 Controller 委派應用工作。產品禁止 Controller 直接持久化，避免 HTTP 處理同時決定資料存取與交易，導致同一流程難以從訊息、測試或其他入口使用。
-
-代價是需要 Use Case、Port 及對應轉換；明選的純查詢例外也不包含寫入。此版以 DbContext 角色及宣告 API 的符號、override／介面實作定位寫入；同名無關方法不命中，其他儲存 API 仍可能未涵蓋；限制不能被解讀為完整資料存取隔離證明。
+如果確認訂單必須先檢查付款，再保存結果，把這個順序寫在控制器裡，背景服務要確認訂單時就得再實作一次。將流程交給使用案例，能讓兩個入口共用同一套規則。代價是要另外定義輸入和儲存介面。[控制器與應用流程的分工](../product/rule-design-rationale.md#http)
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 controller 的非抽象 class／record。其自身型別語法參考 db-context 角色，或呼叫所辨識 db-context／db-set 契約宣告的寫入 API 時回報。API 集合為 DbContext 的 SaveChanges／SaveChangesAsync，以及 DbContext／DbSet 的 Add／AddAsync／Update／Remove；沿 override／interface implementation 解析，不回退到無法解析的語法短名。巢狀型別依自己的角色判斷。
+檢查已辨識為控制器的非抽象類別及記錄類別。分析器可以透過 ASP.NET Core 的 `ControllerBase`、明確的 `controller` 角色設定，或啟用的命名慣例辨識控制器。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+下列兩種情況會分開回報。
+
+- 控制器自己的宣告或方法內引用了已辨識為 `db-context` 的型別，例如 Entity Framework Core 的 `DbContext` 或衍生類別。
+- 呼叫 `db-context` 契約宣告的 `SaveChanges`、`SaveChangesAsync`，或 `db-context`、`db-set` 契約宣告的 `Add`、`AddAsync`、`Update`、`Remove`。
+
+分析器會核對方法宣告、覆寫關係及介面實作，巢狀型別則依自己的角色另行判斷。
 
 ## 違規範例
 
+下例需要 ASP.NET Core 和 Entity Framework Core。為了看清楚寫入位置，範例省略訂單狀態的實際變更。這裡會收到三筆診斷，分別指向參數型別 `DbContext`、方法內的 `store` 及 `SaveChangesAsync` 呼叫。
+
 ```csharp
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 [ApiController]
-public sealed class ResourceController : ControllerBase
+[Route("orders")]
+public sealed class OrdersController(DbContext store) : ControllerBase
 {
-    private readonly AppDbContext dbContext;
-
-    public ResourceController(AppDbContext dbContext)
-    {
-        this.dbContext = dbContext;
-    }
-
-    public void Save()
-    {
-        dbContext.SaveChanges();
-    }
+    [HttpPost("{id:int}/confirm")]
+    public Task Confirm(int id, CancellationToken cancellationToken) =>
+        store.SaveChangesAsync(cancellationToken);
 }
-
-public sealed class AppDbContext : DbContext { }
 ```
-
-`AppDbContext` 的型別使用與 `SaveChanges()` 呼叫都會觸發 `APDDD1005`。
 
 ## 合規範例
 
+控制器只讀取訂單識別碼並傳遞取消要求。由確認訂單的使用案例安排讀取、變更與儲存。
+
 ```csharp
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 
-public interface ICreateResourceUseCase
+public interface IConfirmOrderUseCase
 {
-    void Execute(string name);
+    Task ExecuteAsync(int orderId, CancellationToken cancellationToken);
 }
 
 [ApiController]
-public sealed class ResourceController : ControllerBase
+[Route("orders")]
+public sealed class OrdersController(IConfirmOrderUseCase confirmOrder) : ControllerBase
 {
-    private readonly ICreateResourceUseCase useCase;
-
-    public ResourceController(ICreateResourceUseCase useCase)
-    {
-        this.useCase = useCase;
-    }
-
-    public void Create(string name)
-    {
-        useCase.Execute(name);
-    }
+    [HttpPost("{id:int}/confirm")]
+    public Task Confirm(int id, CancellationToken cancellationToken) =>
+        confirmOrder.ExecuteAsync(id, cancellationToken);
 }
 ```
 
-持久化工作應由 Use Case、Repository 或 Infrastructure 實作承接，而非由 Controller 呼叫。
-
 ## 修正指引
 
-1. 移除 Controller 對 `DbContext` 或其衍生型別的建構式、欄位、屬性與方法相依。
-2. 以明確的 Use Case 介面注入 Application 邊界，將輸入轉交給 Use Case。
-3. 將 `SaveChanges`／`SaveChangesAsync` 的交易與持久化安排移至 Use Case、Unit of Work 或 Infrastructure Repository。
-4. 將 persistence API 呼叫搬到適當 adapter；私有 helper 內的直接 API 呼叫仍會檢查，普通同名 helper 本身不是 persistence 證據。
+沿著診斷找出控制器接收的資料庫物件與呼叫的寫入方法。將資料存取交給儲存庫實作，讓使用案例安排操作順序和交易範圍，再移除控制器對 `DbContext` 的相依。若把儲存庫直接注入控制器，還要檢查 [APDDD1014](APDDD1014.md)。
 
 ## 已知限制與例外
 
-不涵蓋所有持久化 API、SQL、跨方法資料流或 runtime delegation。無法解析的呼叫不會被當成已驗證；搭配編譯錯誤及 Expected 覆蓋狀態判讀。abstract Controller 與 generated code 排除。
+一般清單的 `Add`、無關的同名方法都不會因為方法名稱就被當成資料庫寫入。分析器無法涵蓋任意 SQL、其他程式庫、跨方法的間接呼叫或執行時的交易結果。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+抽象控制器及工具產生的程式碼會略過。若參考缺失導致編譯器無法解析呼叫，請先修正編譯錯誤。gRPC 與背景服務有對應的 [APDDD1022](APDDD1022.md)。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `web-api`，或以 `<Rule id="APDDD1005" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1005.severity = error
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1005`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1005.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- HTTP 分析器與共用持久化判定。 [ControllerComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs) · [DeliveryBoundaryChecks.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryBoundaryChecks.cs)
-- gRPC 與背景服務的對應規則。 [APDDD1022](APDDD1022.md)
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`ControllerComplianceAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [ControllerComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs)、[DeliveryBoundaryChecks.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryBoundaryChecks.cs)、[PersistenceWriteFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/PersistenceWriteFacts.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [ControllerComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ControllerComplianceAnalyzerTests.cs)、[LocalPredicatePrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/LocalPredicatePrecisionTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-HTTP-002` 對應 `APDDD1005`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

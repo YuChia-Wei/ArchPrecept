@@ -11,47 +11,50 @@ canonical_path: docs/diagnostics/APDDD1015.md
 
 ## 目的與預設嚴重性
 
-`APDDD1015` 將 Use Case 的公開操作收斂為可預期、傳輸層中立的
-`ExecuteAsync` 契約。Roslyn Descriptor 的正式標題為
-`Use Case contract shape is invalid`，分類為 `Architecture`。
+下單成功後，使用案例可不可以直接回傳 `IActionResult`？
 
-| 欄位 | 值 |
-|---|---|
-| Diagnostic ID | `APDDD1015` |
-| 預設 severity | `Error`（`DiagnosticSeverity.Error`） |
-| 預設啟用 | 是 |
-| 產生位置 | 違規 Use Case 型別的宣告位置 |
+如果 `ExecuteAsync` 回傳的是 HTTP 回應，背景工作想重用同一個流程，就得先知道如何解讀控制器的回傳值。這條規則會指出使用案例的操作、參數或回傳型別哪裡不符合約定。
+
+`legacy` 和 `framework` 規則組都會啟用這條規則，預設嚴重性為錯誤（`error`）。
 
 ## 設計理由與取捨
 
-[傳輸中立應用邊界](../product/rule-design-rationale.md#application)支持把 Request、派送訊息與 Use Case 資料分開。產品進一步選定唯一 `ExecuteAsync`、專屬 `*Input`（保留無輸入／單一標準純量）、Task 結果及非選用 CancellationToken，以固定入口、資料責任及取消意圖。
+使用案例負責說明下單結果，控制器再決定要回傳哪一種 HTTP 狀態。讓不同入口共用同一份應用程式輸入和結果，就不必把 HTTP 請求、訊息確認或傳輸框架的型別帶進流程。
 
-代價是額外 Input 型別與轉換；這些名稱及 .NET 形狀是產品契約，並非架構作者指定語法。純 Application `CreateOrderCommand` 仍不符合非純量 Input 命名，但不因此自動成為 Transport。此版按有效繼承／顯式實作與真正 BCL symbols 檢查，仍不證明執行時取消有被遵守。
+ArchPrecept 另外選用單一 `ExecuteAsync` 操作和必要的取消權杖。代價是既有同步方法、多個輸入參數與框架回應都可能需要調整。[使用案例契約的設計取捨](../product/rule-design-rationale.md#application)
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 use-case 的介面及非抽象 class／record／struct。有效繼承／顯式實作的 ExecuteAsync 必須剛好一個，為 instance、非泛型且無 ref/out 參數，回傳真正 BCL Task／Task<T>，最後參數須為非選用 BCL CancellationToken。最多一個輸入；非純量輸入使用 Input 尾碼。Command／Query／Request 等名稱不是 transport 身分；不符 Input 形式時僅報形式錯誤。介面不暴露其他操作，實作不可暴露直接宣告、繼承或顯式介面的 Handle／HandleAsync（private helper 不屬入口）；輸入與 Task<T> 的 T 不可含已辨識 transport。這是選定的 `framework` 契約形狀。
+分析器檢查已辨識為 `use-case` 的介面，以及非抽象的類別、結構和記錄型別。使用預設命名慣例時，名稱以 `UseCase` 結尾就可能受檢查。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+| 檢查項目 | 契約要求 |
+| --- | --- |
+| 介面 | 只提供一個 `ExecuteAsync` 公開一般方法，包含繼承而來的操作。 |
+| 具體實作 | 剛好有一個有效的 `ExecuteAsync`，不能同時公開或明確實作 `Handle`、`HandleAsync` 入口。私用輔助方法不算公開入口。 |
+| 方法 | 必須是非泛型的執行個體方法，參數按值傳入，不能使用 `ref`、`in` 或 `out`。 |
+| 回傳值 | 使用 .NET 的 `Task` 或 `Task<T>`。`ValueTask` 不在本規則接受的範圍內。 |
+| 最後一個參數 | 必須是 .NET 的 `CancellationToken`，不能設為選填或提供預設值。 |
+| 業務輸入 | 取消權杖前可以沒有參數，也可以有一個標準純量或名稱以 `Input` 結尾的輸入型別。多個值請合併成一個專用輸入物件。 |
+| 傳輸型別 | 業務輸入與 `Task<T>` 的 `T` 不能帶入已辨識的傳輸型別。 |
 
-gRPC 傳輸型別按 `Grpc.Core.Api` 編譯參考與 `Grpc.Core` 命名空間辨識，例如 `ServerCallContext`。gRPC 服務應將傳輸資料轉為應用 Input／Output，在交付邊界傳遞取消參數。 [非 HTTP 交付入口](../product/rule-design-rationale.md#delivery)
+可直接使用的純量包括 `bool`、`byte`、`sbyte`、`short`、`ushort`、`int`、`uint`、`long`、`ulong`、`float`、`double`、`decimal`、`char`、`string`、`Guid`、`DateTime`、`DateTimeOffset`、`DateOnly` 與 `TimeOnly`。例如單一訂單識別碼可直接使用 `int`，若還要傳入商品清單，就可以定義 `PlaceOrderInput`。
 
 ## 違規範例
+
+下例需要 ASP.NET Core。方法名稱和取消權杖都符合約定，但結果帶有 HTTP 專用的 `IActionResult`。
 
 ```csharp
 using System.Threading;
 using System.Threading.Tasks;
-
 using Microsoft.AspNetCore.Mvc;
 
 public interface IPlaceOrderUseCase
 {
-    // APDDD1015：輸出為 HTTP 結果，不是傳輸層中立的輸出。
     Task<IActionResult> ExecuteAsync(CancellationToken cancellationToken);
 }
 ```
 
-下列契約同樣違規，因為沒有唯一的 `ExecuteAsync` 操作：
+下面是另一個獨立的例子。即使拿掉 HTTP 回應，介面仍只提供 `HandleAsync`，缺少使用案例的 `ExecuteAsync`。
 
 ```csharp
 using System.Threading;
@@ -64,6 +67,8 @@ public interface IPlaceOrderUseCase
 ```
 
 ## 合規範例
+
+介面與實作共用應用程式自己的輸入與輸出。這裡只示範方法簽章，省略實際下單與儲存流程。
 
 ```csharp
 using System.Threading;
@@ -90,36 +95,25 @@ public sealed class PlaceOrderUseCase : IPlaceOrderUseCase
 
 ## 修正指引
 
-1. 將 Use Case 的操作統一為唯一的 `ExecuteAsync`，移除或搬遷 `Handle`／
-   `HandleAsync` 入口點。
-2. 將最後一個參數改為非選擇性的 `CancellationToken`；不要提供 `= default`。
-3. 將多個業務輸入封裝為單一 `*Input` 型別，並將 HTTP、gRPC、Broker 或 CQRS
-   Command／Query 訊息轉換留在傳輸／Handler 邊界。
-4. 回傳 `Task` 或 `Task<TOutput>`；由 Controller 或 Handler 把 Use Case 輸出轉為
-   `IActionResult`、訊息確認或框架 Envelope。
-5. 對非標量輸入採用 `*Input` 後綴，並以符合規則的輸出型別取代傳輸層輸出。
+先檢查介面與實作各自提供了幾個操作，包括繼承的多載。再依診斷訊息核對回傳型別、最後一個參數及輸入資料。依[入口與使用案例的分工](../product/rule-design-rationale.md#delivery)，將傳輸資料轉成應用程式的輸入，把結果交回入口組成回應。若還需要接收派送命令，可另外建立[派送處理常式](APDDD1017.md)。
 
 ## 已知限制與例外
 
-shape 支援有效介面繼承、泛型替換、class 繼承／override、public 同簽章 hiding 及顯式實作；同簽章 hiding 保留最衍生方法，不同 overload 仍分開計算。Guid／日期純量、Task 與 CancellationToken 必須是真正 BCL 定義。transport 使用明確 mapping 或真正平台組件／namespace；檢查陣列／泛型引數至八層，以及一層 public instance field/property（含繼承）。不追蹤任意深層物件、private storage、反射或 helper effect；超出此深度未分析，零診斷不是傳輸中立證明。ValueTask 不在已選 canonical 回傳形狀。
+分析器會考慮泛型引數替換、繼承、覆寫和明確介面實作。若衍生類別用相同簽章隱藏公開基底方法，實作端只計算衍生方法。參數不同的多載仍分別計算。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+傳輸角色依明確設定或平台組件和命名空間辨識。輸入名稱以 `Command`、`Query` 或 `Request` 結尾，可能不符合 `Input` 命名約定，單憑名稱無法認定它來自傳輸框架。
+
+分析器會檢查陣列元素、泛型引數及一層公開執行個體欄位或屬性，包含繼承成員，走訪深度上限為 8。更深的物件內容、私用狀態、反射、工具產生的程式碼以及方法是否真的遵守取消要求，都無法由這項檢查證明。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `framework`，或以 `<Rule id="APDDD1015" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1015.severity = error
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1015`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1015.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- 實作：[UseCaseServiceProviderInjectionAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs)。
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`UseCaseServiceProviderInjectionAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [UseCaseServiceProviderInjectionAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/UseCaseServiceProviderInjectionAnalyzer.cs)、[RepositoryPortView.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RepositoryPortView.cs)、[KnownSymbols.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/KnownSymbols.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [UseCaseServiceProviderInjectionAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/UseCaseServiceProviderInjectionAnalyzerTests.cs)、[DeliveryComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs)、[ApplicationBoundaryPrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ApplicationBoundaryPrecisionTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-USECASE-001` 對應 `APDDD1015`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

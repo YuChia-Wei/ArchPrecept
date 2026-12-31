@@ -11,62 +11,77 @@ canonical_path: docs/diagnostics/APDDD1030.md
 
 ## 目的與預設嚴重性
 
-Entity 將時鐘存入欄位、暴露為屬性或透過建構式接收時鐘，會使其生命週期與時間服務耦合。
+把時鐘放進 `readonly` 欄位，就能讓優惠的判斷結果固定下來嗎？
 
-| 項目 | 值 |
-| --- | --- |
-| 預設嚴重性 | `error` |
-| 啟用條件 | 官方 Entity 與 Aggregate Root 契約預設啟用。自有契約可選 `ddd` 或個別啟用 |
+`readonly` 只能防止欄位被重新指派。同一個 `TimeProvider` 仍可在不同時刻傳回不同的時間。這條規則會指出實體用來接收、保存或提供時鐘的宣告。
+
+預設為錯誤（`error`）。採用 ArchPrecept 的實體或聚合根契約時預設啟用。使用自訂契約時，需明確設定 `entity` 或 `aggregate` 角色，再啟用這條規則。
+
+## 設計理由與取捨
+
+若優惠建立時就要記住生效時間，保存當時的時間值就夠了。若保存的是時鐘，從資料庫還原優惠時還得取得一個時鐘物件。改存時間值後，建立與還原的流程都可以直接使用業務資料。需要判斷目前是否生效時，呼叫端再提供判斷時間。[領域模型的時間依據](../product/rule-design-rationale.md#domain)
 
 ## 適用範圍與觸發條件
 
-檢查明確宣告的欄位、非索引屬性，以及建構式參數的直接型別。`System.TimeProvider` 及其衍生型別均屬時鐘相依。位置 record 的建構式參數及其自動產生的屬性使用同一個來源位置，只回報一次。
+分析器檢查實體和聚合根明確宣告的欄位、非索引屬性及建構子參數。只要型別是 `System.TimeProvider`、它的衍生型別，或可由泛型條件約束確認為時鐘，就會在宣告處回報。檢查不要求成員為公開，也不要求實際呼叫時鐘。
 
-適用於以內建契約、繼承契約或精確角色映射辨識的 Entity 與 Aggregate 類別或結構，包含 record。以下範例假設 `IModel` 已映射為 `entity`。
+以主要建構子參數宣告 `record` 時，參數與自動產生的同名屬性共用一個位置，只回報一次。
 
 ## 違規範例
 
+下例的建構子參數與欄位分別宣告了時鐘，因此會看到兩筆診斷。
+
 ```csharp
-class Offer : IModel
+using System;
+using ArchPrecept.Contracts.Domain;
+
+public sealed class Offer : IDomainEntity<int>
 {
     private readonly TimeProvider clock;
-    public Offer(TimeProvider clock) => this.clock = clock;
+    public int Id { get; }
+
+    public Offer(int id, TimeProvider clock)
+    {
+        Id = id;
+        this.clock = clock;
+    }
 }
 ```
 
-唯讀屬性也會暴露時鐘。以下屬性沒有 backing field，Analyzer 仍會在 `Clock` 的宣告處回報一次 APDDD1030。
-
-```csharp
-class Offer : IModel
-{
-    public TimeProvider Clock => TimeProvider.System;
-}
-```
-
-這個 getter 只回傳時鐘物件。若 Entity 進一步呼叫 `Clock.GetUtcNow()`，該次讀時另屬 [APDDD1029](APDDD1029.md) 的檢查範圍。
+即使改成 `public TimeProvider Clock => TimeProvider.System;`，也會在 `Clock` 上回報。這個屬性沒有另外保存時鐘，卻仍提供了時鐘物件。
 
 ## 合規範例
 
+如果只需要生效時間，由建構子接收當時的時間值即可。
+
 ```csharp
-class Offer : IModel
+using System;
+using ArchPrecept.Contracts.Domain;
+
+public sealed class Offer(int id, DateTimeOffset startsAt) : IDomainEntity<int>
 {
-    public Offer(DateTimeOffset startsAt) => StartsAt = startsAt;
-    public DateTimeOffset StartsAt { get; }
+    public int Id { get; } = id;
+    public DateTimeOffset StartsAt { get; } = startsAt;
 }
 ```
 
 ## 修正指引
 
-讓 Use Case 持有時鐘，建立 Entity 時傳入代表生效、建立或截止時間的值。欄位與建構式參數分別是宣告位置，兩者都應改為領域需要的資料。
+逐一確認時鐘的用途。建立後就固定的時間，改由建構子接收並存入屬性。每次操作才決定的時間，改由呼叫端傳值給對應的方法。記得一併移除已無用途的時鐘欄位與建構子參數。
 
 ## 已知限制與例外
 
-規則檢查宣告型別。自有 `IClock` 介面、型別為 `object` 的成員及任意泛型容器內的時鐘超出此範圍。一般方法的時鐘參數另由 APDDD1031 提示。
+檢查以宣告型別為準，不展開任意泛型容器，也不推測 `object` 內的物件或自訂 `IClock` 的用途。索引子及工具產生的程式碼會略過。方法接收時鐘由 [APDDD1031](APDDD1031.md) 檢查，實際讀取現在時間則由 [APDDD1029](APDDD1029.md) 檢查。
 
 ## 設定與 Suppression
 
-可在 AdditionalFiles 使用 `<Rule id="APDDD1030" enabled="true" />` 個別啟用，或用 `.editorconfig` 調整已啟用規則的嚴重性。臨時例外可在最小範圍使用 `#pragma warning disable APDDD1030` 與 `restore`，並保留理由。 [設定與優先序](../product/analyzer-policy.md)
+在[分析器設定檔](../product/analyzer-policy.md)選用 `ddd` 規則組，或以 `<Rule id="APDDD1030" enabled="true" />` 單獨啟用這條規則。
+
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1030.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-`EntityPurityAnalyzer` 執行檢查，`EntityPurityAnalyzerTests` 包含正反例與角色辨識案例。實作與測試檔案位置見[規則目錄](../../rules/catalog.xml)。
+- 檢查邏輯見 [EntityPurityAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs)、[EntityRuleFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/EntityRuleFacts.cs)、[KnownSymbols.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/KnownSymbols.cs)。
+- 測試案例見 [EntityPurityAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-ENTITY-006` 對應 `APDDD1030`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

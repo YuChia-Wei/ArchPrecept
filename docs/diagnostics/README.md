@@ -11,61 +11,119 @@ canonical_path: docs/diagnostics/README.md
 
 建置時看到 `APDDD` 開頭的診斷訊息，可以用完整編號在這裡查詢。每一頁都會說明 `ArchPrecept.Analyzers.Core` 在什麼情況下回報問題，並列出修改前後的程式碼、已知限制、設定與抑制方式，以及對應的實作和測試。
 
-產品規則的 Rule ID、Diagnostic ID、Profile 與診斷描述項由同一份 [Catalog](../../rules/catalog.xml) 提供。設定錯誤與評估範圍另由 `APDDD0001` 和 `APDDD0002` 回報。共同設定與角色證據見 [Analyzer 採用政策](../product/analyzer-policy.md)。
-
-[規則設計理由](../product/rule-design-rationale.md)說明共同架構責任及產品取捨，[方法論與平台來源](../product/methodology-references.md)限定作者原則與具體產品政策的關係。每份手冊的「設計理由與取捨」說明該項限制為何存在；「適用範圍與觸發條件」及「已知限制與例外」則描述目前已實作的子集。合規範例只表示符合該項展示的檢查條件，不表示完整架構或執行期行為已通過。
+找不到預期的診斷時，先查看 [APDDD0001](APDDD0001.md) 和 [APDDD0002](APDDD0002.md)。前者指出設定錯誤，後者說明分析器辨識出了哪些型別、哪些規則適用，以及哪些部分無法評估。
 
 ## 使用方式
 
-Roslyn 診斷 ID 由 `APDDD` 加上四位數字組成。`AP` 是 ArchPrecept，`DDD` 是 Domain-Driven Design，代表這套分析器支援 DDD 的產品方向。個別規則的設計可依據 DDD、Clean Architecture、ASP.NET Core 平台慣例或 ArchPrecept 的產品政策。[方法論與平台來源](../product/methodology-references.md)
+1. 在[診斷目錄](#diagnostic-目錄)找到完整編號，對照診斷標示的型別、成員或呼叫位置。
+2. 確認規則是否啟用，並核對「適用範圍與觸發條件」與「已知限制與例外」。若同一行有多筆診斷，請分別查看它們指出的相依、宣告或操作。
+3. 依「修正指引」調整後重新建置。若確有需要保留的例外，再依[嚴重性與局部抑制](#調整嚴重性與局部抑制)縮小影響範圍。
 
-建置訊息、IDE、`.editorconfig`、XML 的 `<Rule id>` 與 suppression 都使用完整的 Roslyn 診斷 ID，例如 `APDDD1001`。同一條產品規則在 Catalog 裡有架構規則 ID，例如 `AP-REPOSITORY-001`。`APDDD0001` 與 `APDDD0002` 分別回報設定及評估範圍。`0.1.0` 包含 `APDDD1001` 到 `APDDD1024`。0.2.0 新增的 Entity 規則為 `APDDD1025` 到 `APDDD1032`。
-
-早期預覽版的 `DBA` 前綴源自 Dotnet Backend Analyzers。升級至 `0.1.0-preview.2` 時，新 ID 沿用原來的四位數字，例如 `DBA1001` 對應 `APDDD1001`。若仍使用 `0.1.0-preview.1`，請查該版固定手冊。[原始 Dotnet Backend Analyzers](https://github.com/YuChia-Wei/ai-collaboration-framework/blob/v0.0.2/tools/DotnetBackendAnalyzers/README.md#L1-L9) · [升級診斷設定與報告](../package-usage.md#從預覽版升級-diagnostic-id) · [0.1.0-preview.1 診斷手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/diagnostics/README.md)
-
-1. 從下表選取建置或 IDE 回報的 `APDDD` ID。
-2. 先確認「適用範圍與觸發條件」與「已知限制與例外」是否適用於目標程式碼。
-3. 依「修正指引」調整程式碼；若例外是經過刻意核准的架構選擇，依「設定與 Suppression」留下可追溯的 suppression。
-
-分析器專案也提供 [severity 範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)；接線與建置方式請見其 [README](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
+例如 [APDDD1025](APDDD1025.md) 會指出實體對外開放的寫入存取子，[APDDD1027](APDDD1027.md) 則會指出誰直接改寫了既有實體。要處理這兩筆診斷，可以先把寫入改成呼叫領域方法，再縮小屬性的寫入權限。
 
 ## Diagnostic 目錄
 
-| Diagnostic ID | 摘要 | 預設嚴重性 |
-|---|---|---|
-| [APDDD0001](APDDD0001.md) | 無效設定／無法解析的明確 mapping，不能當成零診斷通過。 | `error` |
-| [APDDD0002](APDDD0002.md) | 組件角色摘要、明確宣告的型別範圍及成員缺口。0.3.0 另提供 APDDD1031 方法檢查紀錄。 | `info` |
-| [APDDD1001](APDDD1001.md) | 維持 Aggregate、Query 與相容性 Repository 合約的語意邊界。 | `error` |
-| [APDDD1002](APDDD1002.md) | 禁止 Use Case 或 Handler 注入 `IServiceProvider`。 | `error` |
-| [APDDD1003](APDDD1003.md) | 禁止 Aggregate／Entity 相依已辨識 DbContext。 | `warning` |
-| [APDDD1004](APDDD1004.md) | 要求已辨識 Controller 具有有效 `ApiControllerAttribute`。 | `warning` |
-| [APDDD1005](APDDD1005.md) | 禁止 Controller 直接存取持久化。 | `error` |
-| [APDDD1006](APDDD1006.md) | 禁止 Controller 直接建立 Handler 或 Use Case。 | `error` |
-| [APDDD1007](APDDD1007.md) | 要求 Mapper 為 `static` 類別。 | `warning` |
-| [APDDD1008](APDDD1008.md) | 禁止 Mapper 相依應用或持久化服務。 | `warning` |
-| [APDDD1009](APDDD1009.md) | 要求事件溯源 Aggregate 經由事件轉換變更狀態。 | `warning` |
-| [APDDD1010](APDDD1010.md) | 禁止 Use Case 使用 Service Locator 或屬性注入。 | `error` |
-| [APDDD1011](APDDD1011.md) | 禁止 Handler 混合 Command 與 Query 職責。 | `error` |
-| [APDDD1012](APDDD1012.md) | 禁止 Use Case 直接建立 Repository。 | `error` |
-| [APDDD1013](APDDD1013.md) | 禁止 Projection 執行持久化寫入。 | `warning` |
-| [APDDD1014](APDDD1014.md) | 要求 Controller 依賴 Use Case 邊界。 | `error` |
-| [APDDD1015](APDDD1015.md) | 驗證 Use Case 的標準契約形狀。 | `error` |
-| [APDDD1016](APDDD1016.md) | 禁止 Use Case 依賴被禁止的型別。 | `error` |
-| [APDDD1017](APDDD1017.md) | 要求派送 Handler 宣告剛好一個不同 Use Case 相依型別。 | `error` |
-| [APDDD1018](APDDD1018.md) | VO 不得包含一般 setter、mutable field 或已知可變集合。 | `warning`，ddd opt-in |
-| [APDDD1019](APDDD1019.md) | VO 不得直接或經已知容器參考 Entity。 | `warning`，ddd opt-in |
-| [APDDD1020](APDDD1020.md) | Outbound Adapter 的公開欄位、屬性與非 Port 方法不得直接暴露已辨識的持久化型別。 | `warning`，adapters |
-| [APDDD1021](APDDD1021.md) | 對外公開的具體 Outbound Adapter 應宣告為 sealed 或縮小可見性。 | `warning`，framework |
-| [APDDD1022](APDDD1022.md) | 禁止已辨識的 gRPC／背景服務入口直接存取持久化。 | `error`，delivery |
-| [APDDD1023](APDDD1023.md) | 禁止 gRPC／背景服務入口直接建立 Handler 或 Use Case。 | `error`，delivery |
-| [APDDD1024](APDDD1024.md) | 限制 gRPC／背景服務入口可透過建構式注入的相依。 | `error`，delivery |
-| [APDDD1025](APDDD1025.md) | 限制 Entity 對組件內或外部呼叫端開放一般 setter。 | `warning`，ddd |
-| [APDDD1026](APDDD1026.md) | 限制 Entity 的公開實例成員暴露可修改集合。 | `warning`，ddd |
-| [APDDD1027](APDDD1027.md) | 限制其他型別直接寫入 Entity 欄位或屬性。 | `warning`，ddd |
-| [APDDD1028](APDDD1028.md) | 限制以物件初始設定式建立 Entity 的位置。 | `warning`，ddd |
-| [APDDD1029](APDDD1029.md) | 檢查 Entity 直接讀取目前時間。 | `warning`，ddd |
-| [APDDD1030](APDDD1030.md) | 檢查 Entity 的時鐘欄位、屬性與建構式參數。 | `error`，ddd |
-| [APDDD1031](APDDD1031.md) | 提示一般 Entity 方法透過參數接受時鐘。 | `info`，ddd |
-| [APDDD1032](APDDD1032.md) | 檢查 Entity 的已知 I/O 相依及非同步方法。 | `warning`，ddd |
+下表列出診斷的預設嚴重性。這份表包含所有可用的診斷，實際啟用哪些規則，還要看契約、規則組與專案設定。
 
-0.3.0 預設啟用[官方契約對應的規則](../product/analyzer-policy.md#目前預設與選用)。未指定 Profile 時另套用 `legacy` 的 APDDD1001–APDDD1017。自有契約沿用 Profile 與逐條設定。一般規則診斷提供 Rule ID、角色、證據、信心與 HelpLink，可透過 `dotnet build -p:ErrorLog=diagnostics.sarif` 取回。判讀時請一併核對規則涵蓋的條件及實際編譯範圍。[評估範圍](APDDD0002.md) · [穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)
+| 診斷編號 | 檢查內容 | 預設嚴重性 |
+| --- | --- | --- |
+| [APDDD0001](APDDD0001.md) | 驗證分析器設定，指出無效的規則組、角色及無法解析的契約。 | `error` |
+| [APDDD0002](APDDD0002.md) | 列出組件、型別與成員的評估狀態，說明哪些檢查無法完成。 | `info` |
+| [APDDD1001](APDDD1001.md) | 檢查聚合根儲存庫的載入與儲存簽章，以及查詢介面暴露的寫入操作或實體。 | `error` |
+| [APDDD1002](APDDD1002.md) | 使用案例或處理常式直接宣告 `IServiceProvider` 相依。 | `error` |
+| [APDDD1003](APDDD1003.md) | 實體或聚合根直接引用 `DbContext` 或對應的資料庫型別。 | `warning` |
+| [APDDD1004](APDDD1004.md) | 控制器缺少有效的 `ApiControllerAttribute`。 | `warning` |
+| [APDDD1005](APDDD1005.md) | 控制器直接使用 `DbContext`或呼叫寫入方法。 | `error` |
+| [APDDD1006](APDDD1006.md) | 控制器自行建立處理常式或使用案例。 | `error` |
+| [APDDD1007](APDDD1007.md) | 物件對應器沒有宣告為 `static` 類別。 | `warning` |
+| [APDDD1008](APDDD1008.md) | 物件對應器引用儲存庫、使用案例或處理常式。 | `warning` |
+| [APDDD1009](APDDD1009.md) | 事件溯源聚合根在契約指定的 `When` 以外直接改寫自身狀態。 | `warning` |
+| [APDDD1010](APDDD1010.md) | 使用案例或處理常式使用服務定位器，或透過屬性注入取得服務。 | `error` |
+| [APDDD1011](APDDD1011.md) | 同一個型別的 `Handle` 或 `HandleAsync` 同時接收命令與查詢。 | `error` |
+| [APDDD1012](APDDD1012.md) | 使用案例或處理常式直接建立儲存庫。 | `error` |
+| [APDDD1013](APDDD1013.md) | 讀取端投影呼叫已辨識的資料寫入方法。 | `warning` |
+| [APDDD1014](APDDD1014.md) | 控制器建構子直接接收處理常式、訊息匯流排、領域事件分派器、領域服務或不符合例外的資料存取服務。 | `error` |
+| [APDDD1015](APDDD1015.md) | 使用案例的 `ExecuteAsync` 操作、輸入、回傳型別或取消權杖不符合契約。 | `error` |
+| [APDDD1016](APDDD1016.md) | 使用案例直接依賴其他使用案例、訊息匯流排或傳輸框架。 | `error` |
+| [APDDD1017](APDDD1017.md) | 派送處理常式沒有對應到單一使用案例型別，或直接依賴儲存庫、領域服務。 | `error` |
+| [APDDD1018](APDDD1018.md) | 值物件建立後仍可改寫成員，或持有已知可變狀態。 | `warning` |
+| [APDDD1019](APDDD1019.md) | 值物件直接或透過成員、容器持有實體或聚合根。 | `warning` |
+| [APDDD1020](APDDD1020.md) | 對外連接資料庫或訊息系統的轉接器公開了 `DbContext` 或 `DbSet<T>` 等型別。 | `warning` |
+| [APDDD1021](APDDD1021.md) | 具體轉接器可由外部組件存取，也允許繼承。 | `warning` |
+| [APDDD1022](APDDD1022.md) | gRPC 或背景服務直接使用 `DbContext`或呼叫寫入方法。 | `error` |
+| [APDDD1023](APDDD1023.md) | gRPC 或背景服務自行建立處理常式或使用案例。 | `error` |
+| [APDDD1024](APDDD1024.md) | gRPC 或背景服務直接接收處理常式、訊息匯流排、領域服務、領域事件分派器、儲存庫或查詢服務。 | `error` |
+| [APDDD1025](APDDD1025.md) | 實體的屬性或索引子允許一般呼叫端在初始化後直接寫入。 | `warning` |
+| [APDDD1026](APDDD1026.md) | 實體透過公開欄位或屬性提供可修改的集合。 | `warning` |
+| [APDDD1027](APDDD1027.md) | 其他型別直接改寫既有實體的欄位或屬性。 | `warning` |
+| [APDDD1028](APDDD1028.md) | 呼叫端在允許範圍以外用初始化器逐項設定新實體。 | `warning` |
+| [APDDD1029](APDDD1029.md) | 實體直接讀取現在時間。 | `warning` |
+| [APDDD1030](APDDD1030.md) | 實體以欄位、屬性或建構子參數接收或提供時鐘。 | `error` |
+| [APDDD1031](APDDD1031.md) | 實體的一般方法或明確介面實作接收時鐘參數。 | `info` |
+| [APDDD1032](APDDD1032.md) | 實體依賴已辨識的外部服務，或宣告非同步方法。 | `warning` |
+
+## 哪些規則會啟用
+
+未指定規則組時會套用 `legacy`，涵蓋 `APDDD1001` 到 `APDDD1017`。從 0.3.0 起，實作或繼承 ArchPrecept 官方契約的型別，還會預設啟用[對應的檢查](../product/analyzer-policy.md#目前預設與選用)。例如採用 `IValueObject` 的型別，即使沒有另選 `ddd`，也會檢查 [APDDD1018](APDDD1018.md) 和 [APDDD1019](APDDD1019.md)。
+
+使用自己的契約時，可以只安裝分析器，在設定檔指定 `Role`，並選擇規則組或逐條啟用。只靠名稱辨識的角色，可信程度較低。部分規則需要內建契約或明確的角色設定，即使名稱相符也不會執行。
+
+若要追蹤特定型別，可以用 `Expected` 宣告要核對的型別與角色。`Expected` 不會指派角色，也不會啟用規則。一般違規診斷會提供受檢型別、角色、辨識依據、可信程度和說明連結。要保存這些資料，可依 [APDDD0002 的說明](APDDD0002.md) 產生編譯器的靜態分析結果檔（SARIF）。`applicable` 只代表符合適用條件，不能單憑這筆紀錄或零違規就認定所有檢查都已通過。
+
+## 調整嚴重性與局部抑制
+
+在建置訊息、開發環境、`.editorconfig`、XML 的 `<Rule id>` 和 `#pragma` 指示詞中，都要使用完整的診斷編號，例如 `APDDD1001`。同一條規則在[規則目錄](../../rules/catalog.xml)中的架構規則編號是 `AP-REPOSITORY-001`。報告分別用 `diagnosticId` 和 `ruleId` 保存兩者。
+
+### 啟用或停用規則
+
+透過 MSBuild 的 `AdditionalFiles` 把 `archprecept.repository.xml` 或 `archprecept.project.xml` 傳給編譯器。分析器先讀取共用設定，再套用專案設定。若只有專案需要檢查非 HTTP 入口的資料存取，可以在專案設定加入下列規則。
+
+```xml
+<ArchPrecept version="1">
+  <Rule id="APDDD1022" enabled="true" severity="warning" />
+</ArchPrecept>
+```
+
+已有設定檔時，將 `Rule` 合併至原本的 `ArchPrecept` 元素即可。個別規則的 `enabled="false"` 或 `severity="none"` 可以停用對應的產品規則，包含官方契約預設啟用的檢查。檔案位置、設定合併與角色辨識順序見[分析器採用政策](../product/analyzer-policy.md)。
+
+### 調整已啟用規則的嚴重性
+
+例如要把物件對應器的靜態類別檢查從警告改成錯誤，可以在 `.editorconfig` 加入以下設定。
+
+```ini
+[*.cs]
+dotnet_diagnostic.APDDD1007.severity = error
+```
+
+`error` 代表錯誤，`warning` 代表警告。要設為資訊提示，請使用 `suggestion`，對應表中的 `info`。`silent` 會隱藏一般提示，`none` 則停用該診斷。編譯器會再套用適用的嚴重性與命令列設定。單獨提高嚴重性無法啟用已被規則組或 XML 設定排除的檢查。
+
+[APDDD0001](APDDD0001.md) 是無法調整或抑制的設定錯誤。若要調整 [APDDD0002](APDDD0002.md) 的組件摘要，請使用適用於整個專案的全域設定，因為組件摘要沒有對應的來源檔案。
+
+### 只略過一段程式碼
+
+假設合作方的匯入工具要求建立對應器實例，這個類別就無法宣告成 `static`。保留例外時，請在程式碼旁註明原因，並在類別結束後立即恢復診斷。
+
+```csharp
+public interface IPartnerMapper
+{
+    string Convert(string value);
+}
+
+// 匯入工具會建立 IPartnerMapper 實例，並透過介面呼叫 Convert。
+#pragma warning disable APDDD1007
+public sealed class PartnerMapper : IPartnerMapper
+{
+    public string Convert(string value) => value.Trim();
+}
+#pragma warning restore APDDD1007
+```
+
+這個例外只涵蓋 [APDDD1007](APDDD1007.md)。若 `PartnerMapper` 同時引用儲存庫，[APDDD1008](APDDD1008.md) 仍會檢查。可另參考[嚴重性設定範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)及[分析器的專案設定](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
+
+## 診斷編號與版本
+
+`APDDD` 後方是四位數字。`AP` 代表 ArchPrecept，`DDD` 代表領域驅動設計（Domain-Driven Design）。個別規則也可能依據整潔架構、ASP.NET Core 平台慣例或 ArchPrecept 的產品決策。[規則設計理由](../product/rule-design-rationale.md)與[方法論及平台來源](../product/methodology-references.md)說明這些限制的適用範圍與取捨。
+
+0.1.0 已包含 `APDDD1001` 到 `APDDD1024`，0.2.0 加入 `APDDD1025` 到 `APDDD1032`。0.3.0 新增官方契約的預設檢查，以及 [APDDD1031 的方法評估紀錄](APDDD0002.md#apddd1031-方法檢查)。套件的說明連結會指向該次建置所用的原始碼版本，查閱時請先確認專案實際使用的套件版本。詳見[穩定版相容與維護](../releases/version-policy.md#穩定版相容與維護)。
+
+早期預覽版的 `DBA` 前綴來自 [Dotnet Backend Analyzers](https://github.com/YuChia-Wei/ai-collaboration-framework/blob/v0.0.2/tools/DotnetBackendAnalyzers/README.md#L1-L9)。升級到 `0.1.0-preview.2` 時保留四位數字，例如 `DBA1001` 改成 `APDDD1001`。仍在使用 `0.1.0-preview.1` 的專案，可查閱[當時的診斷手冊](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.1.0-preview.1/docs/diagnostics/README.md)與[升級診斷設定及報告](../package-usage.md#從預覽版升級-diagnostic-id)。

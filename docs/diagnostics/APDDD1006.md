@@ -11,105 +11,91 @@ canonical_path: docs/diagnostics/APDDD1006.md
 
 ## 目的與預設嚴重性
 
-此規則禁止 Controller 直接 `new` 出 Handler 或 Use Case，要求由 composition root 進行相依組合，並讓 Controller 透過明確的 Use Case 介面委派行為。
+控制器已經把確認訂單的工作交給使用案例，為什麼 `new ConfirmOrderUseCase()` 仍然會出錯？
 
-| 項目 | 值 |
-| --- | --- |
-| Diagnostic ID | `APDDD1006` |
-| Descriptor 標題 | `Controller should not construct handlers or use cases` |
-| 類別 | `Architecture` |
-| 預設嚴重性 | `error` |
-| 預設啟用 | 是 |
+這個寫法讓控制器同時決定要使用哪一個實作，以及如何建立它。即使應用程式已經註冊了另一個實作，這個端點仍然會自行建立原來的類別。
+
+`legacy` 和 `web-api` 規則組都會啟用這條規則，預設嚴重性為錯誤（`error`）。
 
 ## 設計理由與取捨
 
-[Ports and Adapters 與 DIP](../product/rule-design-rationale.md#application)支持把入口轉接和具體服務組裝分開。產品要求 Controller 接收已組裝的 Use Case Port，避免 Controller 自行選擇 Handler／Use Case 的具體實作、生命週期及協作者。
-
-代價是新增明確契約與 Composition Root 接線。規則只限制指定應用角色，不禁止建立 Input、DTO 或一般值；此版涵蓋明示 `new T` 及 target-typed `new()`，仍未涵蓋所有 Factory 或反射。
+讓控制器接收組裝好的使用案例，測試時就能替換執行訂單流程的物件。正式執行時，使用案例和相依服務的建立方式也能在應用程式啟動時集中設定。代價是需要維護介面、註冊和生命週期。[交付入口與物件組裝的分工](../product/rule-design-rationale.md#application)
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 controller 的非抽象 class／record。其 `new T(...)` 或 target-typed `new(...)` 型別辨識為 handler 或 use-case 時回報；角色來自中央分類器，而非各規則自行判斷尾碼。
+檢查已辨識為控制器的非抽象類別及記錄類別。分析器可以透過 ASP.NET Core 的 `ControllerBase`、明確的 `controller` 角色設定，或啟用的命名慣例辨識控制器。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+只要控制器直接建立已辨識為處理常式（`handler`）或使用案例（`use-case`）的型別，就會回報。`new ConfirmOrderUseCase()` 會標示型別名稱。若寫成 `ConfirmOrderUseCase operation = new();`，則會標示 `new()`。巢狀型別自行判斷角色。
 
 ## 違規範例
 
+這裡用預設的 `legacy` 命名慣例辨識 `ConfirmOrderUseCase`。實際的訂單處理省略，問題在於物件由控制器建立。
+
 ```csharp
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 
-public sealed class CreateResourceHandler { }
+public sealed class ConfirmOrderUseCase
+{
+    public Task ExecuteAsync(int orderId, CancellationToken cancellationToken) =>
+        Task.CompletedTask;
+}
 
 [ApiController]
-public sealed class ResourceController : ControllerBase
+[Route("orders")]
+public sealed class OrdersController : ControllerBase
 {
-    public object Execute()
+    [HttpPost("{id:int}/confirm")]
+    public Task Confirm(int id, CancellationToken cancellationToken)
     {
-        return new CreateResourceHandler();
+        ConfirmOrderUseCase operation = new();
+        return operation.ExecuteAsync(id, cancellationToken);
     }
 }
 ```
-
-`new CreateResourceHandler()` 直接觸發 `APDDD1006`。
 
 ## 合規範例
 
+改由建構子接收使用案例介面，控制器保留參數轉換與呼叫工作。
+
 ```csharp
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 
-public interface ICreateResourceUseCase
+public interface IConfirmOrderUseCase
 {
-    void Execute();
+    Task ExecuteAsync(int orderId, CancellationToken cancellationToken);
 }
 
 [ApiController]
-public sealed class ResourceController : ControllerBase
+[Route("orders")]
+public sealed class OrdersController(IConfirmOrderUseCase confirmOrder) : ControllerBase
 {
-    private readonly ICreateResourceUseCase useCase;
-
-    public ResourceController(ICreateResourceUseCase useCase)
-    {
-        this.useCase = useCase;
-    }
-
-    public void Execute()
-    {
-        useCase.Execute();
-    }
+    [HttpPost("{id:int}/confirm")]
+    public Task Confirm(int id, CancellationToken cancellationToken) =>
+        confirmOrder.ExecuteAsync(id, cancellationToken);
 }
 ```
 
-Use Case 實作與其相依應在 composition root 註冊與組合；Controller 只持有明確抽象。
-
 ## 修正指引
 
-1. 刪除 Controller 中 `new SomeHandler(...)` 或 `new SomeUseCase(...)` 的組合邏輯。
-2. 定義並注入對應的 Use Case 介面，讓 Controller 只呼叫 Application 行為。
-3. 在 composition root 註冊 Use Case 實作及其 Infrastructure 相依，讓容器處理生命週期與組合。
-4. 若目前架構以 Handler 作為入口，先將 Handler 調整為適配一個 Use Case，再由 Controller 依產品採用模型注入 Use Case 抽象。
+先找出由控制器建立的具體類別。讓它實作代表這個流程的使用案例介面，在應用程式的組裝位置註冊實作，再透過建構子取得介面。若原本建立的是處理常式，請一併檢視 [APDDD1014](APDDD1014.md)，直接注入處理常式仍可能違規。
 
 ## 已知限制與例外
 
-檢查明示與 target-typed object creation，不分析 factory、反射或 DI resolve；Controller 中所有呼叫是否正確協調仍需行為測試。
-
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+可以建立一般輸入、回應或資料傳輸物件，只要它們沒有被辨識為受限角色。分析器不追蹤工廠方法、反射、容器解析和其他方法內部如何建立物件。物件生命週期與實際呼叫順序仍須另外驗證。gRPC 和背景服務的對應檢查見 [APDDD1023](APDDD1023.md)。抽象控制器與工具產生的程式碼會略過。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `web-api`，或以 `<Rule id="APDDD1006" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1006.severity = error
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1006`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1006.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- HTTP 分析器與共用物件建構判定。 [ControllerComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs) · [DeliveryBoundaryChecks.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryBoundaryChecks.cs)
-- gRPC 與背景服務的對應規則。 [APDDD1023](APDDD1023.md)
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`ControllerComplianceAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [ControllerComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/ControllerComplianceAnalyzer.cs)、[DeliveryBoundaryChecks.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryBoundaryChecks.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [ControllerComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ControllerComplianceAnalyzerTests.cs)、[ApplicationBoundaryPrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ApplicationBoundaryPrecisionTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-HTTP-003` 對應 `APDDD1006`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)

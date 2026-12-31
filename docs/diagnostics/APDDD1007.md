@@ -11,77 +11,71 @@ canonical_path: "docs/diagnostics/APDDD1007.md"
 
 ## 目的與預設嚴重性
 
-- **Diagnostic ID**：<code>APDDD1007</code>
-- **標題**：Mapper should be static
-- **預設 severity**：<code>Warning</code>（預設啟用）
+把訂單轉成摘要只要複製兩個欄位，每次都得先建立一個 `OrderMapper` 嗎？
 
-此規則將 Mapper 選定為無執行個體狀態的純物件轉換角色。以 <code>static</code> 類別表達形式限制，可避免 Mapper 形成建構子注入圖或保存執行個體狀態；此檢查本身不證明決定性。
+若這個型別的工作只是轉換已經取得的資料，ArchPrecept 希望呼叫端直接使用靜態方法。這條規則檢查的是對應器類別本身的宣告。
+
+`legacy` 和 `framework` 規則組都會啟用這條規則，預設嚴重性為警告（`warning`）。
 
 ## 設計理由與取捨
 
-[純物件 Mapper 的角色及取捨](../product/rule-design-rationale.md#mapper)以責任分離原則為基礎，再由產品選定 `static` 類別，讓此角色沒有執行個體狀態與注入圖。DDD、Clean Architecture 或 SOLID 並沒有要求所有轉換器使用相同語法。
+[純物件對應器的設計](../product/rule-design-rationale.md#mapper)採用靜態類別，讓轉換不需要執行個體狀態或建構子注入。代價是無法透過不同的執行個體替換轉換策略。若轉換需要查價、讀取使用者資料或依時區選擇策略，應先釐清由誰取得這些輸入。
 
-代價是純 Mapper 不以執行個體多型或服務注入完成轉換；需要補資料、時鐘或策略的元件須按其實際責任另行設計。現版只檢查 IsStatic；靜態可變狀態、I/O、決定性及資料完整性仍須另外驗證，不能只加 `static` 就宣稱純轉換。
+要求使用 `static` 是 ArchPrecept 選用的寫法。單一職責原則本身並未限定物件轉換的語法。
 
 ## 適用範圍與觸發條件
 
-檢查已辨識為 mapper 的 class／record／struct；非 `static` 時回報。這是 `framework` Profile 選定的靜態 Mapper 慣例，不是所有 CA／HexArch 專案的通用必要條件。
+檢查已辨識為 `mapper` 的類別、結構及記錄型別。只要型別本身沒有宣告為 `static`，就會在型別名稱上回報。即使每個方法都是靜態方法，一般類別仍不符合這項規則。
 
-角色由共用 `RoleClassifier` 辨識：明確 mapping → 內建／繼承契約 → 可選命名慣例。所有一般規則略過 generated code。目前未設定時採 `legacy`，以下名稱式範例以此預設為前提；選定 Profile 與規則適用性見 [設定與角色契約](../product/analyzer-policy.md) 與 [唯一 Catalog](../../rules/catalog.xml)。
+下例使用預設的 `legacy` 命名慣例，`OrderMapper` 因為名稱以 `Mapper` 結尾而受檢查。若關閉命名慣例，要另外設定對應器角色。
 
 ## 違規範例
 
-~~~csharp
-public sealed record Order(string Id);
-public sealed record OrderDto(string Id);
+`ToSummary` 沒有讀取執行個體的資料，呼叫端卻必須先建立 `OrderMapper`。
+
+```csharp
+public sealed record Order(int Id, decimal Total);
+public sealed record OrderSummary(int Id, decimal Total);
 
 public sealed class OrderMapper
 {
-    public OrderDto ToDto(Order order) => new(order.Id);
+    public OrderSummary ToSummary(Order order) => new(order.Id, order.Total);
 }
-~~~
-
-<code>OrderMapper</code> 名稱符合 Mapper 辨識條件，但類別不是 <code>static</code>，因此會回報 <code>APDDD1007</code>。
+```
 
 ## 合規範例
 
-~~~csharp
-public sealed record Order(string Id);
-public sealed record OrderDto(string Id);
+將型別與方法都宣告為 `static`，呼叫端便能直接使用 `OrderMapper.ToSummary(order)`。
+
+```csharp
+public sealed record Order(int Id, decimal Total);
+public sealed record OrderSummary(int Id, decimal Total);
 
 public static class OrderMapper
 {
-    public static OrderDto ToDto(Order order) => new(order.Id);
+    public static OrderSummary ToSummary(Order order) => new(order.Id, order.Total);
 }
-~~~
+```
 
 ## 修正指引
 
-1. 若型別確實只負責資料轉換，將類別及其操作改為 <code>static</code>。
-2. 將需要查詢 Repository、呼叫 Use Case 或保存狀態的工作移至呼叫端或應用服務；Mapper 只接收已備妥的輸入資料。
-3. 若型別不是 Mapper，請改用能正確表達角色的名稱，而非以 <code>Mapper</code> 結尾。
+先檢查原有的欄位和建構子參數。把轉換需要的資料改由方法參數傳入，將查詢和策略選擇交給呼叫端。接著才調整類別及方法宣告，並移除建立對應器的程式碼。若元件實際負責資料庫讀寫，應重新確認 `mapper` 角色是否合適。
 
 ## 已知限制與例外
 
-不證明 Mapper 是純函式、deterministic 或沒有靜態可變狀態。static Mapper 若使用 Repository，仍由 APDDD1008 回報；若只修改 static counter 或呼叫未識別 I/O，APDDD1007 可能不報，但不得據此宣稱純轉換。需要查詢／時鐘／使用者資料的 Enricher 或 persistence Data Mapper 是另一責任，須按真實角色命名／映射。停用規則只是不執行本政策，並非新增合法 instance Mapper 模式。
+分析器不會驗證輸出是否完整、相同輸入是否一定產生相同結果，或方法是否改動共用的靜態狀態。請另外測試金額、空值及巢狀集合等實際轉換結果。
 
-診斷 properties 記錄 ruleId、role、roleEvidence、confidence 與型別。命名慣例是低信心證據；零診斷不能當成完整架構合格。需要覆蓋證據時用 `Expected` 明確宣告範圍，未辨識／generated／停用分別由 APDDD0002 回報；載入或設定失敗另處理。
+工具產生的程式碼會略過。即使對應器已經是靜態類別，若仍引用儲存庫、使用案例或處理常式，還可能觸發 [APDDD1008](APDDD1008.md)。
 
 ## 設定與 Suppression
 
-可用兩層 AdditionalFiles 設定 Profile、明確角色及單一規則 enabled／severity；設定格式與優先序見 [採用政策](../product/analyzer-policy.md)。標準 Roslyn severity 最後套用，但不會自行啟用被 Profile 排除的規則。
+在[分析器設定檔](../product/analyzer-policy.md)選用 `legacy` 或 `framework`，或以 `<Rule id="APDDD1007" enabled="true" />` 單獨啟用這條規則。
 
-```ini
-[*.cs]
-dotnet_diagnostic.APDDD1007.severity = warning
-```
-
-可選 none／silent／suggestion／warning／error。暫時例外可使用最小範圍的 `#pragma warning disable APDDD1007`／restore，並留下理由；不要以改名或整個 repository suppression 代替確認角色。
+規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1007.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
 ## 對應實作與測試
 
-- 實作：[MapperComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/MapperComplianceAnalyzer.cs)。
-- 角色／設定：[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
-- 描述項由 [Catalog](../../rules/catalog.xml) 建立，包含 Rule ID、Profile、機制、來源與 HelpLink；不另維護第二份規則 metadata。
-- 語意案例：`MapperComplianceAnalyzerTests`；共用能力：`SharedRoleIntegrationTests`、`RoleClassifierTests`、`ConfigurationCoverageAnalyzerTests`。
-- 真實套件：現有 [Test-PackageConsumer.ps1](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1) 的 SDK 8／10 consumer；測試與執行可獨立使用。
+- 檢查邏輯見 [MapperComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/MapperComplianceAnalyzer.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
+- 測試案例見 [MapperComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/MapperComplianceAnalyzerTests.cs)、[LocalPredicatePrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/LocalPredicatePrecisionTests.cs)。
+- [規則目錄](../../rules/catalog.xml) 中的 `AP-MAPPER-001` 對應 `APDDD1007`。
+- [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/eng/Test-PackageConsumer.ps1)
