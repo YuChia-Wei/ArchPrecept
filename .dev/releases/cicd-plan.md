@@ -46,13 +46,26 @@ GitHub Packages 與 NuGet.org 使用獨立的 workflow。新版本的發布使�
 <a id="rust-release"></a>
 ## Rust 獨立發行規劃
 
-[Rust CI](../../.github/workflows/rust.yml) 針對 Rust、規則與共用驗收的 PR 執行 [Test-Workspace.ps1](../../eng/rust/Test-Workspace.ps1)，不持有發布權限。現階段只有本機試用。兩個 crate 的 `publish = false` 和 CLI 的本機 path 相依維持不變。
+Rust `0.1.0` 候選版包含[分析核心、CLI 與五個選配契約](../product/rust-analysis.md#套件分工與命名)。[Cargo workspace](../../src/rust/Cargo.toml) 統一版號，原始碼維持 `publish = false`。現有 [Rust CI](../../.github/workflows/rust.yml) 只做檢查。尚未建立發布 workflow。發行標籤規劃用 `rust-v<semver>`，與 .NET 的 `v*`、NuGet 及穩定版手冊索引分開。
 
-1. 先確認 [crate 名稱、數量與 API](../product/rust-analysis.md)。Rust 版本由 `src/rust/Cargo.toml` 管理。規劃以 `rust-v<semver>` 標記同一版的核心與 CLI，與 .NET 的 `v*`、NuGet 版號及穩定版文件索引分開。未建立 Rust 發布 workflow。
-2. 同一提交執行 Rust CI、[跨語言對照](../../tests/conformance/README.md)及受影響的 .NET 檢查。變更共用政策時兩側都要核對。試用範圍沿各自的 bindings 說明，不能由共用 ID 推定兩個語言的檢查等價。
-3. 為 [Cargo 封裝](https://doc.rust-lang.org/cargo/commands/cargo-package.html)準備可獨立建置的核心。原始碼的 `include_str!` 使用 repository 根目錄檔案，`cargo package --list` 預設不會帶入這些 XML。規劃在隔離的封裝目錄從同一提交帶入 `catalog.xml`、`rust/bindings.xml` 和 Rust 設定 schema，逐檔核對內容，再讓嵌入路徑指向套件內的檔案。測試 fixture 含獨立 Cargo manifest，須連同測試驗證可用性，或只在原始碼執行測試並在封裝時排除這些測試。公開前一併核對 README、授權、第三方套件與最低 Rust 版本。
-4. CLI 宣告與核心一致的[版本相依](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#multiple-locations)。在未上架時，以解開的核心成品做本機替換，先驗證 CLI 封裝及兩個範例輸出。隔離副本已驗證此做法可行，尚未自動化發行。這個替換只用於離線驗收。
-5. 確認 crates.io 帳號、名稱與發布權限並取得發布授權後，先發布核心，確認 registry 可取得該版，再移除本機替換，驗證並發布 CLI。另用乾淨的 consumer 從 registry 驗證 dev-dependency 和子命令。依 [Cargo 發行指南](https://doc.rust-lang.org/cargo/reference/publishing.html)核對實際成品，不將本機結果列為 registry 驗收。
+### 在本機驗收七個成品
+
+從同一份候選原始碼執行 [Test-Workspace.ps1](../../eng/rust/Test-Workspace.ps1)，再執行 [Build-Packages.ps1](../../eng/rust/Build-Packages.ps1)。使用 PowerShell 7.4 以上及含 Clippy、rustfmt 的 stable Rust。`$outputDirectory` 指向原始碼以外、尚不存在的新輸出目錄。
+
+```powershell
+./eng/rust/Test-Workspace.ps1
+./eng/rust/Build-Packages.ps1 -OutputDirectory $outputDirectory
+```
+
+1. 先執行格式、Clippy、測試、建置及[跨語言對照](../../tests/conformance/README.md)。共用規則有變更時也執行受影響的 .NET 檢查。發行前核對公開 API、使用指南、第三方聲明、相依與最低 Rust 版本。
+2. 封裝腳本只對隔離副本指定 `crates-io`，帶入授權、說明、共用目錄、Rust 映射與 schema。執行 [`cargo package --workspace --frozen`](https://doc.rust-lang.org/cargo/commands/cargo-package.html) 驗證封裝，使用先前備妥的 Cargo 快取。`packages/` 保留各版 `.crate` 和含 SHA-256 的 `manifest.json`。整合測試的獨立 fixture 留在原始碼。
+3. [Test-PackageConsumer.ps1](../../eng/rust/Test-PackageConsumer.ps1) 從解開的成品建置 CLI，檢查只有分析器、只有契約及合用三種方式。驗證期間以解開的 crate 替換尚未上架的專案相依，核對一般相依樹、事件生命週期和診斷位置。這些步驟都不要求 registry 憑證或上傳。
+
+### 公開發行前
+
+確認 crates.io 帳號、名稱、所有權與發布權限後，依 [Cargo 發行指南](https://doc.rust-lang.org/cargo/reference/publishing.html)與當次發布授權驗證正式來源。先處理沒有內部相依的核心、Domain 和 Messaging。確認 registry 可解析對應版本後，再處理依賴核心的 CLI、依賴 Domain 的 Application 與 Domain.EventSourcing，以及依賴 Messaging 的 Application.Messaging。各組使用[明確版本相依](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#multiple-locations)。
+
+逐項比對實際上傳與驗收的內容，從乾淨環境移除本機替換，重跑 CLI 安裝、dev-dependency、五個契約與組合驗收。只完成本機測試時，保留候選狀態。
 
 ## 文件發布
 

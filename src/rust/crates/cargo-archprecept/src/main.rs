@@ -1,3 +1,4 @@
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 use archprecept_analyzers_core::{Report, check};
 use std::{env, ffi::OsString, fs, path::PathBuf, process::ExitCode};

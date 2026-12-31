@@ -76,23 +76,36 @@ struct Boundary {
     to: String,
 }
 
-/// One rule in one explicitly selected scope, including checks with no findings.
+/// One rule in one evaluated scope, including checks with no findings.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Check {
+    /// Shared APDDD identifier or the independent module dependency check.
     pub diagnostic: String,
+    /// Short description of the policy.
     pub title: String,
+    /// Rule category from the shared catalog, or `boundary` for a module pair.
     pub category: String,
+    /// Relative policy document in the repository, when the catalog defines one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub document: Option<String>,
+    /// How the check was selected (`configuration`, `profile` or `contract`).
     pub activation: &'static str,
+    /// Shared rule identity, absent for a module boundary.
     pub rule_id: Option<String>,
+    /// Effective severity after overrides. All findings affect the exit status.
     pub severity: String,
+    /// Analysis mechanism used by this implementation.
     pub mechanism: String,
+    /// Implementation coverage. A partial check can miss other forms of the violation.
     pub coverage: String,
+    /// Guidance for a finding under the Rust policy.
     pub message: String,
+    /// Selected type, function or source module path.
     pub subject: String,
+    /// Configured dependency paths or built-in symbols used by this rule.
     pub targets: Vec<String>,
+    /// Source sites, sorted and deduplicated within the scope.
     pub findings: Vec<Finding>,
 }
 
@@ -100,45 +113,63 @@ pub struct Check {
 #[derive(Debug, Serialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
 pub struct Finding {
+    /// Source path relative to the scanned root, with forward slashes.
     pub file: String,
+    /// One-based source line.
     pub line: u32,
+    /// One-based character position within the line.
     pub column: u32,
+    /// Evidence at this site, such as `field`, `bound` or `expr`.
     pub kind: String,
+    /// Referenced symbol or the member that triggered the check.
     pub target: String,
+    /// Whether path resolution was uncertain. Review these references before acting.
     pub candidate: bool,
 }
 
-/// An automatic check excluded by policy or lacking a selected target.
+/// A mapped scope excluded by policy or lacking a binding or target.
 #[derive(Debug, Serialize)]
 pub struct Skipped {
+    /// Shared diagnostic identifier.
     pub diagnostic: String,
+    /// Mapped subject which could not be evaluated or was disabled.
     pub subject: String,
+    /// Reason for skipping (`disabled`, `no-mapped-target` or `not-implemented`).
     pub reason: &'static str,
 }
 
 /// Checks from a source scan, independent of compiler lint settings.
 #[derive(Debug, Serialize)]
 pub struct Report {
+    /// Implementation language (`rust`).
     pub language: &'static str,
+    /// Selected workspace directories, absent when scanning a single crate.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub members: Option<Vec<String>>,
+    /// Requested target selector, absent if no target was specified.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target: Option<String>,
+    /// Explicit feature selection, including the empty set when supplied.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub features: Option<Vec<String>>,
+    /// Explicit catalog profiles, independent of automatic contract checks.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub profiles: Vec<String>,
+    /// Scopes that were evaluated, including those with no findings.
     pub checks: Vec<Check>,
+    /// Mapped scopes that did not run. Roles with no known subject are not listed.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub skipped: Vec<Skipped>,
 }
 
 impl Report {
-    /// All selected rules ran without violations or unresolved candidates.
+    /// True when the evaluated checks have no findings or unresolved candidates.
+    /// Inspect [`Self::skipped`] separately to assess coverage.
     pub fn is_clean(&self) -> bool {
         self.checks.iter().all(|check| check.findings.is_empty())
     }
 
+    /// Whether any finding requires confirmation of reference identity.
     pub fn has_candidates(&self) -> bool {
         self.checks
             .iter()
@@ -147,7 +178,13 @@ impl Report {
 }
 
 /// Check a crate or selected workspace members using the contents of archprecept.json.
-/// Invalid, ambiguous or empty selections return an error rather than a passing report.
+/// Use `"{}"` to discover supported ArchPrecept contracts without a file.
+/// Detection can run `cargo metadata --no-deps --frozen` in the scanned project.
+///
+/// # Errors
+///
+/// Returns an error for invalid mappings, failed source or metadata loading,
+/// or a selection that leaves no checks to evaluate.
 pub fn check(root: impl AsRef<Path>, config: &str) -> Result<Report, String> {
     let policy: Policy = serde_json::from_str(config.trim_start_matches('\u{feff}'))
         .map_err(|e| format!("configuration: {e}"))?;

@@ -21,6 +21,10 @@ replacing the example path with the actual type.
 Without a file, the scanner looks for supported ArchPrecept contracts.
 Exit code 0 indicates clean selected checks, 1 indicates findings and 2
 indicates an incomplete evaluation, unresolved candidates or invalid input.
-Review skipped scopes and keep the compiler and Clippy in your workflow.
+The exit status covers evaluated scopes. Inspect `skipped` for missing
+targets, unsupported rules in selected profiles and intentional exclusions.
+Profiles and explicit rules can extend contract checks. Use `disabledRules`
+to turn off a default and `severity` to change the reported level.
+Keep the compiler and Clippy in your workflow.
 
 [ArchPrecept source and documentation](https://github.com/YuChia-Wei/ArchPrecept)

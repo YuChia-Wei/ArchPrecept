@@ -12,6 +12,8 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 
 ## 產品範圍
 
+.NET 版透過 NuGet 發行。Rust `0.1.0` 候選版在同一份原始碼提供架構測試、Cargo 子命令和五個選配契約，尚未上架。兩者共用規則意圖與 APDDD 編號，依各自的實作說明判讀結果。Rust 的使用方式與已知限制見原始碼中的 `docs/rust/getting-started.md` 和 `docs/rust/diagnostics.md`。
+
 | 能力 | 現行範圍 |
 |---|---|
 | Rule Catalog 與 Analyzer | 共用角色辨識、可組合的 Profile 及 Roslyn 語意檢查。適用的角色、Diagnostic 與 severity 見 [Rule Catalog](../../rules/catalog.xml)，用法與已知限制見 [Analyzer 設定](analyzer-policy.md)和[診斷目錄](../diagnostics/README.md)。 |
@@ -19,7 +21,7 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 | Templates 與架構測試 | `dotnet new` 提供 starter、項目範本及多專案共用 Analyzer 設定。xUnit 範本可檢查指定組件間的直接相依。[範本指南](../dotnet/templates.md) · [架構測試](../dotnet/architecture-testing.md) |
 | Repository 符合性工具 | 規劃中的 CI 結果彙整與覆蓋報告。目前可用能力與後續目標見[下節](#後續目標)。 |
 
-現行版本與可取得成品見[套件使用手冊](../README.md)的版本索引。五個契約套件、核心 Analyzer 與 Templates 各有獨立 Package ID，共用產品版號。[版本與支援政策](../releases/version-policy.md)
+現行版本與可取得成品見[套件使用手冊](../README.md)的版本索引。.NET 的五個契約套件、核心 Analyzer 與 Templates 各有獨立 Package ID，共用 .NET 版號。[版本與支援政策](../releases/version-policy.md)
 
 ## 已確認的產品決策
 

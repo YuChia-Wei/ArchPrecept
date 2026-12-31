@@ -2,7 +2,7 @@
 
 ArchPrecept provides a standalone .NET architecture analyzer and optional reference contracts. The analyzer checks aggregate and query responsibilities, application and delivery boundaries, explicit dependencies, event-sourced state transitions, and value object state at compile time. Explicit role mappings let you use your own interfaces and base types. Consumer projects can use .NET SDK 8 or 10. [Platform support and version policy](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/docs/releases/version-policy.md)
 
-The Rust workspace is available for local evaluation in `src/rust`. See `docs/rust/getting-started.md` in a source checkout for the Cargo command and architecture tests. The Rust checks have limited coverage and are separate from the published .NET packages.
+The Rust 0.1.0 candidate in `src/rust` includes a test library, a Cargo command and five optional contract crates. See `docs/rust/getting-started.md`, `docs/rust/diagnostics.md` and `docs/rust/contracts.md` in the source checkout. Rust has partial coverage of the shared rules. The crates are available for local evaluation and have not been published to crates.io.
 
 Version **0.3.1** explains when each diagnostic applies, how to fix it, and what the analyzer can miss. It also adds XML documentation for compiler-generated members of `IntegrationMessageDelivery`. The rules and public APIs are unchanged from 0.3.0. [Release notes and package sources](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/docs/releases/0.3.1.md)
 

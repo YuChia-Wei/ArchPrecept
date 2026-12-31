@@ -1,6 +1,6 @@
 # 用 Rust 檢查架構邊界
 
-Rust 版目前從 ArchPrecept 的原始碼執行。分析核心與 CLI 可搭配[五個選配契約](contracts.md)使用。可以先用命令列掃描既有專案，也可以在架構測試的 `dev-dependencies` 裡引用同一個核心。兩種方式都能指定自有型別，無須實作 ArchPrecept 的 trait。
+Rust `0.1.0` 候選版可從 ArchPrecept 的原始碼執行，尚未發布至 crates.io。分析核心與 CLI 可搭配[五個選配契約](contracts.md)使用。可以先用命令列掃描既有專案，也可以在架構測試的 `dev-dependencies` 裡引用同一個核心。兩種方式都能指定自有型別，無須實作 ArchPrecept 的 trait。
 
 ## 跑一次範例
 
@@ -28,11 +28,13 @@ cargo run --locked -p cargo-archprecept -- check crates/archprecept-analyzers-co
 將上例的角色改為專案中實際的完整型別路徑，把設定存成受檢專案根目錄的 `archprecept.json`。從 `src/rust` 執行 `cargo build --locked -p cargo-archprecept`。可直接執行建置出的 `cargo-archprecept check <目錄>`，或將 Cargo 目標目錄的 `debug` 子目錄加到本次終端的 PATH，使用 [Cargo 子命令](https://doc.rust-lang.org/cargo/reference/external-tools.html#custom-subcommands)。
 
 ```sh
+cargo archprecept --version
+cargo archprecept schema > archprecept.schema.json
 cargo archprecept check ../orders
 cargo archprecept check ../orders --config orders.json --json
 ```
 
-省略目錄時使用目前目錄。指定 `--config` 時，路徑相對於執行命令的目錄。省略時讀取受檢目錄下的 `archprecept.json`。設定的欄位和資料型別見 [JSON Schema](../../rules/rust/configuration.schema.json)。
+省略目錄時使用目前目錄。指定 `--config` 時，路徑相對於執行命令的目錄。省略時讀取受檢目錄下的 `archprecept.json`。若沒有這份預設檔，會以 `{}` 嘗試辨識參考契約。明列不存在的設定檔會回報錯誤。`schema` 會輸出這一版內嵌的 [JSON Schema](../../rules/rust/configuration.schema.json)。
 
 ### 單一 crate 與 workspace
 
@@ -56,31 +58,42 @@ cargo archprecept check ../orders --config orders.json --json
 
 只檢查模組方向時，可以單獨使用 `forbiddenDependencies`。每組 `from`、`to` 都是現有模組的完整路徑。這項檢查使用 `archprecept::forbidden_dependency`，沒有對應的 APDDD 編號。同一組相依可能有多處匯入、型別參考和模式比對。判讀時先看涉及哪些模組和型別。
 
-### 目前能檢查的範圍
+### 選取規則與設定嚴重性
 
-下列五條規則都是**部分支援**。共用 [Rule Catalog](../../rules/catalog.xml) 定義編號、角色與預設嚴重性。[Rust 映射](../../rules/rust/bindings.xml) 指定實作機制、檢查訊息和目標。設定時明列 `rules`，不會自動套用 .NET Profile 或 XML 設定。
+可從[診斷範圍](diagnostics.md)查詢每條規則需要哪些角色。下例用 `ddd` 選取實體相關檢查，額外指定 `APDDD1003`，略過持有時鐘的規則，並將直接讀時列為錯誤。
 
-| Diagnostic | 受檢角色 | 能指出的位置 |
-|---|---|---|
-| [APDDD1003](../diagnostics/APDDD1003.md) | `entity`、`aggregate` | 明列的 `db-context` 出現在型別、trait 約束、直接建立或關聯函式路徑的位置。 |
-| [APDDD1008](../diagnostics/APDDD1008.md) | `mapper` | 型別、trait 約束或運算式路徑引用明列的 `repository`、`use-case` 或 `handler`。 |
-| [APDDD1029](../diagnostics/APDDD1029.md) | `entity`、`aggregate` | 直接呼叫 `std::time::SystemTime::now`、`chrono::Utc::now` 或 `chrono::Local::now`。 |
-| [APDDD1030](../diagnostics/APDDD1030.md) | `entity`、`aggregate` | 結構或列舉欄位、回傳自身的建構函式參數持有 `clock`。也辨識 `Option<Self>` 和 `Result<Self, E>`。 |
-| [APDDD1031](../diagnostics/APDDD1031.md) | `entity`、`aggregate` | 有 `self` 接收者的方法參數含指定的 `clock`，包含能定位的 trait 實作。 |
+```json
+{
+  "profiles": ["ddd"],
+  "rules": ["APDDD1003"],
+  "disabledRules": ["APDDD1030"],
+  "severity": { "APDDD1029": "Error" },
+  "roles": {
+    "entity": ["crate::domain::Order"],
+    "db-context": ["crate::data::Session"],
+    "clock": ["crate::data::Clock"]
+  }
+}
+```
 
-受檢目標須對應到唯一的有效宣告。實體和聚合可使用 `struct` 或 `enum`，Mapper 也可指定獨立函式。相依目標可以是結構、列舉或 trait。取時 API 由映射指定，其他四條至少要設定一個適用目標。時鐘辨識涵蓋直接實作、部分型別別名、明確的泛型限制和 `where` 條件。分析器會檢查已知的標準容器如 `Box`、`Arc` 與 `Option`，不把函式指標的參數或 `PhantomData` 視為持有時鐘。
+這份設定可以直接套用在 Shop 範例。`APDDD1030` 會出現在 `skipped`，有接收者的方法傳入時鐘仍會觸發 `APDDD1031`。
 
-archrules 提供解析過的路徑與測試程式篩選。syn 用來辨識呼叫、參數和欄位。只取得函式值不會觸發讀時診斷。可以加入 `"target": "host"` 或具體的平台 triple，並以 `"features": ["audit"]` 指定啟用的 feature，空陣列表示全部關閉。兩項省略時，工具可能同時掃到多個條件分支。這裡的清單由掃描者提供，不會模擬完整的 Cargo 相依解析。
+- `rules` 啟用指定檢查。明列規則需要受檢角色與適用的目標。`profiles` 依[共用目錄](../../rules/catalog.xml)展開選取範圍，沒有對應主體的規則不會執行。可用的名稱是 `core`、`ddd`、`web-api`、`delivery`、`adapters`、`event-sourcing`、`messaging`、`framework` 和 `legacy`。
+- 支援的參考契約會額外啟用對應的預設檢查，不會因為選了另一個 Profile 就消失。辨識過程可能在受檢目錄執行 `cargo metadata --no-deps --frozen`。只使用自有型別時，請同時設定 `roles` 與 `rules` 或 `profiles`。
+- `disabledRules` 可停用 Profile 或契約帶入的規則。不能將相同編號同時列在 `rules` 與 `disabledRules`。`severity` 可設為 `Info`、`Warning` 或 `Error`，只會改變顯示等級。
+- `target` 可填 `host` 或平台 triple。`features` 可給 `["audit"]` 等清單，`[]` 表示全部關閉。省略時，工具可能掃到多個條件分支。這些值由使用者指定，工具不會重建完整的 Cargo 相依解析。
 
-未追蹤間接呼叫、所有重新匯出、編譯器推斷與任意巨集展開。自訂容器、條件式或 blanket impl 等情況仍可能漏報。請保留專案本來的 Cargo 測試和 [Clippy 設定](https://doc.rust-lang.org/clippy/configuration.html)。本命令不會啟動 Clippy，也不讀取其 suppression。`#[allow(clippy::...)]` 不會關閉這些架構檢查。
+保留專案的編譯、測試與 [Clippy 設定](https://doc.rust-lang.org/clippy/configuration.html)。本命令不會啟動 Clippy，也不讀取其 suppression。`#[allow(clippy::...)]` 不會關閉架構檢查。Rust 的 JSON 設定與 .NET consumer 的 XML 各自生效。
 
 ## 判讀報告
 
-`--json` 會列出語言、選取的 workspace 成員與每項檢查的編號、機制、支援範圍、角色型別和目標。`findings` 的檔案相對於受檢目錄，行、欄從 1 起算。模組或型別引用會列出目標路徑，欄位與方法則列出成員路徑。
+`--json` 會列出語言、選取的 workspace 成員與每項檢查的編號、機制、支援範圍、角色型別和目標。`findings` 的檔案相對於受檢目錄，行、欄從 1 起算。模組或型別引用會列出目標路徑，欄位與方法則列出成員路徑。`activation` 的 `configuration`、`profile`、`contract` 分別代表明列檢查、規則組和契約預設。
+
+`skipped` 若有資料，請逐項查看原因。`disabled` 是設定停用，`no-mapped-target` 代表缺少相依角色，`not-implemented` 表示該規則還沒有 Rust 實作。沒有映射任何受檢主體的角色不會出現在清單中。完全沒有檢查可執行時，命令回傳 `2`。
 
 | 退出碼 | 含義 |
 |---|---|
-| `0` | 選取的檢查沒有命中。範圍外的角色與規則仍未評估。 |
+| `0` | 已執行的檢查沒有命中。另查 `skipped` 及尚未映射的角色。 |
 | `1` | 至少一處命中。預設嚴重性為 Info 或 Warning 的規則也會產生此狀態。 |
 | `2` | 無法完成評估。設定錯誤、無法載入或缺少角色時，JSON 會有 `status: "not-evaluated"` 和 `reason`。若找到尚待確認的引用，請查看 `candidate: true`。此時仍保留其他命中。 |
 
@@ -93,7 +106,7 @@ archrules 提供解析過的路徑與測試程式篩選。syn 用來辨識呼叫
 archprecept-analyzers-core = { path = "../ArchPrecept/src/rust/crates/archprecept-analyzers-core" }
 ```
 
-在該 crate 建立 `tests/architecture.rs` 與根目錄的 `archprecept.json`。下面的測試會在設定無法評估、出現候選或有命中時失敗。單獨執行 `cargo build` 不會觸發這個測試。
+在該 crate 建立 `tests/architecture.rs` 與根目錄的 `archprecept.json`。下面的測試會在設定無法評估、出現候選或有命中時失敗。`is_clean()` 只看實際執行的檢查，需要特定規則時另核對 `checks` 和 `skipped`。單獨執行 `cargo build` 不會觸發這個測試。
 
 ```rust
 #[test]

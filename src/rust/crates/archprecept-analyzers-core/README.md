@@ -16,6 +16,11 @@ assert!(report.is_clean(), "{report:#?}");
 
 Use `{}` to check supported official contracts with default settings.
 An empty selection without an applicable rule returns an error.
+For custom types, choose individual rules or select catalog profiles such
+as `"profiles": ["ddd"]` and supply the relevant role paths. Inspect
+`report.skipped` for unsupported checks and missing targets even when
+`report.is_clean()` is true. The library can run
+`cargo metadata --no-deps --frozen` for contract identification.
 Keep the compiler and Clippy checks for your project.
 
 [ArchPrecept source and documentation](https://github.com/YuChia-Wei/ArchPrecept)
