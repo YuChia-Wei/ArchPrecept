@@ -1,13 +1,15 @@
 ---
 title: "APDDD1024：非 HTTP 交付入口必須依賴 Use Case 邊界"
 diagnostic_id: APDDD1024
-document_version: 0.1
+document_version: 0.2
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD1024.md
 ---
 
 # APDDD1024：非 HTTP 交付入口必須依賴 Use Case 邊界
+
+[.NET 的觸發條件與範例](#適用範圍與觸發條件) · [Rust 0.1.0 候選版（部分支援）](#rust-的判定與限制)
 
 ## 目的與預設嚴重性
 
@@ -99,9 +101,21 @@ public sealed class OrderWorker(ISaveOrdersUseCase useCase) : BackgroundService
 
 規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1024.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
+## Rust 的判定與限制
+
+`background-service` 的 `Worker::new(bus, read)` 若接收已對應的 `bus`，請把通訊責任移到轉接器，讓服務接收使用案例。`grpc-service` 同樣檢查建構參數，不會追蹤完整呼叫鏈。
+
+[受檢角色與限制](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/diagnostics.md#http-與背景服務) · [設定與停用規則](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/getting-started.md#選取規則與設定嚴重性)
+
 ## 對應實作與測試
+
+**.NET 分析器**
 
 - 檢查邏輯見 [DeliveryComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs)、[DeliveryBoundaryChecks.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryBoundaryChecks.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)。
 - 測試案例見 [DeliveryComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs)。
 - [規則目錄](../../rules/catalog.xml) 中的 `AP-DELIVERY-003` 對應 `APDDD1024`。
 - [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/eng/Test-PackageConsumer.ps1)
+
+**Rust 候選版**
+
+[判定邏輯](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/src/boundary.rs) · [測試案例](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/tests/application.rs)

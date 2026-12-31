@@ -1,13 +1,15 @@
 ---
 title: "APDDD1032：Entity 相依於 I/O 或宣告非同步方法"
 diagnostic_id: APDDD1032
-document_version: 0.1
+document_version: 0.2
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD1032.md
 ---
 
 # APDDD1032：Entity 相依於 I/O 或宣告非同步方法
+
+[.NET 的觸發條件與範例](#適用範圍與觸發條件) · [Rust 0.1.0 候選版（部分支援）](#rust-的判定與限制)
 
 ## 目的與預設嚴重性
 
@@ -84,9 +86,21 @@ public sealed class Offer(int id) : IDomainEntity<int>
 
 規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1032.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
+## Rust 的判定與限制
+
+實體的 `async fn read(&self)` 即使沒有實際連線，也可能因非同步宣告而命中。請在應用程式取得資料，再讓實體同步處理。辨識外部相依時只檢查內建清單與已對應的目標。
+
+[受檢角色與限制](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/diagnostics.md#實體與值物件) · [設定與停用規則](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/getting-started.md#選取規則與設定嚴重性)
+
 ## 對應實作與測試
+
+**.NET 分析器**
 
 - 檢查邏輯見 [EntityPurityAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/EntityPurityAnalyzer.cs)、[EntityRuleFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/EntityRuleFacts.cs)、[KnownSymbols.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/KnownSymbols.cs)。
 - 測試案例見 [EntityPurityAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/EntityPurityAnalyzerTests.cs)。
 - [規則目錄](../../rules/catalog.xml) 中的 `AP-ENTITY-008` 對應 `APDDD1032`。
 - [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/eng/Test-PackageConsumer.ps1)
+
+**Rust 候選版**
+
+[判定邏輯](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/src/model.rs) · [測試案例](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/tests/model.rs)

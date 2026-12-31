@@ -1,13 +1,15 @@
 ---
 title: "APDDD1001：儲存庫合約違規（Repository contract violation）"
 diagnostic_id: APDDD1001
-document_version: 0.6
+document_version: 0.7
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD1001.md
 ---
 
 # APDDD1001：儲存庫合約違規
+
+[.NET 的觸發條件與範例](#適用範圍與觸發條件) · [Rust 0.1.0 候選版（部分支援）](#rust-的判定與限制)
 
 ## 目的與預設嚴重性
 
@@ -151,9 +153,21 @@ dotnet_diagnostic.APDDD1001.severity = error
 
 若只需要保留一個例外，請先確認角色與診斷位置，再依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍。
 
+## Rust 的判定與限制
+
+在 `aggregate-repository` 看到 `Store::delete_all`，先把批次刪除移到獨立操作。查詢端的 `Reader::list` 若回傳 `Vec<Order>`，且 `Order` 已標為實體，可改回傳摘要。分析器不會替自訂方法驗證完整的 .NET 簽章。
+
+[受檢角色與限制](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/diagnostics.md#應用操作儲存與轉換) · [設定與停用規則](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/getting-started.md#選取規則與設定嚴重性)
+
 ## 對應實作與測試
+
+**.NET 分析器**
 
 - 檢查邏輯見 [RepositoryQueryMethodAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/RepositoryQueryMethodAnalyzer.cs)、[RepositoryPortView.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/RepositoryPortView.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
 - 測試案例見 [RepositoryQueryMethodAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/RepositoryQueryMethodAnalyzerTests.cs)、[RepositoryPortViewTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/RepositoryPortViewTests.cs)、[SharedRoleIntegrationTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/SharedRoleIntegrationTests.cs)、[RoleClassifierTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/RoleClassifierTests.cs)、[ConfigurationCoverageAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ConfigurationCoverageAnalyzerTests.cs)。
 - [規則目錄](../../rules/catalog.xml) 中的 `AP-REPOSITORY-001` 對應 `APDDD1001`。
 - [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/eng/Test-PackageConsumer.ps1)
+
+**Rust 候選版**
+
+[判定邏輯](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/src/model.rs) · [測試案例](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/tests/model.rs)

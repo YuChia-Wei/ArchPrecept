@@ -1,13 +1,15 @@
 ---
 title: "APDDD1022：非 HTTP 交付入口不得直接存取持久化"
 diagnostic_id: APDDD1022
-document_version: 0.1
+document_version: 0.2
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD1022.md
 ---
 
 # APDDD1022：非 HTTP 交付入口不得直接存取持久化
+
+[.NET 的觸發條件與範例](#適用範圍與觸發條件) · [Rust 0.1.0 候選版（部分支援）](#rust-的判定與限制)
 
 ## 目的與預設嚴重性
 
@@ -96,9 +98,21 @@ public sealed class OrderWorker(IFlushOrdersUseCase useCase) : BackgroundService
 
 規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1022.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
+## Rust 的判定與限制
+
+`grpc-service` 或 `background-service` 中的 `Option<Session>` 也可能引用 `db-context`。請把持久化操作移到儲存庫。Rust 的檢查限於能解析的型別、約束和運算式參考。
+
+[受檢角色與限制](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/diagnostics.md#http-與背景服務) · [設定與停用規則](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/getting-started.md#選取規則與設定嚴重性)
+
 ## 對應實作與測試
+
+**.NET 分析器**
 
 - 檢查邏輯見 [DeliveryComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryComplianceAnalyzer.cs)、[DeliveryBoundaryChecks.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/DeliveryBoundaryChecks.cs)、[PersistenceWriteFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/PersistenceWriteFacts.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)。
 - 測試案例見 [DeliveryComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/DeliveryComplianceAnalyzerTests.cs)。
 - [規則目錄](../../rules/catalog.xml) 中的 `AP-DELIVERY-001` 對應 `APDDD1022`。
 - [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/eng/Test-PackageConsumer.ps1)
+
+**Rust 候選版**
+
+[判定邏輯](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs) · [測試案例](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/tests/application.rs)

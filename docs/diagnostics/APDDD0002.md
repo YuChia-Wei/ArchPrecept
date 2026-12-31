@@ -1,13 +1,15 @@
 ---
 title: "APDDD0002：宣告範圍與未評估狀態"
 diagnostic_id: APDDD0002
-document_version: 0.6
+document_version: 0.7
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD0002.md
 ---
 
 # APDDD0002：宣告範圍與未評估狀態
+
+這是 .NET 編譯器提供的評估資訊。Rust 會在[掃描報告](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/getting-started.md#判讀報告)列出 `checks` 和 `skipped`，不會產生 `APDDD0002`。
 
 ## 目的與預設嚴重性
 

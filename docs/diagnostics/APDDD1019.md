@@ -1,13 +1,15 @@
 ---
 title: "APDDD1019：ValueObject 不得參考 Entity"
 diagnostic_id: APDDD1019
-document_version: 0.4
+document_version: 0.5
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD1019.md
 ---
 
 # APDDD1019：ValueObject 不得參考 Entity
+
+[.NET 的觸發條件與範例](#適用範圍與觸發條件) · [Rust 0.1.0 候選版（部分支援）](#rust-的判定與限制)
 
 ## 目的與預設嚴重性
 
@@ -80,9 +82,21 @@ public sealed record OrderSnapshot(int OrderId, bool IsCancelled) : IValueObject
 
 規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1019.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
+## Rust 的判定與限制
+
+`Snapshot(Option<Order>)` 在 `Snapshot` 為 `value-object`、`Order` 為已辨識的實體時會命中。若只需要關聯，改存 `OrderId`。型別分析無法穿透任意自訂容器。
+
+[受檢角色與限制](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/diagnostics.md#實體與值物件) · [設定與停用規則](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/getting-started.md#選取規則與設定嚴重性)
+
 ## 對應實作與測試
+
+**.NET 分析器**
 
 - 檢查邏輯見 [ValueObjectAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/ValueObjectAnalyzer.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[CollectionTypeFacts.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/CollectionTypeFacts.cs)。
 - 測試案例見 [ValueObjectAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/ValueObjectAnalyzerTests.cs)、[OfficialContractDefaultsTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OfficialContractDefaultsTests.cs)。
 - [規則目錄](../../rules/catalog.xml) 中的 `AP-VALUEOBJECT-002` 對應 `APDDD1019`。
 - [套件安裝驗證](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/eng/Test-PackageConsumer.ps1)
+
+**Rust 候選版**
+
+[判定邏輯](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/src/model.rs) · [測試案例](https://github.com/YuChia-Wei/ArchPrecept/blob/main/src/rust/crates/archprecept-analyzers-core/tests/model.rs)

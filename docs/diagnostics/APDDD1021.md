@@ -1,13 +1,15 @@
 ---
 title: "APDDD1021：具體 Outbound Adapter 宜為 internal 或 sealed"
 diagnostic_id: APDDD1021
-document_version: 0.1
+document_version: 0.2
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD1021.md
 ---
 
 # APDDD1021：具體 Outbound Adapter 宜為 internal 或 sealed
+
+[.NET 的觸發條件與範例](#適用範圍與觸發條件) · [Rust 0.1.0 候選版（尚未實作）](#rust-的判定與限制)
 
 ## 目的與預設嚴重性
 
@@ -67,7 +69,15 @@ public sealed class ExternalReadStore : IQueryRepository { }
 
 若代理工具必須繼承這個類別，先確認代理的建立方式，再依[局部抑制範例](README.md#調整嚴重性與局部抑制)只對必要的宣告保留例外。`.editorconfig` 使用的設定鍵為 `dotnet_diagnostic.APDDD1021.severity`。
 
+## Rust 的判定與限制
+
+這條規則限制 .NET 組件外部繼承具體類別。Rust 尚未實作，不能從 `pub` 或 trait 的存在推論違規。若關心公開介面暴露持久化型別，請另看 [APDDD1020](APDDD1020.md)。
+
+[規則組選到這個編號時如何判讀](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/diagnostics.md#尚未涵蓋的行為)
+
 ## 對應實作與測試
+
+**.NET 分析器**
 
 - 檢查邏輯見 [OutboundAdapterAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/OutboundAdapterAnalyzer.cs)、[ConfigurationCoverageAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/ConfigurationCoverageAnalyzer.cs)。
 - 測試案例見 [OutboundAdapterAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OutboundAdapterAnalyzerTests.cs)、[OfficialContractDefaultsTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/OfficialContractDefaultsTests.cs)。

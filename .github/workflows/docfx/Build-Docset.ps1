@@ -66,6 +66,7 @@ try {
             $language = if ($area -ne 'samples') { 'dotnet/' }
             return "$sourceBase/$SourceCommit/$area/$language"
         })
+        $markdown = $markdown.Replace("]($sourceBase/main/src/rust/", "]($sourceBase/$SourceCommit/src/rust/")
         # The NuGet packages omit the Rust guides. Keep those links usable on
         # GitHub and in the packages, and resolve them locally on Pages.
         $markdown = [regex]::Replace($markdown, '(?<=\]\()' + $rustGuides + '(?<guide>[\w-]+\.md)', {

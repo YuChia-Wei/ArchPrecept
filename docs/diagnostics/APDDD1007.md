@@ -1,13 +1,15 @@
 ---
 title: "APDDD1007：Mapper 應為 static 類別"
 diagnostic_id: "APDDD1007"
-document_version: 0.5
+document_version: 0.6
 status: "draft"
 lang: "zh-TW"
 canonical_path: "docs/diagnostics/APDDD1007.md"
 ---
 
 # APDDD1007：Mapper 應為 static 類別
+
+[.NET 的觸發條件與範例](#適用範圍與觸發條件) · [Rust 0.1.0 候選版（尚未實作）](#rust-的判定與限制)
 
 ## 目的與預設嚴重性
 
@@ -73,7 +75,15 @@ public static class OrderMapper
 
 規則啟用後，可在 `.editorconfig` 的 `[*.cs]` 區段設定 `dotnet_diagnostic.APDDD1007.severity`。若只需略過一段程式碼，請依[局部抑制範例](README.md#調整嚴重性與局部抑制)限定範圍並註明原因。
 
+## Rust 的判定與限制
+
+Rust 沒有對應的靜態類別宣告，這條規則尚未實作。可將負責轉換的函式對應為 `mapper`，另用 [APDDD1008](APDDD1008.md) 檢查它引用的型別。
+
+[規則組選到這個編號時如何判讀](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/diagnostics.md#尚未涵蓋的行為)
+
 ## 對應實作與測試
+
+**.NET 分析器**
 
 - 檢查邏輯見 [MapperComplianceAnalyzer.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/MapperComplianceAnalyzer.cs)、[RoleClassifier.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/RoleClassifier.cs)、[AnalyzerConfiguration.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/AnalyzerConfiguration.cs)。
 - 測試案例見 [MapperComplianceAnalyzerTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/MapperComplianceAnalyzerTests.cs)、[LocalPredicatePrecisionTests.cs](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/tests/Analyzers/ArchPrecept.Analyzers.Core.Tests/LocalPredicatePrecisionTests.cs)。

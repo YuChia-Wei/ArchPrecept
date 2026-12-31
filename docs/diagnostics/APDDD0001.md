@@ -1,13 +1,15 @@
 ---
 title: "APDDD0001：無效的 Analyzer 設定"
 diagnostic_id: APDDD0001
-document_version: 0.4
+document_version: 0.5
 status: draft
 lang: zh-TW
 canonical_path: docs/diagnostics/APDDD0001.md
 ---
 
 # APDDD0001：無效的 Analyzer 設定
+
+這是 .NET 分析器的設定診斷。Rust 讀取 `archprecept.json` 失敗時，請查看[命令列的退出碼和錯誤原因](https://github.com/YuChia-Wei/ArchPrecept/blob/main/docs/rust/getting-started.md#判讀報告)，沒有 `APDDD0001` 這個輸出。
 
 ## 目的與預設嚴重性
 
