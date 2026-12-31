@@ -1,6 +1,6 @@
 # 用 Rust 檢查架構邊界
 
-Rust 版目前從 ArchPrecept 的原始碼執行。兩個 crate 都設定了 `publish = false`。可以先用命令列掃描既有專案，也可以在架構測試的 `dev-dependencies` 裡引用同一個核心。兩種方式都能指定自有型別，無須實作 ArchPrecept 的 trait。
+Rust 版目前從 ArchPrecept 的原始碼執行。分析核心與 CLI 可搭配[五個選配契約](contracts.md)使用。可以先用命令列掃描既有專案，也可以在架構測試的 `dev-dependencies` 裡引用同一個核心。兩種方式都能指定自有型別，無須實作 ArchPrecept 的 trait。
 
 ## 跑一次範例
 

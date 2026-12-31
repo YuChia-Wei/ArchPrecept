@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "archprecept-analyzers-core"
-version = "0.1.0-dev.1"
+version = "0.1.0"
 dependencies = [
  "archrules",
  "proc-macro2",
@@ -13,6 +13,35 @@ dependencies = [
  "serde_json",
  "syn",
 ]
+
+[[package]]
+name = "archprecept-contracts-application"
+version = "0.1.0"
+dependencies = [
+ "archprecept-contracts-domain",
+]
+
+[[package]]
+name = "archprecept-contracts-application-messaging"
+version = "0.1.0"
+dependencies = [
+ "archprecept-contracts-messaging",
+]
+
+[[package]]
+name = "archprecept-contracts-domain"
+version = "0.1.0"
+
+[[package]]
+name = "archprecept-contracts-domain-event-sourcing"
+version = "0.1.0"
+dependencies = [
+ "archprecept-contracts-domain",
+]
+
+[[package]]
+name = "archprecept-contracts-messaging"
+version = "0.1.0"
 
 [[package]]
 name = "archrules"
@@ -33,7 +62,7 @@ checksum = "4db73140918eb41f9b01f606a27397f64431348d0b905028b17c663bde52ee6a"
 
 [[package]]
 name = "cargo-archprecept"
-version = "0.1.0-dev.1"
+version = "0.1.0"
 dependencies = [
  "archprecept-analyzers-core",
  "serde_json",
