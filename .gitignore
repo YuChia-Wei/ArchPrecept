@@ -26,3 +26,6 @@ Thumbs.db
 
 # Local Framework writer guard and transient state
 /.ai/local/
+
+# Cargo workspace
+/src/rust/target/

@@ -1,0 +1,159 @@
+//! Opt-in, syntax-based Rust architecture checks. No runtime contracts are required.
+use archrules::{Crate, Detail, Violation, Workspace, any_of, rule};
+use serde::{Deserialize, Serialize};
+use std::path::{Component, Path};
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Policy {
+    members: Option<Vec<String>>,
+    #[serde(default)]
+    forbidden_dependencies: Vec<Boundary>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Boundary {
+    from: String,
+    to: String,
+}
+
+/// One rule in one explicitly selected scope, including checks with no findings.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Check {
+    pub diagnostic: String,
+    pub rule_id: Option<String>,
+    pub severity: String,
+    pub mechanism: String,
+    pub coverage: String,
+    pub message: String,
+    pub subject: String,
+    pub targets: Vec<String>,
+    pub findings: Vec<Finding>,
+}
+
+/// A one-based position. A candidate is not a confirmed violation.
+#[derive(Debug, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "camelCase")]
+pub struct Finding {
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    pub kind: String,
+    pub target: String,
+    pub candidate: bool,
+}
+
+/// Checks from a source scan, independent of compiler lint settings.
+#[derive(Debug, Serialize)]
+pub struct Report {
+    pub language: &'static str,
+    pub checks: Vec<Check>,
+}
+
+impl Report {
+    /// All selected rules ran without violations or unresolved candidates.
+    pub fn is_clean(&self) -> bool {
+        self.checks.iter().all(|check| check.findings.is_empty())
+    }
+
+    pub fn has_candidates(&self) -> bool {
+        self.checks
+            .iter()
+            .any(|check| check.findings.iter().any(|f| f.candidate))
+    }
+}
+
+/// Check a crate or selected workspace members using the contents of archprecept.json.
+/// Invalid, ambiguous or empty selections return an error rather than a passing report.
+pub fn check(root: impl AsRef<Path>, config: &str) -> Result<Report, String> {
+    let policy: Policy = serde_json::from_str(config).map_err(|e| format!("configuration: {e}"))?;
+    if policy.forbidden_dependencies.is_empty() {
+        return Err("select at least one check".into());
+    }
+    let root = root.as_ref();
+    if !root.join("Cargo.toml").is_file() {
+        return Err(format!("missing Cargo.toml in {}", root.display()));
+    }
+    if let Some(members) = &policy.members {
+        if members.is_empty()
+            || members.iter().any(|m| {
+                m.is_empty()
+                    || Path::new(m)
+                        .components()
+                        .any(|part| !matches!(part, Component::Normal(_)))
+            })
+        {
+            return Err("members must contain relative package directories".into());
+        }
+        let ws = Workspace::options(root)
+            .members(members)
+            .load()
+            .map_err(|e| format!("workspace: {e:?}"))?;
+        evaluate(&ws, &policy)
+    } else {
+        let code = Crate::load(root).map_err(|e| format!("crate: {e:?}"))?;
+        evaluate(&code, &policy)
+    }
+}
+
+fn evaluate(code: &Crate, policy: &Policy) -> Result<Report, String> {
+    let mut checks = Vec::new();
+    for Boundary { from, to } in &policy.forbidden_dependencies {
+        for module in [from, to] {
+            if !code.modules().any(|name| name == *module) {
+                return Err(format!("unmapped module: {module}"));
+            }
+        }
+        if from == to {
+            return Err(format!("a module cannot forbid itself: {from}"));
+        }
+        let name = "archprecept::forbidden_dependency";
+        let hits = rule(name)
+            .modules(any_of([format!("{from}::**")]))
+            .must_not_use(any_of([to]))
+            .except_in_test_code()
+            .evaluate(code)
+            .map_err(|e| format!("{name} {from} -> {to}: {e:?}"))?;
+        checks.push(Check {
+            diagnostic: name.into(),
+            rule_id: None,
+            severity: "Warning".into(),
+            mechanism: "archrules".into(),
+            coverage: "partial".into(),
+            message: "Forbidden dependency between selected modules".into(),
+            subject: from.clone(),
+            targets: vec![to.clone()],
+            findings: hits.into_iter().map(reference).collect::<Result<_, _>>()?,
+        });
+    }
+    for check in &mut checks {
+        check.findings.sort();
+        check.findings.dedup();
+    }
+    Ok(Report {
+        language: "rust",
+        checks,
+    })
+}
+
+fn reference(hit: Violation) -> Result<Finding, String> {
+    let Detail::Uses {
+        target,
+        kind,
+        certainty,
+        ..
+    } = hit.detail
+    else {
+        return Err(format!("unexpected result for {}", hit.rule));
+    };
+    Ok(Finding {
+        file: hit.file.replace('\\', "/"),
+        line: hit.line,
+        column: hit.column,
+        target: target.join("::"),
+        kind,
+        candidate: certainty == archrules::core::Certainty::Candidate,
+    })
+}
