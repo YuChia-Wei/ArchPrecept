@@ -38,6 +38,7 @@
 
 | 套件版本 | 當版文件 | 發布紀錄 |
 |---|---|---|
+| 0.3.1 | [固定版本手冊](https://yuchia-wei.github.io/ArchPrecept/versions/0.3.1/) · [隨包 Markdown 文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.3.1/docs) | [診斷範例、API 說明與安裝驗收](releases/0.3.1.md) |
 | 0.3.0 | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.3.0/docs) · [AICF 與 Stryker.NET 整合練習](aicf-stryker.md) | [官方契約預設檢查、升級影響與安裝驗收](releases/0.3.0.md) |
 | 0.2.0 | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.2.0/docs) · [評估範圍報告](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.2.0/docs/scope-report.md) | [Entity 規則、升級影響與安裝驗收](releases/0.2.0.md) |
 | 0.1.0 | [固定版本文件](https://github.com/YuChia-Wei/ArchPrecept/tree/v0.1.0/docs) | [正式版發布、安裝驗收與 Preview 升級方式](releases/0.1.0.md) |
