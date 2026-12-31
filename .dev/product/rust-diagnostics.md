@@ -1,6 +1,6 @@
 # Rust 的 Diagnostic 對照與實作缺口
 
-本表供[第一階段技術選型](rust-analysis.md)使用。依 [Rule Catalog](../../rules/catalog.xml)（Git blob `1967bfce`）與各診斷的現行觸發條件評估。設定錯誤 `APDDD0001` 與評估範圍 `APDDD0002` 另屬工具診斷。這份對照沒有改動 Catalog、severity 或 Profile，也沒有把整個 Rust 模組視為 Entity。
+本表供[第一階段技術選型](rust-analysis.md)使用。依[第一階段的 Rule Catalog](https://github.com/YuChia-Wei/ArchPrecept/blob/9ed6786eca1ae35c07304383fe43f50d3404694e/rules/catalog.xml)與當時各診斷的觸發條件評估。設定錯誤 `APDDD0001` 與評估範圍 `APDDD0002` 另屬工具診斷。這是技術可行性分類。目前可以執行的範圍以 [Rust 映射](../../rules/rust/bindings.xml)與[試用指南](../../docs/rust/getting-started.md)為準。
 
 | 分組 | 條數 | 如何理解 |
 |---|---:|---|

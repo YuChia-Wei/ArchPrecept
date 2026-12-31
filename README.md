@@ -2,6 +2,8 @@
 
 ArchPrecept provides a standalone .NET architecture analyzer and optional reference contracts. The analyzer checks aggregate and query responsibilities, application and delivery boundaries, explicit dependencies, event-sourced state transitions, and value object state at compile time. Explicit role mappings let you use your own interfaces and base types. Consumer projects can use .NET SDK 8 or 10. [Platform support and version policy](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/docs/releases/version-policy.md)
 
+The Rust workspace is available for local evaluation in `src/rust`. See `docs/rust/getting-started.md` in a source checkout for the Cargo command and architecture tests. The Rust checks have limited coverage and are separate from the published .NET packages.
+
 Version **0.3.1** explains when each diagnostic applies, how to fix it, and what the analyzer can miss. It also adds XML documentation for compiler-generated members of `IntegrationMessageDelivery`. The rules and public APIs are unchanged from 0.3.0. [Release notes and package sources](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/docs/releases/0.3.1.md)
 
 Upgrading from 0.2.0 or earlier? Since 0.3.0, the analyzer checks types that implement or inherit ArchPrecept contracts by default. Clock dependencies can break the build (`APDDD1030`). The packaged PowerShell report uses JSON schema version 2. [Upgrade guide](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/docs/releases/0.3.0.md) · [Scope report](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/docs/scope-report.md)

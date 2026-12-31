@@ -43,6 +43,17 @@ GitHub Packages 與 NuGet.org 使用獨立的 workflow。新版本的發布使�
 4. 完成建置、測試、套件、發布前文件與規則檢查、來源及授權檢查。原始碼、文件及封裝須保留適用授權與歸屬，第三方內容須符合其再散布條款。[LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [第三方授權聲明](../../THIRD-PARTY-NOTICES.md)
 5. 在 NuGet.org 確認七個套件 ID 的組織所有權並完成 SDK 8 與 10 的匿名還原及套件驗收。官網的穩定版導覽須可開啟該版的固定文件與 NuGet.org 安裝說明。
 
+<a id="rust-release"></a>
+## Rust 獨立發行規劃
+
+[Rust CI](../../.github/workflows/rust.yml) 針對 Rust、規則與共用驗收的 PR 執行 [Test-Workspace.ps1](../../eng/rust/Test-Workspace.ps1)，不持有發布權限。現階段只有本機試用。兩個 crate 的 `publish = false` 和 CLI 的本機 path 相依維持不變。
+
+1. 先確認 [crate 名稱、數量與 API](../product/rust-analysis.md)。Rust 版本由 `src/rust/Cargo.toml` 管理。規劃以 `rust-v<semver>` 標記同一版的核心與 CLI，與 .NET 的 `v*`、NuGet 版號及穩定版文件索引分開。未建立 Rust 發布 workflow。
+2. 同一提交執行 Rust CI、[跨語言對照](../../tests/conformance/README.md)及受影響的 .NET 檢查。變更共用政策時兩側都要核對。試用範圍沿各自的 bindings 說明，不能由共用 ID 推定兩個語言的檢查等價。
+3. 為 [Cargo 封裝](https://doc.rust-lang.org/cargo/commands/cargo-package.html)準備可獨立建置的核心。原始碼的 `include_str!` 使用 repository 根目錄檔案，`cargo package --list` 預設不會帶入這些 XML。規劃在隔離的封裝目錄從同一提交帶入 `catalog.xml`、`rust/bindings.xml` 和 Rust 設定 schema，逐檔核對內容，再讓嵌入路徑指向套件內的檔案。測試 fixture 含獨立 Cargo manifest，須連同測試驗證可用性，或只在原始碼執行測試並在封裝時排除這些測試。公開前一併核對 README、授權、第三方套件與最低 Rust 版本。
+4. CLI 宣告與核心一致的[版本相依](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#multiple-locations)。在未上架時，以解開的核心成品做本機替換，先驗證 CLI 封裝及兩個範例輸出。隔離副本已驗證此做法可行，尚未自動化發行。這個替換只用於離線驗收。
+5. 確認 crates.io 帳號、名稱與發布權限並取得發布授權後，先發布核心，確認 registry 可取得該版，再移除本機替換，驗證並發布 CLI。另用乾淨的 consumer 從 registry 驗證 dev-dependency 和子命令。依 [Cargo 發行指南](https://doc.rust-lang.org/cargo/reference/publishing.html)核對實際成品，不將本機結果列為 registry 驗收。
+
 ## 文件發布
 
 `docs/` 的 Markdown、`.github/workflows/docfx/` 的建置程式與設定、文件工作流程、`Build-Documentation.ps1` 及 `.config/dotnet-tools.json` 變更，會在以 `main` 為目標的 PR 執行建置檢查，在推送至 `main` 時建置並部署。根手冊與其 API 文件取自觸發建置的提交。每個固定版本取自已登錄的發布 tag 提交，並使用該提交的 Contracts、XML 註解、DocFX 建置程式、設定與工具版本。原始碼連結亦指向對應提交。

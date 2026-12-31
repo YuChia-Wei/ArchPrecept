@@ -1,6 +1,6 @@
 # ArchPrecept 協作入口
 
-ArchPrecept 提供可獨立採用的 .NET 架構分析器與選配參考契約。開發本產品時依 Analyzer、契約和套件的能力邊界選擇適用規範。
+ArchPrecept 提供可獨立採用的 .NET 架構分析器與選配參考契約，Rust 原始碼可在本機試用。開發本產品時依 Analyzer、契約和套件的能力邊界選擇適用規範。
 
 ## 依任務讀取來源
 
@@ -47,7 +47,7 @@ ALWAYS prefer MCP graph tools over grep/glob/file-search for code discovery.
 3. Framework 知識包的存在、skill 的可讀資源、目標規範採納與實際執行證據分開呈現。沒有 verified installation 時，不聲稱 installed reader、runtime discovery 或規範覆蓋已通過。
 4. 同一適用範圍有真正衝突時，列出來源、狀態、影響及可選處置；只暫停受影響的判斷。不要用「專案一律優先」或「最新文件一律優先」掩蓋衝突。
 5. 保持 Analyzer 與 reference contracts 解耦，以及 analyzer-only／custom-contract 的產品方向。某項能力仍待完成時標明缺口，不強迫 consumer 遷移來隱藏限制。
-6. `docs/` 保存對外產品文件。共用規則以 `rules/catalog.xml` 為準，各語言的實作、訊息與覆蓋程度見 `rules/<language>/bindings.xml`。.NET consumer 設定結構見 `rules/dotnet/configuration.xsd`。`.dev/` 保存產品需求與開發規範。各項內容的正式位置見[文件治理](.dev/governance/document-governance-and-traceability.md)。
+6. `docs/` 保存對外產品文件。共用規則以 `rules/catalog.xml` 為準，各語言的實作、訊息與覆蓋程度見 `rules/<language>/bindings.xml`。.NET consumer 設定結構見 `rules/dotnet/configuration.xsd`，Rust 設定結構見 `rules/rust/configuration.schema.json`。`.dev/` 保存產品需求與開發規範。各項內容的正式位置見[文件治理](.dev/governance/document-governance-and-traceability.md)。
 7. Domain、EventSourcing、Messaging 與 Application.Messaging 依各自契約維持能力邊界。事件 port、唯讀集合或測試替身不等於 broker 交付、深層不可變性或儲存交易保證。
 
 ## 變更與驗證
@@ -61,9 +61,10 @@ ALWAYS prefer MCP graph tools over grep/glob/file-search for code discovery.
 - 優先使用語言、編譯器、SDK 與既有測試／建置入口。測試應針對可觀察行為或必要交付結果，不綁定非契約性的內部結構、文字格式、生成細節或固定數量；正常重構與等價寫法不應迫使維護者同步修改測試。
 - 不為滿足自訂測試而新增產品不需要的程式、補件、相依或建置步驟。遇到這種情況先縮減或移除不合理檢查，不能以測試全綠當成設計合理或使用者接受的證明。
 - 驗證範圍依變更影響決定。文件修改核對內容、來源、連結與差異。Analyzer 行為修改驗證相關正反例、誤判與自有契約案例。套件邊界改變時驗證受影響的 consumer 情境。受檢內容與相關條件相同時可沿用既有結果。發布前另須完成適用的發布檢查。
-- 開發與封裝先用開發主機的 `dotnet --list-sdks` 盤點已安裝 SDK，優先選主機已有的最新正式版，以 `dotnet --version` 核對實際解析結果；[global.json](global.json) 應與此選擇一致。遇到舊 pin 或 PATH 未找到 dotnet，先查主機既有安裝並調整選擇。唯一允許使用已安裝舊版的情境是處理具體安全性或相容性議題，例如驗證明列支援的 consumer SDK。
+- .NET 開發與封裝先用開發主機的 `dotnet --list-sdks` 盤點已安裝 SDK，優先選主機已有的最新正式版，以 `dotnet --version` 核對實際解析結果；[global.json](global.json) 應與此選擇一致。遇到舊 pin 或 PATH 未找到 dotnet，先查主機既有安裝並調整選擇。唯一允許使用已安裝舊版的情境是處理具體安全性或相容性議題，例如驗證明列支援的 consumer SDK。
 - 禁止主動下載或安裝指定版本的 .NET SDK，不得為滿足舊 pin 下載、安裝舊版；RAM 磁碟、暫存目錄、隔離安裝及工作區同樣適用。只有主機尚未安裝所需新版時，才可詢問使用者是否要更新至新版，須取得明確同意後才能執行。
-- 完整建置／測試／封裝入口為 [eng/dotnet/Build-Packages.ps1](eng/dotnet/Build-Packages.ps1)；consumer 驗證入口為 [eng/dotnet/Test-PackageConsumer.ps1](eng/dotnet/Test-PackageConsumer.ps1)。依實際影響選擇驗證。
+- .NET 完整建置／測試／封裝入口為 [eng/dotnet/Build-Packages.ps1](eng/dotnet/Build-Packages.ps1)；consumer 驗證入口為 [eng/dotnet/Test-PackageConsumer.ps1](eng/dotnet/Test-PackageConsumer.ps1)。依實際影響選擇驗證。
+- Rust 入口為 [eng/rust/Test-Workspace.ps1](eng/rust/Test-Workspace.ps1)。檢查共用規則時核對[跨語言支援範圍](tests/conformance/README.md)，分別說明實作程度與當次掃描的結果。
 - 文件與程式直接修改有效內容。完成可審閱且已檢查的功能／任務時，以聚焦的 Git commit 保存。提交前評估尚未分享的零碎提交是否適合整理。已分享歷史不得僅為減少提交數量而重寫。
 - 提交、合併與發布沿 [現行 CI/CD 規則](.dev/releases/cicd-plan.md) 及當次授權。Framework 的 PR skill 不會替本專案新增必經 PR、required reviewer 或 branch protection。
 

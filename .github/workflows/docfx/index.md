@@ -12,7 +12,9 @@ _disableNextArticle: true
 
 在 C# 編譯時檢查架構規則。可以沿用專案裡的介面，也可以選用 ArchPrecept 提供的參考契約。
 
-[開始使用](dotnet/getting-started.md) {{stable}}
+[.NET 安裝指南](dotnet/getting-started.md) {{stable}}
+
+[Rust 原始碼試用](rust/getting-started.md)提供 Cargo 子命令與架構測試，支援範圍見指南。
 
 {{notice}}
 

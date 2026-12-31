@@ -23,7 +23,7 @@
     <None Include="$(MSBuildThisFileDirectory)NOTICE" Pack="true" PackagePath="/" />
     <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" />
     <!-- Ship the same authored sources, preserving relative links without a second rule catalog. -->
-    <None Include="$(MSBuildThisFileDirectory)docs/**/*.md" Pack="true" PackagePath="docs/" />
+    <None Include="$(MSBuildThisFileDirectory)docs/**/*.md" Exclude="$(MSBuildThisFileDirectory)docs/rust/**/*.md" Pack="true" PackagePath="docs/" />
     <None Include="$(MSBuildThisFileDirectory)samples/EventSourcing/Program.cs" Pack="true" PackagePath="samples/EventSourcing/" />
     <None Include="$(MSBuildThisFileDirectory)samples/Messaging/Messages.cs;$(MSBuildThisFileDirectory)samples/Messaging/Publisher.cs" Pack="true" PackagePath="samples/Messaging/" />
     <None Include="$(MSBuildThisFileDirectory)samples/Messaging/Host/Program.cs;$(MSBuildThisFileDirectory)samples/Messaging/Host/MessagingTransportOptions.cs" Pack="true" PackagePath="samples/Messaging/Host/" />

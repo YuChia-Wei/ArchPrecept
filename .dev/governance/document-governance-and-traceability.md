@@ -16,8 +16,8 @@ status: "draft"
 | 契約、規則選擇、適用範圍與方法論 | [產品契約與規則設計](../../docs/product/README.md) |
 | 現行 Diagnostic 行為、修正方法與限制 | [診斷目錄](../../docs/diagnostics/README.md) |
 | Rule ID、適用條件與 Diagnostic 映射 | [Rule Catalog](../../rules/catalog.xml)及其 [schema](../../rules/catalog.xsd) |
-| 各語言的實作機制、診斷訊息、目標符號及實際支援範圍 | [.NET 映射](../../rules/dotnet/bindings.xml)及[共用結構](../../rules/bindings.xsd) |
-| .NET consumer 設定結構 | [設定 schema](../../rules/dotnet/configuration.xsd) |
+| 各語言的實作機制、診斷訊息、目標符號及實際支援範圍 | [.NET 映射](../../rules/dotnet/bindings.xml)、[Rust 映射](../../rules/rust/bindings.xml)及[共用結構](../../rules/bindings.xsd) |
+| Consumer 設定結構 | [.NET XML](../../rules/dotnet/configuration.xsd)、[Rust JSON](../../rules/rust/configuration.schema.json) |
 | 維護版本、相容性與交付流程 | [版本政策](../../docs/releases/version-policy.md)、[CI/CD 規則](../releases/cicd-plan.md) |
 | Framework 知識與專案規範的適用範圍 | [Framework 採用](../standards/framework-adoption.md) |
 

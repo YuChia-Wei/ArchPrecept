@@ -1,8 +1,35 @@
-# Rust 靜態分析的第一階段驗證與套件規劃
+# Rust 靜態分析、套件與技術驗證
 
-2026-12-31 完成技術驗證。本次結果對應下列提交。後續採用語言分層與共用規則目錄。Rust 產品尚未發布。
+2026-12-31 完成第一階段技術驗證。現有 [Rust 原始碼](../../src/rust/Cargo.toml) 可在本機執行，尚未發布。
 
-**建議先交付兩個入口共用的一套規則。** 以 Clippy 辨識編譯器解析出的指定 API、欄位與型別，以 archrules 檢查模組關係和宣告。ArchPrecept 負責把使用位置對回架構角色，說明規則何時適用，以及哪些程式碼確實受檢。先讓試用者確認結果，不宜將所有候選直接設為建置錯誤。
+## 目前的產品邊界
+
+[本機試用指南](../../docs/rust/getting-started.md)說明兩個入口與可重現的正反例。兩個 crate 都禁止上傳，版本 `0.1.0-dev.1` 只用於本機開發。契約名稱保留為候選，沒有建立空套件。採用者可以明列自有的 struct 與 trait。
+
+| 用途 | 位置與責任 |
+|---|---|
+| 共用規則 | [Catalog](../../rules/catalog.xml) 與 [schema](../../rules/catalog.xsd) 保存 Rule ID、Diagnostic ID、標題、意圖、角色、種類、文件、預設 severity 和 Profile。語意相同沿用 APDDD 編號。 |
+| 語言實作 | [.NET](../../rules/dotnet/bindings.xml) 和 [Rust](../../rules/rust/bindings.xml) 共用 [bindings.xsd](../../rules/bindings.xsd)。以 Diagnostic ID 連接機制、覆蓋程度、訊息、實作和測試路徑。`Target` 表示指定符號，`TargetRole` 由 consumer 映射到具體宣告。各語言負責判定演算法。 |
+| Consumer | [.NET XML](../../rules/dotnet/configuration.xsd) 與 [Rust JSON](../../rules/rust/configuration.schema.json) 分開驗證。Rust 只檢查明列的規則和模組方向，沒有自動啟用 .NET Profile。 |
+| .NET | 根目錄的 [Solution](../../ArchPrecept.slnx) 使用 `src/dotnet/` 和 `tests/dotnet/`。七個套件沿用原有 ID，Roslyn 讀取內嵌的共用目錄與 .NET 映射。 |
+| Rust | [Cargo workspace](../../src/rust/Cargo.toml) 共用鎖檔。兩個 crate 各自存放測試。命令列和架構測試共用核心，不要求 consumer 安裝參考契約。 |
+| 文件與驗證 | `docs/product/`、`docs/diagnostics/` 保存共用政策與診斷入口，`docs/dotnet/`、`docs/rust/` 分別說明使用方法。`eng/dotnet/`、`eng/rust/` 提供各自的建置入口。[跨語言對照](../../tests/conformance/Get-RuleCoverage.ps1)從目錄和映射即時計算支援程度。 |
+
+Catalog 結構由 v1 改為 v2。直接讀 XML 的工具要改用同一版的兩份輸入，例如先讀取 `rules/dotnet/bindings.xml` 的 `diagnostic`，再連到 `rules/catalog.xml`。語言特定的 `description` 優先用於該語言的顯示訊息。.NET Analyzer 的 DiagnosticDescriptor、consumer XML 格式與原有套件內設定檔路徑維持不變。已發布的套件和標籤仍對應原始版本。
+
+### 採用順序
+
+先保留專案原有的 Cargo、Clippy、測試和相依樹檢查。這些做法可作為 AICF 通用基線的建議。需要限定角色和模組方向時，再選用 archrules 或 ArchPrecept。原始 Clippy 訊息保留原生 lint 名稱與 suppression，Rust 架構掃描只回報自己執行的檢查。兩邊的命中不能直接相加。
+
+### 下一步
+
+1. 審核初版的實際適用範圍。APDDD1003、1008、1029、1030、1031 只完成限定子集。優先蒐集萬用重新匯出、巨集、別名、條件編譯和工作區選擇造成的誤報與漏報。每次擴充先用正反例說明原本看不到的行為。
+2. 依[逐條盤點](rust-diagnostics.md)挑選下一項有採用需求的能力。涉及型別代入、接收者或間接呼叫時，先確認穩定工具能提供的證據。模組方向維持獨立的 `archprecept::forbidden_dependency`，不借用 APDDD 編號。
+3. 在 crate 名稱、發行數量和公開 API 確認後，依[獨立發行規劃](../releases/cicd-plan.md#rust-release)驗證實際封裝與 registry consumer。尚未承諾 crate 名稱可用性、最低 Rust 版本或跨版本相容性。
+
+## 第一階段的工具評估
+
+以 Clippy 辨識編譯器解析出的指定 API、欄位與型別，以 archrules 檢查模組關係和宣告。ArchPrecept 負責把使用位置對回架構角色，說明規則何時適用，以及哪些程式碼確實受檢。原始工具的候選需要先確認適用角色和觸發條件。
 
 [逐條盤點](rust-diagnostics.md)涵蓋 32 條產品診斷。4 條能以 archrules 先做限定子集，17 條需補政策或使用位置的判斷，7 條需專門分析，4 條沒有直接移植的理由。Clippy 可單獨列出指定符號的使用位置，本次未找到只靠官方 lint 即可完整套用的產品規則。28 條有針對個別條件的實測，沒有一條據此宣告與 .NET 完全等價。
 
@@ -109,23 +136,23 @@ let result = rule("Domain should not use Application")
     .evaluate(&ws);
 ```
 
-## 產品套件與執行入口提案
+## 套件分工與命名
 
-沿用 [ArchPrecept 的獨立採用原則](../../docs/product/README.md#已確認的產品決策)。建議在同一個 repository 以 `src/rust/` 下的 Cargo workspace 維護 Rust 實作，共用規則理由與編號，分開驗證各語言的適用範圍。.NET 七包沿用[現行版本政策](../../docs/releases/version-policy.md)與 `v*` 標籤，Rust 另用 `rust-v*`，不因 Rust 試作替 .NET 升版。預計 NuGet 仍供 .NET 使用，Rust 則在確定數量與命名後才透過 crates.io 發行。以下皆為候選名稱，尚未保留或發布。
+沿用 [ArchPrecept 的獨立採用原則](../../docs/product/README.md#已確認的產品決策)。目前使用同一個 repository，分別驗證各語言的適用範圍。下列前兩個 crate 已建立，其餘五個契約逐項評估。公開發行的名稱與數量待確認。
 
 | 時機 | crate 名稱 | 使用者取得的能力 |
 |---|---|---|
 | 首批函式庫 | `archprecept-analyzers-core` | 以 dev-dependency 引入，用一般 `cargo test` 執行架構測試。封裝角色、規則與結構化結果，避免公開 API 綁死 archrules 型別。 |
-| 首批命令列 | `cargo-archprecept` | 依賴同一個核心，負責選取 workspace、呼叫工具、呈現位置與退出狀態。無須修改採用端的 `Cargo.toml` 即可掃描。 |
+| 首批命令列 | `cargo-archprecept` | 依賴同一個核心，負責選取 workspace、讀入設定、呈現位置與退出狀態。無須修改採用端的 `Cargo.toml` 即可掃描。 |
 | 首個契約候選 | `archprecept-contracts-domain` | 有具體跨專案需求時，再決定哪些 Entity、Aggregate 與值物件的共通條件適合用 trait 表達。不要預設所有 Aggregate 皆有版本欄位。 |
 | 依個別需求評估 | `archprecept-contracts-application`、`archprecept-contracts-domain-event-sourcing` | 分開應用 port 與事件重播、待提交事件、版本責任。由採用端擁有持久化與交易。 |
 | 依個別需求評估 | `archprecept-contracts-messaging`、`archprecept-contracts-application-messaging` | 訊息資料和應用層發布 port 分開，契約不保證 broker 交付。 |
 
-**首批建議 2 包，另有 5 個獨立評估的契約候選。** 若只有命令列使用者，分析核心可先留為內部模組，首發縮為 1 包。等確有獨立架構測試的採用者，再承諾公開函式庫相容性。暫不建立同名門面包 `archprecept`，範本也先用文件範例，未排定 `archprecept-templates`。保留 `contracts` 能直接看出參考契約的責任。分析器可辨識官方或自有契約，兩者都不成為彼此的必要相依。
+兩個入口共用同一個核心。暫不建立同名門面包 `archprecept`，範本也先用文件範例，未排定 `archprecept-templates`。保留 `contracts` 能直接看出參考契約的責任。現階段只採用明確角色映射，契約套件不成為必要相依。
 
-### 已驗證的雙入口
+### 第一階段的雙入口原型
 
-以兩個 `publish = false` 的本機套件和一個測試 consumer 試跑。測試只在 dev-dependencies 加入核心，`cargo tree -e normal` 沒有分析器。子命令以程序內 PATH 找到 `cargo-archprecept`，未安裝。這兩個入口透過 `cargo test` 與 `cargo archprecept check <目錄>` 共用同一段限定 `Product` 的路徑檢查，並未整合完整 Clippy 流程。
+最初以兩個 `publish = false` 的本機套件和一個測試 consumer 試跑。測試只在 dev-dependencies 加入核心，`cargo tree -e normal` 沒有分析器。子命令以程序內 PATH 找到 `cargo-archprecept`，未安裝。這兩個入口透過 `cargo test` 與 `cargo archprecept check <目錄>` 共用同一段限定 `Product` 的路徑檢查，並未整合完整 Clippy 流程。
 
 | 測試輸入 | 架構測試 | CLI 原型 |
 |---|---|---|
@@ -134,11 +161,3 @@ let result = rule("Domain should not use Application")
 | 不存在指定的模組與型別 | 預期失敗，保留映射原因 | 2，未評估 |
 
 以 [Cargo 子命令](https://doc.rust-lang.org/cargo/reference/external-tools.html#custom-subcommands)發行時，必要的是執行檔名稱 `cargo-archprecept`。套件採同名可讓安裝與使用方式容易辨識。若分成兩個公開套件，先發布核心，再讓 CLI 宣告可由 registry 取得的核心版本。套件名稱與數量確認前，以本機 path 相依驗證即可，無須先建立 crates.io 帳號。一般 `cargo build` 不會自動執行這兩個入口。要讓編譯器直接檢查必要簽章，採用端可選用具體的 trait。現階段不在 `build.rs` 內啟動巢狀 Cargo，也未驗證 IDE 即時診斷。
-
-### 採用與下一個驗收範圍
-
-建議 AICF 的通用 Rust 做法保留 Cargo、Clippy、測試及專案自訂的相依檢查。以 Board 的 `cargo metadata`、`cargo tree` 做法為例，讓專案自行決定受檢成員與禁止清單。需要更細的架構分析時再選用 archrules 或 ArchPrecept，無須先讓一般 Rust 專案引用任一套件。
-
-1. 先用 APDDD1003 的「明列 Entity 持有指定持久化型別」與獨立的 Domain → Application 模組方向規則試作。針對自有 trait、重新匯出、同名型別、角色不存在和合法組裝都保留對照。由使用者決定各模組角色，工具不按資料夾名稱直接推定。
-2. 以 APDDD1029 驗證呼叫與單純引用的差異。只有適用角色、違規語意和修正方向都一致，才沿用原 APDDD 編號。報告分欄記錄語言、引擎、原生 lint、適用範圍及未評估原因。保留 Clippy 原有設定與 suppression，不新增 `RS_` 或 `NET_` 前綴。
-3. 比對相同目標和條件下兩個入口的結果。原始工具警告、候選與已確認違規應可分辨，再由採用端決定是否阻擋 CI。現階段不變更 Board 或 AICF 的預設工具，不將第三方套件列為 Rust 開發的必要條件。
