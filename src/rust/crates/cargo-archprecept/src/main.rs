@@ -11,6 +11,10 @@ fn main() -> ExitCode {
         args.next();
     }
     let args: Vec<_> = args.collect();
+    if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
+        println!("cargo-archprecept {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     if args.iter().any(|arg| arg == "-h" || arg == "--help") {
         println!("{USAGE}");
         return ExitCode::SUCCESS;
@@ -71,18 +75,27 @@ fn run(args: Vec<OsString>) -> Result<Report, String> {
         }
     }
     let root = root.unwrap_or_else(|| PathBuf::from("."));
+    let implicit = config.is_none();
     let config = config.unwrap_or_else(|| root.join("archprecept.json"));
-    let text = fs::read_to_string(&config).map_err(|e| format!("{}: {e}", config.display()))?;
+    let text = match fs::read_to_string(&config) {
+        Ok(text) => text,
+        Err(e) if implicit && e.kind() == std::io::ErrorKind::NotFound => "{}".into(),
+        Err(e) => return Err(format!("{}: {e}", config.display())),
+    };
     check(root, &text)
 }
 
 fn show(report: &Report) {
+    for s in &report.skipped {
+        println!("{} {} skipped ({})", s.diagnostic, s.subject, s.reason);
+    }
     for check in &report.checks {
         println!(
-            "{} [{} / {}] {} -> {}",
+            "{} [{} / {} / {}] {} -> {}",
             check.diagnostic,
             check.mechanism,
             check.coverage,
+            check.activation,
             check.subject,
             check.targets.join(", ")
         );

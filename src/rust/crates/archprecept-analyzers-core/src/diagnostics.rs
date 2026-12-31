@@ -1,52 +1,29 @@
 use crate::{
-    Check, Finding, Policy, catalog,
+    Check, Finding, Policy,
     sources::{Sources, Usage, belongs_to},
 };
 use archrules::{Crate, core::Certainty};
-use std::{collections::BTreeSet, path::Path};
+use std::path::Path;
 
-pub(super) fn evaluate(root: &Path, code: &Crate, policy: &Policy) -> Result<Vec<Check>, String> {
-    let mut checks = catalog::select(policy)?;
-    if checks.is_empty() && policy.roles.is_empty() {
-        return Ok(checks);
-    }
+pub(super) fn evaluate(
+    root: &Path,
+    code: &Crate,
+    policy: &Policy,
+    checks: &mut [Check],
+) -> Result<(), String> {
     let subjects = checks.iter().map(|c| c.subject.as_str()).collect();
     let sources = Sources::load(root, code, &subjects)?;
-    for (role, paths) in &policy.roles {
-        let kinds: &[&str] = match role.as_str() {
-            "aggregate" | "entity" => &["struct", "enum"],
-            "mapper" => &["struct", "enum", "fn"],
-            "db-context" | "repository" | "use-case" | "handler" | "clock" => {
-                &["struct", "enum", "trait"]
-            }
-            _ => return Err(format!("unknown role: {role}")),
-        };
-        if paths.is_empty() || paths.iter().collect::<BTreeSet<_>>().len() != paths.len() {
-            return Err(format!("expected distinct type paths for role: {role}"));
-        }
-        for path in paths {
-            let parts: Vec<_> = path.split("::").collect();
-            let count = sources
-                .declarations
-                .iter()
-                .filter(|d| d.path == parts && kinds.contains(&d.kind.as_str()))
-                .count();
-            if count != 1 {
-                return Err(format!(
-                    "{role} {path}: expected one declaration, found {count}"
-                ));
-            }
-        }
-    }
-    for check in &mut checks {
+    for check in checks {
         match check.diagnostic.as_str() {
             "APDDD1003" | "APDDD1008" => references(check, &sources, false),
             "APDDD1029" => references(check, &sources, true),
             "APDDD1030" | "APDDD1031" => clocks(check, &sources),
+            "APDDD1001" | "APDDD1018" | "APDDD1019" | "APDDD1020" | "APDDD1025" | "APDDD1026"
+            | "APDDD1032" => crate::model::evaluate(check, &sources, policy),
             id => return Err(format!("no Rust check for {id}")),
         }
     }
-    Ok(checks)
+    Ok(())
 }
 
 fn references(check: &mut Check, sources: &Sources<'_>, calls: bool) {
@@ -131,13 +108,7 @@ fn clocks(check: &mut Check, sources: &Sources<'_>) {
             }
         }
         for (pos, method) in &file.syntax.methods {
-            let returns_owner = method.returns_self
-                || method.result.is_some_and(|p| {
-                    file.names.get(&p).into_iter().flatten().any(|r| {
-                        r.certainty == Certainty::Exact
-                            && crate::sources::paths(r).any(|t| t == *subject)
-                    })
-                });
+            let returns_owner = crate::model::constructor(method, file, subject);
             let kind = match (held, method.receiver, returns_owner) {
                 (true, false, true) => "constructor",
                 (false, true, _) => "method",
@@ -156,5 +127,25 @@ fn clocks(check: &mut Check, sources: &Sources<'_>) {
                 }
             }
         }
+    }
+}
+
+impl Check {
+    pub(crate) fn record(
+        &mut self,
+        file: &str,
+        (line, column): crate::syntax::Point,
+        kind: &str,
+        target: String,
+        candidate: bool,
+    ) {
+        self.findings.push(Finding {
+            file: file.replace('\\', "/"),
+            line,
+            column,
+            kind: kind.into(),
+            target,
+            candidate,
+        });
     }
 }

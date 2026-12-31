@@ -1,0 +1,11 @@
+[package]
+name = "contract-client"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+domain = { package = "archprecept-contracts-domain", path = "../../../../archprecept-contracts-domain" }
+archprecept-contracts-application = { path = "../../../../archprecept-contracts-application" }

@@ -1,4 +1,4 @@
-use crate::{Check, Policy};
+use crate::{Check, Policy, Skipped, roles::Roles};
 use roxmltree::{Document, Node};
 use std::collections::BTreeSet;
 
@@ -10,64 +10,113 @@ fn attribute<'a>(node: Node<'a, '_>, name: &str) -> Result<&'a str, String> {
         .ok_or_else(|| format!("missing {name} in {}", node.tag_name().name()))
 }
 
-/// Select subjects from the shared roles and targets from the Rust bindings.
-/// A rule with no explicitly mapped subject or target did not run.
-pub(super) fn select(policy: &Policy) -> Result<Vec<Check>, String> {
+/// Explicit rules apply to selected roles. Defaults apply only to the types
+/// implementing an official contract, independently of other explicit rules.
+pub(super) fn select(
+    policy: &Policy,
+    official: &Roles,
+) -> Result<(Vec<Check>, Vec<Skipped>), String> {
     let catalog = Document::parse(CATALOG).map_err(|e| e.to_string())?;
     let bindings = Document::parse(BINDINGS).map_err(|e| e.to_string())?;
     let mut checks = Vec::new();
-    let mut seen = BTreeSet::new();
-    for id in &policy.rules {
-        if !seen.insert(id) {
-            return Err(format!("duplicate rule: {id}"));
+    let mut skipped = Vec::new();
+    for (id, severity) in &policy.severity {
+        if !matches!(severity.as_str(), "Error" | "Warning" | "Info")
+            || !bindings
+                .root_element()
+                .children()
+                .any(|n| n.attribute("diagnostic") == Some(id.as_str()))
+        {
+            return Err(format!("unsupported severity override: {id} = {severity}"));
         }
-        let matches = |node: &Node<'_, '_>| node.attribute("diagnostic") == Some(id.as_str());
+    }
+    let mut seen = BTreeSet::new();
+    for id in policy.rules.iter().chain(&policy.disabled_rules) {
+        if !seen.insert(id) {
+            return Err(format!("duplicate or conflicting rule: {id}"));
+        }
+        if !bindings
+            .root_element()
+            .children()
+            .any(|n| n.attribute("diagnostic") == Some(id.as_str()))
+        {
+            return Err(format!("{id} has no Rust implementation"));
+        }
+    }
+    for binding in bindings.root_element().children().filter(Node::is_element) {
+        let id = attribute(binding, "diagnostic")?;
         let rule = catalog
             .root_element()
             .children()
-            .find(matches)
+            .find(|n| n.attribute("diagnostic") == Some(id))
             .ok_or_else(|| format!("unknown diagnostic: {id}"))?;
-        let binding = bindings
-            .root_element()
-            .children()
-            .find(matches)
-            .ok_or_else(|| format!("{id} has no Rust implementation"))?;
-        let role = |name: &str| policy.roles.get(name).into_iter().flatten().cloned();
-        let subjects: BTreeSet<_> = attribute(rule, "roles")?
+        let explicit = policy.rules.iter().any(|s| s == id);
+        let roles = if explicit { &policy.roles } else { official };
+        let applies = attribute(rule, "roles")?;
+        let subjects: BTreeSet<_> = applies
             .split(',')
-            .flat_map(role)
+            .flat_map(|role| roles.get(role).into_iter().flatten())
             .collect();
         if subjects.is_empty() {
-            return Err(format!(
-                "{id} needs at least one subject role: {}",
-                attribute(rule, "roles")?
-            ));
+            if explicit {
+                return Err(format!("{id} needs at least one subject role: {applies}"));
+            }
+            continue;
         }
         let mut targets = BTreeSet::new();
+        let mut needs_target = false;
         for node in binding.children().filter(Node::is_element) {
             let value = node.text().unwrap_or_default().trim();
             if node.has_tag_name("TargetRole") {
-                targets.extend(role(value));
+                targets.extend(policy.roles.get(value).into_iter().flatten().cloned());
+                needs_target = true;
             } else if node.has_tag_name("Target") {
                 targets.insert(value.to_owned());
             }
         }
-        if targets.is_empty() {
-            return Err(format!("{id} needs at least one mapped target"));
-        }
+        let omitted = if policy.disabled_rules.iter().any(|s| s == id) {
+            Some("disabled")
+        } else if needs_target && targets.is_empty() {
+            if explicit {
+                return Err(format!("{id} needs at least one mapped target"));
+            }
+            Some("no-mapped-target")
+        } else {
+            None
+        };
         for subject in subjects {
+            if let Some(reason) = omitted {
+                skipped.push(Skipped {
+                    diagnostic: id.into(),
+                    subject: subject.clone(),
+                    reason,
+                });
+                continue;
+            }
             checks.push(Check {
-                diagnostic: id.clone(),
+                diagnostic: id.into(),
+                activation: if explicit {
+                    "configuration"
+                } else {
+                    "contract"
+                },
                 rule_id: Some(attribute(rule, "id")?.into()),
-                severity: attribute(rule, "severity")?.into(),
+                severity: policy
+                    .severity
+                    .get(id)
+                    .map_or(attribute(rule, "severity")?, String::as_str)
+                    .into(),
+                title: attribute(rule, "title")?.into(),
+                category: attribute(rule, "kind")?.into(),
+                document: Some(attribute(rule, "document")?.into()),
                 mechanism: attribute(binding, "mechanism")?.into(),
                 coverage: attribute(binding, "coverage")?.into(),
                 message: attribute(binding, "message")?.into(),
-                subject,
+                subject: subject.clone(),
                 targets: targets.iter().cloned().collect(),
                 findings: Vec::new(),
             });
         }
     }
-    Ok(checks)
+    Ok((checks, skipped))
 }

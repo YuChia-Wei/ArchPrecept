@@ -27,6 +27,10 @@ pub struct Positions {
     pub fields: BTreeMap<Point, Vec<Point>>,
     pub methods: BTreeMap<Point, Method>,
     pub aliases: BTreeMap<Point, Alias>,
+    pub direct_types: BTreeMap<Point, Point>,
+    pub collections: BTreeSet<Point>,
+    pub literals: BTreeSet<Point>,
+    pub initializers: BTreeSet<Point>,
 }
 
 pub struct Alias {
@@ -40,6 +44,9 @@ pub struct Method {
     pub result: Option<Point>,
     pub returns_self: bool,
     pub args: Vec<(Point, Vec<Point>)>,
+    pub output: Vec<Point>,
+    pub exposes_borrow: bool,
+    pub asynchronous: bool,
 }
 
 pub fn parse(text: &str, names: &Names<'_>) -> Result<Positions, syn::Error> {
@@ -159,6 +166,117 @@ fn field_location(field: &syn::Field) -> Point {
 }
 
 impl Syntax<'_> {
+    fn signature(&mut self, signature: &syn::Signature) {
+        let generic = bounds(&self.bounds, &signature.generics);
+        let receiver = signature.receiver().is_some();
+        let mut returns_self = false;
+        let mut result = None;
+        if let ReturnType::Type(_, ty) = &signature.output
+            && let Type::Path(path) = &**ty
+            && path.qself.is_none()
+        {
+            result = Some(first(&path.path));
+            returns_self = path.path.is_ident("Self");
+            if self.names.get(&first(&path.path)).is_some_and(|refs| {
+                refs.iter().any(|r| {
+                    matches!(
+                        r.target.join("::").as_str(),
+                        "std::result::Result"
+                            | "core::result::Result"
+                            | "std::option::Option"
+                            | "core::option::Option"
+                    )
+                })
+            }) && let Some(seg) = path.path.segments.last()
+                && let PathArguments::AngleBracketed(a) = &seg.arguments
+                && matches!(a.args.first(),Some(syn::GenericArgument::Type(Type::Path(t))) if t.path.is_ident("Self"))
+            {
+                returns_self = true;
+            }
+        }
+        let pos = at(signature.ident.span());
+        let mut output = Vec::new();
+        let mut mutable_return = false;
+        let mut asynchronous = signature.asyncness.is_some();
+        if let ReturnType::Type(_, ty) = &signature.output {
+            self.record_type(pos, ty, true);
+            mutable_return = matches!(&**ty,Type::Reference(r) if r.mutability.is_some());
+            output = self.types(ty, &generic);
+            if let Type::ImplTrait(t) = &**ty {
+                asynchronous |= t.bounds.iter().any(|b|matches!(b,TypeParamBound::Trait(t)
+                    if self.names.get(&first(&t.path)).is_some_and(|refs|refs.iter().any(|r|matches!(r.target.join("::").as_str(),"core::future::Future"|"std::future::Future")))));
+            }
+        }
+        let args = signature
+            .inputs
+            .iter()
+            .filter_map(|arg| match arg {
+                FnArg::Typed(arg) => {
+                    let pos = at(arg.pat.span());
+                    self.record_type(pos, &arg.ty, false);
+                    Some((pos, self.types(&arg.ty, &generic)))
+                }
+                _ => None,
+            })
+            .collect();
+        self.positions.methods.insert(
+            at(signature.ident.span()),
+            Method {
+                receiver,
+                returns_self,
+                result,
+                args,
+                output,
+                exposes_borrow: mutable_return
+                    && signature.receiver().is_some_and(|r| {
+                        matches!(&r.kind, syn::ReceiverKind::Reference(_, _, Some(_)))
+                    })
+                    && signature.inputs.len() == 1,
+                asynchronous,
+            },
+        );
+    }
+
+    fn record_type(&mut self, pos: Point, ty: &Type, result: bool) {
+        let borrowed = matches!(ty, Type::Reference(_));
+        let mutable = matches!(ty,Type::Reference(r) if r.mutability.is_some());
+        let mut direct = ty;
+        while let Type::Reference(r) = direct {
+            direct = &r.elem;
+        }
+        if let Type::Path(path) = direct
+            && path.qself.is_none()
+        {
+            self.positions.direct_types.insert(pos, first(&path.path));
+        }
+        // A borrowed slice and a returned owned Vec do not permit mutation
+        // of the aggregate's collection. A mutable borrow can.
+        if (!result && !borrowed || mutable)
+            && match direct {
+                Type::Path(path) => self.names.get(&first(&path.path)).is_some_and(|refs| {
+                    refs.iter().any(|r| {
+                        matches!(
+                            r.target.join("::").as_str(),
+                            "std::vec::Vec"
+                                | "alloc::vec::Vec"
+                                | "std::collections::HashSet"
+                                | "std::collections::HashMap"
+                                | "std::collections::BTreeMap"
+                                | "std::collections::BTreeSet"
+                                | "std::collections::VecDeque"
+                                | "std::collections::LinkedList"
+                                | "std::collections::BinaryHeap"
+                        )
+                    })
+                }),
+                Type::Array(_) | Type::Slice(_) => true,
+                _ => false,
+            }
+        {
+            self.positions.collections.insert(pos);
+        }
+    }
+
     fn types(&self, ty: &Type, bounds: &Bounds) -> Vec<Point> {
         let mut visitor = StoredTypes {
             names: self.names,
@@ -208,6 +326,7 @@ impl<'ast> Visit<'ast> for Syntax<'_> {
 
     fn visit_field(&mut self, field: &'ast syn::Field) {
         let pos = field_location(field);
+        self.record_type(pos, &field.ty, false);
         self.positions
             .fields
             .insert(pos, self.types(&field.ty, &self.bounds));
@@ -222,52 +341,27 @@ impl<'ast> Visit<'ast> for Syntax<'_> {
     }
 
     fn visit_impl_item_fn(&mut self, method: &'ast ImplItemFn) {
-        let signature = &method.sig;
-        let generic = bounds(&self.bounds, &signature.generics);
-        let receiver = signature.receiver().is_some();
-        let mut returns_self = false;
-        let mut result = None;
-        if let ReturnType::Type(_, ty) = &signature.output
-            && let Type::Path(path) = &**ty
-            && path.qself.is_none()
-        {
-            result = Some(first(&path.path));
-            returns_self = path.path.is_ident("Self");
-            if self.names.get(&first(&path.path)).is_some_and(|refs| {
-                refs.iter().any(|r| {
-                    matches!(
-                        r.target.join("::").as_str(),
-                        "std::result::Result"
-                            | "core::result::Result"
-                            | "std::option::Option"
-                            | "core::option::Option"
-                    )
-                })
-            }) && let Some(seg) = path.path.segments.last()
-                && let PathArguments::AngleBracketed(a) = &seg.arguments
-                && matches!(a.args.first(),Some(syn::GenericArgument::Type(Type::Path(t))) if t.path.is_ident("Self"))
-            {
-                returns_self = true;
-            }
-        }
-        let args = signature
-            .inputs
-            .iter()
-            .filter_map(|arg| match arg {
-                FnArg::Typed(arg) => Some((at(arg.pat.span()), self.types(&arg.ty, &generic))),
-                _ => None,
-            })
-            .collect();
-        self.positions.methods.insert(
-            at(signature.ident.span()),
-            Method {
-                receiver,
-                returns_self,
-                result,
-                args,
-            },
-        );
+        self.signature(&method.sig);
         visit::visit_impl_item_fn(self, method);
+    }
+
+    fn visit_trait_item_fn(&mut self, method: &'ast syn::TraitItemFn) {
+        self.signature(&method.sig);
+        visit::visit_trait_item_fn(self, method);
+    }
+
+    fn visit_item_fn(&mut self, function: &'ast syn::ItemFn) {
+        self.signature(&function.sig);
+        visit::visit_item_fn(self, function);
+    }
+
+    fn visit_expr_struct(&mut self, expr: &'ast syn::ExprStruct) {
+        let point = first(&expr.path);
+        self.positions.literals.insert(point);
+        if !expr.fields.is_empty() {
+            self.positions.initializers.insert(point);
+        }
+        visit::visit_expr_struct(self, expr);
     }
 
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {

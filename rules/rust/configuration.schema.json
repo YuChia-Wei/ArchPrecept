@@ -19,11 +19,18 @@
       "uniqueItems": true,
       "items": {
         "enum": [
+          "APDDD1001",
           "APDDD1003",
           "APDDD1008",
+          "APDDD1018",
+          "APDDD1019",
+          "APDDD1020",
+          "APDDD1025",
+          "APDDD1026",
           "APDDD1029",
           "APDDD1030",
-          "APDDD1031"
+          "APDDD1031",
+          "APDDD1032"
         ]
       }
     },
@@ -54,6 +61,33 @@
         },
         "clock": {
           "$ref": "#/$defs/paths"
+        },
+        "value-object": {
+          "$ref": "#/$defs/paths"
+        },
+        "event-sourced-aggregate": {
+          "$ref": "#/$defs/paths"
+        },
+        "db-set": {
+          "$ref": "#/$defs/paths"
+        },
+        "aggregate-repository": {
+          "$ref": "#/$defs/paths"
+        },
+        "query-repository": {
+          "$ref": "#/$defs/paths"
+        },
+        "domain-event-dispatcher": {
+          "$ref": "#/$defs/paths"
+        },
+        "integration-event-publisher": {
+          "$ref": "#/$defs/paths"
+        },
+        "outbox-port": {
+          "$ref": "#/$defs/paths"
+        },
+        "bus": {
+          "$ref": "#/$defs/paths"
         }
       }
     },
@@ -79,40 +113,35 @@
     },
     "target": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "pattern": "\\S"
     },
     "features": {
       "type": "array",
       "items": {
         "type": "string",
-        "minLength": 1
+        "minLength": 1,
+        "pattern": "\\S"
       },
       "uniqueItems": true
+    },
+    "disabledRules": {
+      "$ref": "#/properties/rules"
+    },
+    "severity": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/properties/rules/items"
+      },
+      "additionalProperties": {
+        "enum": [
+          "Error",
+          "Warning",
+          "Info"
+        ]
+      }
     }
   },
-  "anyOf": [
-    {
-      "required": [
-        "rules",
-        "roles"
-      ],
-      "properties": {
-        "rules": {
-          "minItems": 1
-        }
-      }
-    },
-    {
-      "required": [
-        "forbiddenDependencies"
-      ],
-      "properties": {
-        "forbiddenDependencies": {
-          "minItems": 1
-        }
-      }
-    }
-  ],
   "$defs": {
     "path": {
       "type": "string",

@@ -1,6 +1,8 @@
 //! Opt-in, syntax-based Rust architecture checks. No runtime contracts are required.
 mod catalog;
 mod diagnostics;
+mod model;
+mod roles;
 mod sources;
 mod syntax;
 
@@ -14,14 +16,26 @@ use std::path::Path;
 struct Policy {
     #[serde(default, deserialize_with = "members")]
     members: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "present")]
     target: Option<String>,
+    #[serde(default, deserialize_with = "present")]
     features: Option<Vec<String>>,
     #[serde(default)]
     rules: Vec<String>,
     #[serde(default)]
+    disabled_rules: Vec<String>,
+    #[serde(default)]
+    severity: BTreeMap<String, String>,
+    #[serde(default)]
     roles: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     forbidden_dependencies: Vec<Boundary>,
+}
+
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    input: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(input).map(Some)
 }
 
 // Missing members selects a single crate. An explicit empty or null list
@@ -53,6 +67,11 @@ struct Boundary {
 #[serde(rename_all = "camelCase")]
 pub struct Check {
     pub diagnostic: String,
+    pub title: String,
+    pub category: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub document: Option<String>,
+    pub activation: &'static str,
     pub rule_id: Option<String>,
     pub severity: String,
     pub mechanism: String,
@@ -75,6 +94,14 @@ pub struct Finding {
     pub candidate: bool,
 }
 
+/// An automatic check excluded by policy or lacking a selected target.
+#[derive(Debug, Serialize)]
+pub struct Skipped {
+    pub diagnostic: String,
+    pub subject: String,
+    pub reason: &'static str,
+}
+
 /// Checks from a source scan, independent of compiler lint settings.
 #[derive(Debug, Serialize)]
 pub struct Report {
@@ -86,6 +113,8 @@ pub struct Report {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub features: Option<Vec<String>>,
     pub checks: Vec<Check>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub skipped: Vec<Skipped>,
 }
 
 impl Report {
@@ -106,9 +135,7 @@ impl Report {
 pub fn check(root: impl AsRef<Path>, config: &str) -> Result<Report, String> {
     let policy: Policy = serde_json::from_str(config.trim_start_matches('\u{feff}'))
         .map_err(|e| format!("configuration: {e}"))?;
-    if policy.rules.is_empty() && policy.forbidden_dependencies.is_empty() {
-        return Err("select at least one check".into());
-    }
+
     if policy.target.as_ref().is_some_and(|t| t.trim().is_empty())
         || policy.features.as_ref().is_some_and(|fs| {
             fs.iter().collect::<BTreeSet<_>>().len() != fs.len()
@@ -130,7 +157,7 @@ pub fn check(root: impl AsRef<Path>, config: &str) -> Result<Report, String> {
             options = options.features(features);
         }
         let ws = options.load().map_err(|e| format!("workspace: {e:?}"))?;
-        evaluate(root, &ws, &policy)
+        evaluate(root, &ws, policy)
     } else {
         let mut options = Crate::options(root);
         if let Some(target) = &policy.target {
@@ -140,12 +167,22 @@ pub fn check(root: impl AsRef<Path>, config: &str) -> Result<Report, String> {
             options = options.features(features);
         }
         let code = options.load().map_err(|e| format!("crate: {e:?}"))?;
-        evaluate(root, &code, &policy)
+        evaluate(root, &code, policy)
     }
 }
 
-fn evaluate(root: &Path, code: &Crate, policy: &Policy) -> Result<Report, String> {
-    let mut checks = diagnostics::evaluate(root, code, policy)?;
+fn evaluate(root: &Path, code: &Crate, mut policy: Policy) -> Result<Report, String> {
+    let official = roles::resolve(root, code, &mut policy)?;
+    let (mut checks, skipped) = catalog::select(&policy, &official)?;
+    if checks.is_empty() && policy.forbidden_dependencies.is_empty() {
+        return Err(
+            "select at least one check or implement a supported contract with an applicable rule"
+                .into(),
+        );
+    }
+    if !checks.is_empty() {
+        diagnostics::evaluate(root, code, &policy, &mut checks)?;
+    }
     let mut pairs = BTreeSet::new();
     for Boundary { from, to } in &policy.forbidden_dependencies {
         if !pairs.insert((from, to)) {
@@ -168,6 +205,10 @@ fn evaluate(root: &Path, code: &Crate, policy: &Policy) -> Result<Report, String
             .map_err(|e| format!("{name} {from} -> {to}: {e:?}"))?;
         checks.push(Check {
             diagnostic: name.into(),
+            activation: "configuration",
+            title: "Forbidden module dependency".into(),
+            category: "boundary".into(),
+            document: None,
             rule_id: None,
             severity: "Warning".into(),
             mechanism: "archrules".into(),
@@ -188,6 +229,7 @@ fn evaluate(root: &Path, code: &Crate, policy: &Policy) -> Result<Report, String
         target: policy.target.clone(),
         features: policy.features.clone(),
         checks,
+        skipped,
     })
 }
 

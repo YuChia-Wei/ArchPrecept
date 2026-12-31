@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RuleBindings version="1" language="rust">
+  <Binding diagnostic="APDDD1001" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Keep aggregate ports limited to load/save and query ports free of writes and entity results.">
+  </Binding>
   <Binding diagnostic="APDDD1003" mechanism="archrules+syn" coverage="partial"
     implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
     tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
@@ -13,6 +18,35 @@
     <TargetRole>repository</TargetRole>
     <TargetRole>use-case</TargetRole>
     <TargetRole>handler</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1018" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Keep value object state immutable outside its implementation.">
+  </Binding>
+  <Binding diagnostic="APDDD1019" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Store identity or value data in a value object instead of an entity.">
+    <TargetRole>entity</TargetRole>
+    <TargetRole>aggregate</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1020" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Hide persistence types behind the public adapter boundary.">
+    <TargetRole>db-context</TargetRole>
+    <TargetRole>db-set</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1025" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Encapsulate the externally writable field of the selected entity.">
+  </Binding>
+  <Binding diagnostic="APDDD1026" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Expose a read-only view of the selected entity collection.">
   </Binding>
   <Binding diagnostic="APDDD1029" mechanism="archrules+syn" coverage="partial"
     implementation="src/rust/crates/archprecept-analyzers-core/src/diagnostics.rs"
@@ -33,5 +67,22 @@
     tests="src/rust/crates/archprecept-analyzers-core/tests/diagnostics.rs"
     message="Pass a time value to the entity method instead of a clock.">
     <TargetRole>clock</TargetRole>
+  </Binding>
+  <Binding diagnostic="APDDD1032" mechanism="archrules+syn" coverage="partial"
+    implementation="src/rust/crates/archprecept-analyzers-core/src/model.rs"
+    tests="src/rust/crates/archprecept-analyzers-core/tests/model.rs"
+    message="Keep asynchronous work and I/O dependencies outside the entity.">
+    <TargetRole>repository</TargetRole>
+    <TargetRole>bus</TargetRole>
+    <TargetRole>domain-event-dispatcher</TargetRole>
+    <TargetRole>integration-event-publisher</TargetRole>
+    <TargetRole>outbox-port</TargetRole>
+    <Target>std::fs::File</Target>
+    <Target>std::net::TcpStream</Target>
+    <Target>std::net::TcpListener</Target>
+    <Target>std::net::UdpSocket</Target>
+    <Target>std::fs::read</Target>
+    <Target>std::fs::read_to_string</Target>
+    <Target>std::fs::write</Target>
   </Binding>
 </RuleBindings>
