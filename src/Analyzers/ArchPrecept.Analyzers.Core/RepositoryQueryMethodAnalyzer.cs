@@ -6,19 +6,19 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>驗證 Aggregate identity-load/save 與 query port 的有效繼承契約；adapter 依其實作的窄 port 分別評估。</summary>
+/// <summary>檢查聚合根儲存庫是否只提供載入及儲存操作，並找出查詢儲存庫公開的寫入方法或領域實體。</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RepositoryQueryMethodAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
+    /// <summary>建立分析器，供編譯器檢查儲存庫介面及其實作。</summary>
     public RepositoryQueryMethodAnalyzer() { }
 
-    /// <summary>取得此分析器支援的儲存庫契約 Diagnostic。</summary>
-    /// <value>此分析器可回報的描述項；是否啟用及有效嚴重性由本次設定決定。</value>
+    /// <summary>取得儲存庫契約違規的診斷描述（APDDD1001）。</summary>
+    /// <value>APDDD1001 預設為錯誤。相同編號的診斷會依存取契約和成員簽章提供不同的違規原因。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDescriptors.RepositoryQueryMethod);
 
-    /// <summary>註冊型別符號分析；略過產生的程式碼。</summary>
-    /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
+    /// <summary>註冊具名型別檢查，從宣告及繼承的成員判斷呼叫端能使用哪些方法。</summary>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -26,7 +26,7 @@ public sealed class RepositoryQueryMethodAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(AnalyzeNamedType, SymbolKind.NamedType);
     }
 
-    /// <summary>依角色與每個有效 port 檢查來源型別，將 adapter 的實作方法對回介面能力。</summary>
+    /// <summary>逐一核對儲存庫角色、泛型引數與介面成員。若同一類別分別實作讀寫介面，會依各自的契約檢查，再處理額外的公開方法。</summary>
     private static void AnalyzeNamedType(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
@@ -91,7 +91,7 @@ public sealed class RepositoryQueryMethodAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>以方法所屬 port 的 Aggregate／ID 替換驗證 identity-load/save 最小簽章。</summary>
+    /// <summary>依宣告方法的儲存庫契約配對聚合根與識別碼，檢查方法名稱、參數及非同步回傳型別。</summary>
     private static void CheckAggregate(SymbolAnalysisContext context, INamedTypeSymbol type, IMethodSymbol method,
         ImmutableArray<INamedTypeSymbol> contracts)
     {
@@ -105,7 +105,7 @@ public sealed class RepositoryQueryMethodAnalyzer : DiagnosticAnalyzer
         Report(context, type, method, $"aggregate repository member '{method.Name}' {reason}");
     }
 
-    /// <summary>檢查查詢方法是否宣告寫入動詞或回傳可變領域物件。</summary>
+    /// <summary>先檢查查詢方法是否以寫入動詞開頭，再確認回傳型別中是否包含領域實體或聚合根。</summary>
     private static void CheckQuery(SymbolAnalysisContext context, INamedTypeSymbol type, IMethodSymbol method, RoleClassifier classifier)
     {
         if (RepositoryPortView.IsWriteMethod(method.Name))
@@ -114,7 +114,7 @@ public sealed class RepositoryQueryMethodAnalyzer : DiagnosticAnalyzer
             Report(context, type, method, $"query repository member '{method.Name}' returns an Aggregate Root or Domain Entity");
     }
 
-    /// <summary>將直接成員違規定位到成員，繼承或來源外違規定位到實際暴露能力的來源型別。</summary>
+    /// <summary>直接宣告的方法在成員位置回報。違規來自繼承或外部契約時，改在公開該方法的受檢型別上回報。</summary>
     private static void Report(SymbolAnalysisContext context, INamedTypeSymbol analyzedType, ISymbol member, string reason)
     {
         var location = SymbolEqualityComparer.Default.Equals(member.ContainingType, analyzedType)

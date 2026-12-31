@@ -10,27 +10,29 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>回報無效設定、組件評估範圍及採用者明確宣告型別的適用狀態。</summary>
+/// <summary>回報設定錯誤、組件中辨識到的角色，以及各個指定型別能否套用規則。適用範圍不能用來推斷檢查已經執行。</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
+    /// <summary>建立檢查設定與評估範圍的分析器，實際設定由每次編譯提供。</summary>
     public ConfigurationCoverageAnalyzer() { }
 
+    /// <summary>設定檔無效或指定的契約無法解析時回報的錯誤。不能藉由調整嚴重性略過。</summary>
     internal static readonly DiagnosticDescriptor InvalidConfiguration = new("APDDD0001", "Invalid ArchPrecept configuration",
         "ArchPrecept configuration: {0}", "Configuration", DiagnosticSeverity.Error, true,
         helpLinkUri: DocumentationLinks.For("docs/diagnostics/APDDD0001.md"),
         customTags: new[] { WellKnownDiagnosticTags.NotConfigurable, WellKnownDiagnosticTags.CompilationEnd });
+    /// <summary>記錄組件、型別或成員的適用範圍及未評估原因，供使用者和報告工具核對分析結果。</summary>
     internal static readonly DiagnosticDescriptor Coverage = new("APDDD0002", "ArchPrecept evaluation scope",
         "{0}: {1} ({2})", "Coverage", DiagnosticSeverity.Info, true,
         helpLinkUri: DocumentationLinks.For("docs/diagnostics/APDDD0002.md"));
 
-    /// <summary>取得設定與覆蓋狀態診斷。</summary>
+    /// <summary>列出設定錯誤 APDDD0001 與評估範圍 APDDD0002 的診斷描述。</summary>
     /// <value>APDDD0001 為不可設定的錯誤。APDDD0002 預設為資訊，嚴重性可透過 Roslyn 設定。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(InvalidConfiguration, Coverage);
 
-    /// <summary>註冊編譯結束回報，不因沒有來源符號而遺漏無效設定。</summary>
-    /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
+    /// <summary>註冊整次編譯的檢查，讓沒有手寫型別的組件也能回報設定問題及排除原因。</summary>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來註冊整次編譯的設定檢查。</param>
     public override void Initialize(AnalysisContext context)
     {
         // Report exclusions at generated declarations; this analyzer does not run product rules.
@@ -39,7 +41,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationAction(Analyze);
     }
 
-    /// <summary>分別回報設定錯誤與已宣告的各規則適用狀態。</summary>
+    /// <summary>先回報設定錯誤，再依收到的設定檔與 Expected 宣告，分別判斷組件、型別及規則的適用狀態。</summary>
     private static void Analyze(CompilationAnalysisContext context)
     {
         var classifier = RoleClassifier.For(context.Compilation, context.Options);
@@ -92,7 +94,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>摘要只包含設定有效時，本次來源組件辨識到的角色。</summary>
+    /// <summary>建立沒有來源位置的組件摘要，區分設定無效、沒有辨識到角色及已辨識到角色三種情況。</summary>
     private static Diagnostic AssemblyStatus(CompilationAnalysisContext context, RoleClassifier classifier)
     {
         var config = classifier.Configuration;
@@ -110,7 +112,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         return Diagnostic.Create(Coverage, Location.None, properties, assembly, status, reason);
     }
 
-    /// <summary>統計本組件非生成的具名型別及其角色，每個 partial 型別只計一次。</summary>
+    /// <summary>統計目前組件中手寫型別的角色，包含巢狀型別。同一個部分型別的每個角色只計一次。</summary>
     private static string SummarizeRoles(CompilationAnalysisContext context, RoleClassifier classifier)
     {
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
@@ -139,7 +141,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         return string.Join(",", counts.Select(entry => entry.Key + ":" + entry.Value.ToString(CultureInfo.InvariantCulture)));
     }
 
-    /// <summary>檢查標準 Roslyn 對檔案或 compilation 的停用設定。</summary>
+    /// <summary>檢查整次編譯是否停用規則。宣告型規則另檢查所有手寫部分是否都停用，呼叫端規則則由操作所在檔案決定。</summary>
     private static bool IsSuppressed(CompilationAnalysisContext context, INamedTypeSymbol type, string id, bool checksCallSite)
     {
         if (context.Compilation.Options.SpecificDiagnosticOptions.TryGetValue(id, out var setting) && setting == ReportDiagnostic.Suppress)
@@ -151,7 +153,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
             context.Compilation, context.Options, reference.SyntaxTree, id, context.CancellationToken));
     }
 
-    /// <summary>判斷受檢宣告所在檔案的規則設定，避免另一個 partial 片段的設定掩蓋停用狀態。</summary>
+    /// <summary>檢查指定原始檔的編譯器選項或診斷嚴重性設定是否停用這條規則。</summary>
     internal static bool IsDisabledInTree(Compilation compilation, AnalyzerOptions options, SyntaxTree tree, string id,
         CancellationToken cancellationToken) =>
         (compilation.Options.SyntaxTreeOptionsProvider?.TryGetDiagnosticValue(tree, id, cancellationToken, out var effective) == true
@@ -159,7 +161,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         || (options.AnalyzerConfigOptionsProvider.GetOptions(tree)
             .TryGetValue("dotnet_diagnostic." + id + ".severity", out var value) && value == "none");
 
-    /// <summary>明確列出各檢查支援的宣告形狀，避免 interface 或 abstract 被當成完整執行。</summary>
+    /// <summary>依介面、類別、結構及抽象宣告等條件，判斷這條規則能否檢查指定型別。</summary>
     private static bool Supports(INamedTypeSymbol type, string id)
     {
         if (id == "APDDD1015") return type.TypeKind == TypeKind.Interface || !type.IsAbstract;
@@ -172,20 +174,20 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         return type.TypeKind is TypeKind.Class or TypeKind.Struct;
     }
 
-    /// <summary>辨識工具產生的型別或成員，包含手寫 partial 型別中的產生成員。</summary>
+    /// <summary>辨識由工具或編譯器產生的宣告，包含手寫型別內由工具產生的成員。</summary>
     internal static bool IsGenerated(ISymbol symbol) => IsGenerated(symbol, null, default);
 
-    /// <summary>以型別屬性及全部宣告來源判斷生成碼，容許混合手寫與生成的 partial 型別。</summary>
+    /// <summary>有原始碼時逐一檢查宣告，所有部分都屬於產生的程式碼才排除整個符號。沒有原始碼時改看標記屬性。</summary>
     private static bool IsGenerated(ISymbol symbol, Dictionary<SyntaxTree, bool>? generatedTrees, CancellationToken cancellationToken) =>
         symbol.DeclaringSyntaxReferences.Length == 0
             ? symbol.GetAttributes().Any(IsGenerationAttribute)
             : symbol.DeclaringSyntaxReferences.All(reference => IsGeneratedDeclaration(symbol, reference, generatedTrees, cancellationToken));
 
-    /// <summary>辨識標示工具或編譯器產生程式碼的屬性。</summary>
+    /// <summary>檢查屬性是否為 GeneratedCodeAttribute 或 CompilerGeneratedAttribute。</summary>
     private static bool IsGenerationAttribute(AttributeData attribute) => attribute.AttributeClass?.ToDisplayString() is
         "System.CodeDom.Compiler.GeneratedCodeAttribute" or "System.Runtime.CompilerServices.CompilerGeneratedAttribute";
 
-    /// <summary>依檔頭、檔名及屬性所屬的實際宣告判斷單一 partial 片段。</summary>
+    /// <summary>依檔案及標記所在的實際宣告判斷某個部分是否由工具產生，保留同一型別中手寫的其他部分。</summary>
     private static bool IsGeneratedDeclaration(ISymbol symbol, SyntaxReference reference,
         Dictionary<SyntaxTree, bool>? generatedTrees, CancellationToken cancellationToken)
     {
@@ -203,9 +205,10 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         return false;
     }
 
+    /// <summary>辨識工具產生的檔案時使用的檔名尾碼，比對時不區分大小寫。</summary>
     private static readonly string[] GeneratedFileSuffixes = { ".g.cs", ".g.i.cs", ".generated.cs", ".designer.cs" };
 
-    /// <summary>辨識生成檔名及檔頭，組件巡覽時重用同一語法樹的判定。</summary>
+    /// <summary>依檔名尾碼和檔頭註解辨識產生的檔案。統計組件角色時會重用同一棵語法樹的結果。</summary>
     private static bool IsGeneratedTree(SyntaxTree tree, Dictionary<SyntaxTree, bool>? generatedTrees, CancellationToken cancellationToken)
     {
         if (generatedTrees is not null && generatedTrees.TryGetValue(tree, out var known)) return known;
@@ -222,7 +225,7 @@ public sealed class ConfigurationCoverageAnalyzer : DiagnosticAnalyzer
         return generated;
     }
 
-    /// <summary>建立含機器可讀狀態與角色證據的覆蓋診斷。</summary>
+    /// <summary>建立型別或成員的 APDDD0002 紀錄，附上診斷編號、適用狀態、原因及角色辨識依據。</summary>
     internal static Diagnostic Status(Location location, string type, string role, string id, string status, string reason, RoleMatch match,
         string scopeKind = "type")
     {

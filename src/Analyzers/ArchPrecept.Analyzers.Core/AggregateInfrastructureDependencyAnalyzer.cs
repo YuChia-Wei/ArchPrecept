@@ -8,25 +8,25 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 檢查已辨識的聚合根與領域實體宣告中，對資料庫 Context 角色的直接型別參考。
+/// 找出實體或聚合根中可辨識為資料庫內容物件的型別參考，例如 Entity Framework Core 的 DbContext。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AggregateInfrastructureDependencyAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
+    /// <summary>建立領域模型的資料存取相依性分析器。每次編譯各自解析實體、聚合根及資料庫型別。</summary>
     public AggregateInfrastructureDependencyAnalyzer() { }
 
     /// <summary>
-    /// 取得此分析器支援的 Diagnostic 描述項目。
+    /// 列出實體或聚合根直接引用 DbContext 時可回報的診斷。
     /// </summary>
-    /// <value>此分析器可回報的描述項；是否啟用及有效嚴重性由本次設定決定。</value>
+    /// <value>APDDD1003 預設為警告，依受檢型別的契約、規則組和個別規則設定啟用。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(RuleDescriptors.AggregateInfrastructureDependency);
 
     /// <summary>
-    /// 註冊 class、struct、record class 與 record struct 宣告的語法節點分析。
+    /// 為類別、結構及其記錄型別註冊可並行執行的檢查，略過工具產生的程式碼。
     /// </summary>
-    /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -35,7 +35,7 @@ public sealed class AggregateInfrastructureDependencyAnalyzer : DiagnosticAnalyz
     }
 
     /// <summary>
-    /// 分析聚合根或領域實體的類別宣告，並回報對基礎設施型別的參考。
+    /// 檢查受分析型別內可解析的型別語法，逐處指出資料庫相依。巢狀型別會依自己的角色另行判斷。
     /// </summary>
     private static void AnalyzeClass(SyntaxNodeAnalysisContext context)
     {

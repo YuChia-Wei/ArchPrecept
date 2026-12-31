@@ -6,10 +6,10 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>共用 HTTP 與非 HTTP 交付入口的 Use Case 邊界判定。</summary>
+/// <summary>供 HTTP 控制器、gRPC 服務與背景服務共用，檢查入口如何存取資料、建立應用程式物件及接收相依物件。</summary>
 internal static class DeliveryBoundaryChecks
 {
-    /// <summary>偵測對 <c>DbContext</c> 或已辨識持久化契約的寫入方法的直接使用。</summary>
+    /// <summary>分別檢查入口對資料庫內容物件的型別參考和已知持久化寫入方法的呼叫。兩者可以在同一段程式碼中各自回報。</summary>
     internal static void AnalyzePersistenceAccess(SyntaxNodeAnalysisContext context, TypeDeclarationSyntax declaration,
         RoleClassifier classifier, DiagnosticDescriptor descriptor)
     {
@@ -29,7 +29,7 @@ internal static class DeliveryBoundaryChecks
         }
     }
 
-    /// <summary>偵測直接建立 Handler 或 Use Case，包含目標型別推斷的 <c>new()</c>。</summary>
+    /// <summary>找出直接建立處理常式或使用案例的運算式，包含由目標型別推斷要建立哪一個物件的 new 寫法。</summary>
     internal static void AnalyzeDirectConstruction(SyntaxNodeAnalysisContext context, TypeDeclarationSyntax declaration,
         RoleClassifier classifier, DiagnosticDescriptor descriptor)
     {
@@ -45,7 +45,7 @@ internal static class DeliveryBoundaryChecks
         }
     }
 
-    /// <summary>檢查本次來源宣告的建構式相依，避免從其他 partial 宣告重複回報。</summary>
+    /// <summary>檢查執行個體建構子的參數型別，只在參數所屬的宣告片段回報，避免部分類別重複收到同一筆診斷。</summary>
     internal static void AnalyzeInjectedDependencies(SyntaxNodeAnalysisContext context, TypeDeclarationSyntax declaration,
         INamedTypeSymbol entryPoint, RoleClassifier classifier, DiagnosticDescriptor descriptor, bool allowPureQuery = false)
     {
@@ -59,14 +59,14 @@ internal static class DeliveryBoundaryChecks
         }
     }
 
-    /// <summary>辨識繞過 Use Case 的直接相依，僅讓已明選的 HTTP 入口使用純查詢例外。</summary>
+    /// <summary>判斷注入的型別是否讓入口直接操作處理常式、訊息匯流排、領域服務、領域事件分派器或資料存取服務。純查詢例外只放行符合條件的查詢相依。</summary>
     private static bool IsForbiddenDependency(ITypeSymbol type, RoleClassifier classifier, bool allowPureQuery) =>
         classifier.Is(type, "handler") || classifier.Is(type, "bus")
         || classifier.Is(type, "domain-event-dispatcher") || classifier.Is(type, "domain-service")
         || ((classifier.Is(type, "repository") || classifier.Is(type, "query-service"))
             && !(allowPureQuery && RepositoryPortView.IsQueryOnly(type, classifier)));
 
-    /// <summary>只走訪本宣告擁有的節點，巢狀型別由自身角色決定是否分析。</summary>
+    /// <summary>列出目前入口宣告中的語法節點，停在巢狀型別的邊界，避免把內層型別的操作歸給外層入口。</summary>
     private static IEnumerable<SyntaxNode> OwnedNodes(TypeDeclarationSyntax declaration) =>
         declaration.DescendantNodes(node => node == declaration || node is not BaseTypeDeclarationSyntax);
 }

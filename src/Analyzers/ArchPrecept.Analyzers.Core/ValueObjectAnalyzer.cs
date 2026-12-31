@@ -7,20 +7,20 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>針對精確辨識的 ValueObject 檢查有界 instance 狀態與 Entity 參考。</summary>
+/// <summary>檢查值物件建立後是否仍能改寫狀態，以及成員是否直接或間接持有實體。兩項檢查可分別啟用。</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
+    /// <summary>建立值物件分析器。各次編譯會依自己的契約和規則設定決定檢查範圍。</summary>
     public ValueObjectAnalyzer() { }
 
-    /// <summary>取得兩條獨立 VO 診斷與未評估狀態診斷。</summary>
-    /// <value>此分析器可回報的描述項；是否啟用及有效嚴重性由本次設定決定。</value>
+    /// <summary>列出可變狀態、持有實體及無法完成評估時可回報的診斷。</summary>
+    /// <value>APDDD1018 與 APDDD1019 報告已確認的違規，無法判定的成員路徑則由 APDDD0002 說明原因。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(
         RuleDescriptors.ValueObjectMutableState, RuleDescriptors.ValueObjectEntityReference, ConfigurationCoverageAnalyzer.Coverage);
 
-    /// <summary>註冊具名型別分析，略過 generated code。</summary>
-    /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
+    /// <summary>為具名型別註冊可並行執行的分析工作，略過工具產生的程式碼。</summary>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -28,7 +28,7 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
     }
 
-    /// <summary>分析 VO 的有效 instance 成員，對未知部分回報原因而不宣稱深層不可變。</summary>
+    /// <summary>檢查有明確契約依據的值物件及其繼承成員。若基底類別已套用同一條規則，便略過該次重複檢查。</summary>
     private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
@@ -63,7 +63,7 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>依檢查結果回報違規，或回報尚未評估的宣告型別路徑。</summary>
+    /// <summary>在診斷中指出違規的成員路徑。若證據不足，則回報未能評估的路徑與原因。</summary>
     private static void Report(SymbolAnalysisContext context, INamedTypeSymbol owner, Location location, RoleMatch match, string id, Inspection result)
     {
         if (result.Kind == "failed")
@@ -78,7 +78,7 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
                 "not-evaluated", result.Path + ": " + result.Reason, match, scopeKind: "member"));
     }
 
-    /// <summary>分析實際宣告的狀態、已知容器與限制；以 visited set 及深度上限避免循環。</summary>
+    /// <summary>沿著宣告成員和已知容器檢查可變狀態或實體參考。遇到循環、深度上限或無法展開的型別時，保留未評估的原因。</summary>
     private static Inspection Inspect(ITypeSymbol type, string path, RoleClassifier classifier, bool entityCheck,
         HashSet<ITypeSymbol> visited, int depth)
     {
@@ -127,7 +127,7 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         finally { visited.Remove(type); }
     }
 
-    /// <summary>掃描容器的實際元素型別，已知違規優先於未評估狀態。</summary>
+    /// <summary>逐一檢查元組成員或容器的型別引數。即使部分型別無法判定，仍會繼續尋找能確認的違規。</summary>
     private static Inspection InspectChildren(IEnumerable<(ITypeSymbol Type, string Path)> children, RoleClassifier classifier,
         bool entityCheck, HashSet<ITypeSymbol> visited, int depth)
     {
@@ -141,7 +141,7 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         return unknown;
     }
 
-    /// <summary>列出自身與基底的 instance 屬性／欄位，排除 backing field 與編譯器合成狀態。</summary>
+    /// <summary>列出型別與基底類別明確宣告的執行個體屬性和欄位，排除索引子、常數及編譯器自動產生的欄位。</summary>
     private static IEnumerable<ISymbol> StateMembers(INamedTypeSymbol type)
     {
         for (var current = type; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
@@ -155,14 +155,14 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>取得屬性或欄位的宣告型別。</summary>
+    /// <summary>取得待檢查屬性或欄位的宣告型別，作為下一層檢查的起點。</summary>
     private static ITypeSymbol MemberType(ISymbol member) => member is IPropertySymbol property ? property.Type : ((IFieldSymbol)member).Type;
 
-    /// <summary>所有一般 setter 都可變；init 及 readonly 純量本身不構成違規。</summary>
+    /// <summary>判斷成員在初始化後能否重新指派。私用的 set 也能改寫狀態，只有 init 的屬性和 readonly 欄位仍須另查內容。</summary>
     private static bool IsWritable(ISymbol member) => member is IPropertySymbol { SetMethod: { IsInitOnly: false } }
         || member is IFieldSymbol { IsReadOnly: false };
 
-    /// <summary>辨識內建純量、enum 與已知標準不可變值型別。</summary>
+    /// <summary>辨識列舉、字串、數值等純量，以及已知的日期、時間和識別碼型別，這些型別不必再展開成員。</summary>
     private static bool IsScalar(ITypeSymbol type) => type.TypeKind == TypeKind.Enum
         || type.SpecialType is >= SpecialType.System_Boolean and <= SpecialType.System_Decimal
         || type.SpecialType == SpecialType.System_String
@@ -170,18 +170,22 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
             && type.ContainingAssembly?.Identity.Name is "System.Runtime" or "System.Private.CoreLib" or "mscorlib"
             && type.Name is "Guid" or "DateTime" or "DateTimeOffset" or "TimeSpan" or "DateOnly" or "TimeOnly");
 
-    /// <summary>保存有界型別檢查的結果與可讀路徑。</summary>
+    /// <summary>記錄一條成員路徑的檢查結果，區分已完成、確認違規及無法評估三種情況。</summary>
     private sealed class Inspection
     {
+        /// <summary>表示已完成此路徑的檢查且沒有找到違規，不保證執行時的物件內容不會改變。</summary>
         internal static readonly Inspection Passed = new("evaluated", "", "");
+        /// <summary>用來區分檢查已完成、已確認違規或無法評估的狀態。</summary>
         internal string Kind { get; }
+        /// <summary>從值物件成員到受檢型別的路徑，可包含繼承成員、集合元素及泛型引數。</summary>
         internal string Path { get; }
+        /// <summary>說明何種狀態觸發規則，或在哪個條件下無法繼續評估。</summary>
         internal string Reason { get; }
-        /// <summary>建立型別檢查結果。</summary>
+        /// <summary>保存檢查狀態、成員路徑，以及形成這個判斷的原因。</summary>
         private Inspection(string kind, string path, string reason) { Kind = kind; Path = path; Reason = reason; }
-        /// <summary>建立已確認的違規結果。</summary>
+        /// <summary>記下最先確認違規的成員路徑與觸發條件。</summary>
         internal static Inspection Failed(string path, string reason) => new("failed", path, reason);
-        /// <summary>建立未能完成的評估結果。</summary>
+        /// <summary>記下無法繼續分析的路徑和原因，避免把缺少型別資訊解讀成檢查通過。</summary>
         internal static Inspection Unknown(string path, string reason) => new("not-evaluated", path, reason);
     }
 }

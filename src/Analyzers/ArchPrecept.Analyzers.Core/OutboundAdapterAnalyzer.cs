@@ -5,22 +5,23 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>檢查具體 Outbound Adapter 的公開持久化型別與封裝慣例。</summary>
+/// <summary>檢查連接外部系統的轉接器是否在公開成員直接暴露資料存取型別，以及其他組件能否繼承具體實作。</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class OutboundAdapterAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>從規則目錄取得受檢轉接器的角色清單。相同型別具備多個角色時，依此順序選取辨識依據。</summary>
     private static readonly string[] OutboundRoles = RuleCatalog.GetRoles("APDDD1020");
 
-    /// <summary>建立分析器實例；每次編譯獨立判定角色及 Profile。</summary>
+    /// <summary>建立分析器，供編譯器檢查儲存庫、事件分派、整合事件發布與寄件匣等介面的實作。</summary>
     public OutboundAdapterAnalyzer() { }
 
-    /// <summary>取得 Outbound Adapter 持久化型別與封裝規則的診斷描述項。</summary>
-    /// <value>APDDD1020 屬於 adapters Profile，APDDD1021 屬於 framework Profile；兩者預設為警告。</value>
+    /// <summary>取得持久化型別外洩（APDDD1020）與公開轉接器可被繼承（APDDD1021）的診斷描述。</summary>
+    /// <value>兩條規則預設皆為警告。除官方契約的預設檢查外，亦可透過 adapters 和 framework 規則組分別選用。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(
         RuleDescriptors.AdapterPersistenceExposure, RuleDescriptors.AdapterEncapsulation);
 
-    /// <summary>註冊已啟用規則的具名型別分析，略過 generated code。</summary>
-    /// <param name="context">Roslyn 提供的分析註冊環境。</param>
+    /// <summary>編譯開始時先判斷是否有需要執行的轉接器規則，再註冊具名型別檢查。</summary>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -35,14 +36,14 @@ public sealed class OutboundAdapterAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>適用於非抽象具體類別；Port 介面與抽象基底不受檢查。</summary>
+    /// <summary>判斷受檢型別是否為可具現化的類別，排除介面、結構、抽象類別及靜態類別。</summary>
     internal static bool IsConcreteClass(INamedTypeSymbol type) => type.TypeKind == TypeKind.Class && !type.IsAbstract && !type.IsStatic;
 
-    /// <summary>取得具明確映射或內建契約證據的 Outbound 角色。</summary>
+    /// <summary>按規則目錄的角色順序尋找第一個有契約依據的角色，排除僅憑型別名稱推測的結果。</summary>
     private static RoleMatch MatchOutboundRole(ITypeSymbol type, RoleClassifier classifier) =>
         OutboundRoles.Select(role => classifier.Match(type, role)).FirstOrDefault(match => match.Confidence == "high") ?? RoleMatch.None;
 
-    /// <summary>在具體 Adapter 宣告上檢查選用的封裝與持久化邊界。</summary>
+    /// <summary>對已辨識的具體轉接器分別檢查可繼承性，以及自身宣告的公開欄位、屬性、索引子和額外方法。</summary>
     private static void Analyze(SymbolAnalysisContext context, RoleClassifier classifier, bool checkExposure, bool checkEncapsulation)
     {
         var type = (INamedTypeSymbol)context.Symbol;
@@ -70,7 +71,7 @@ public sealed class OutboundAdapterAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>沿外層型別確認巢狀類別是否對外公開。</summary>
+    /// <summary>從受檢類別往外檢查每層包含型別，全部宣告為 public 才視為可公開存取。</summary>
     private static bool IsPublic(INamedTypeSymbol type)
     {
         for (var current = type; current is not null; current = current.ContainingType)
@@ -78,15 +79,15 @@ public sealed class OutboundAdapterAnalyzer : DiagnosticAnalyzer
         return true;
     }
 
-    /// <summary>確認型別是否直接對應已映射或內建的持久化角色。</summary>
+    /// <summary>確認型別具有資料庫內容或資料集的契約證據，單靠 DbContext 或 DbSet 這類名稱不足以判定。</summary>
     private static bool IsPersistenceType(ITypeSymbol type, RoleClassifier classifier) =>
         classifier.Match(type, "db-context").Confidence == "high" || classifier.Match(type, "db-set").Confidence == "high";
 
-    /// <summary>從結果型別及參數取得首個直接暴露的持久化型別。</summary>
+    /// <summary>先檢查回傳型別，再依序檢查參數型別，回傳第一個直接暴露的持久化型別。</summary>
     private static ITypeSymbol? ExposedType(ITypeSymbol result, ImmutableArray<IParameterSymbol> parameters, RoleClassifier classifier) =>
         IsPersistenceType(result, classifier) ? result : parameters.FirstOrDefault(parameter => IsPersistenceType(parameter.Type, classifier))?.Type;
 
-    /// <summary>用有效介面實作判斷 Port 方法，避免只按方法名稱豁免 overload。</summary>
+    /// <summary>比對介面成員的實際實作及方法的覆寫鏈，讓已辨識契約要求的方法免於額外公開方法的檢查。</summary>
     private static bool IsPortMethod(INamedTypeSymbol type, IMethodSymbol method, RoleClassifier classifier)
     {
         foreach (var port in type.AllInterfaces)

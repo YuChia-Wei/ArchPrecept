@@ -8,25 +8,25 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 檢查讀取端 Projection 對選定持久化契約之寫入 API 的直接呼叫。
+/// 找出讀取端投影直接呼叫已知資料寫入方法的位置。僅有投影名稱無法證明發生了資料庫寫入。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ProjectionReadOnlyAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
+    /// <summary>建立讀取端投影分析器。每次編譯依設定辨識讀取角色與資料存取契約。</summary>
     public ProjectionReadOnlyAnalyzer() { }
 
     /// <summary>
-    /// 取得此分析器支援的 Diagnostic 描述項目。
+    /// 列出讀取端投影呼叫持久化寫入方法時可回報的診斷。
     /// </summary>
-    /// <value>此分析器可回報的描述項；是否啟用及有效嚴重性由本次設定決定。</value>
+    /// <value>APDDD1013 預設為警告，適用於辨識為讀取端投影的型別。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(RuleDescriptors.ProjectionWriteOperation);
 
     /// <summary>
-    /// 初始化分析器並註冊方法呼叫運算式的語法節點分析。
+    /// 註冊方法呼叫檢查，允許並行執行並略過工具產生的程式碼。
     /// </summary>
-    /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -35,7 +35,7 @@ public sealed class ProjectionReadOnlyAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 檢查 Projection 內的方法呼叫是否為持久化寫入作業。
+    /// 取得投影內的呼叫實際繫結到的方法，確認它對應已知的持久化寫入契約後才在呼叫處回報。
     /// </summary>
     private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
     {

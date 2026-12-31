@@ -7,10 +7,10 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>統一套用 Profile、規則覆寫與角色證據，不重複維護各 Analyzer 的設定。</summary>
+/// <summary>統一處理產品規則的啟用條件、嚴重性與角色證據，讓不同分析器回報的診斷都能追溯到受檢型別。</summary>
 internal static class DiagnosticReporting
 {
-    /// <summary>回報 operation 分析結果，沿用設定及角色證據。</summary>
+    /// <summary>在造成違規的操作位置回報診斷，以包含該操作的型別判斷規則是否適用。</summary>
     internal static void Report(OperationAnalysisContext context, DiagnosticDescriptor descriptor, Location location, params object[] arguments)
     {
         var diagnostic = Create(RoleClassifier.For(context.Compilation, context.Options), descriptor, location,
@@ -18,20 +18,20 @@ internal static class DiagnosticReporting
         if (diagnostic is not null) context.ReportDiagnostic(diagnostic);
     }
 
-    /// <summary>在呼叫端回報違規，診斷的角色與型別來自受檢的目標物件。</summary>
+    /// <summary>在呼叫端標示違規位置，並以操作所指向的目標型別判斷適用規則及角色。</summary>
     internal static void ReportForType(OperationAnalysisContext context, DiagnosticDescriptor descriptor, Location location,
         ITypeSymbol subject, params object[] arguments)
     {
         var diagnostic = Create(RoleClassifier.For(context.Compilation, context.Options), descriptor, location, subject, arguments);
         if (diagnostic is not null) context.ReportDiagnostic(diagnostic);
     }
-    /// <summary>回報符號分析結果，保留共同的規則與角色 metadata。</summary>
+    /// <summary>回報型別或成員宣告的診斷，依規則目錄尋找第一個符合的角色。</summary>
     internal static void Report(SymbolAnalysisContext context, DiagnosticDescriptor descriptor, Location location, params object[] arguments)
     {
         Report(context, descriptor, location, null, arguments);
     }
 
-    /// <summary>回報符號診斷，可沿用規則選用的精確角色證據。</summary>
+    /// <summary>回報符號診斷。若檢查時已辨識出特定角色，沿用該次比對的證據。</summary>
     internal static void Report(SymbolAnalysisContext context, DiagnosticDescriptor descriptor, Location location, RoleMatch? evidence, params object[] arguments)
     {
         var subject = context.Symbol as INamedTypeSymbol ?? context.Symbol.ContainingType;
@@ -39,7 +39,7 @@ internal static class DiagnosticReporting
         if (diagnostic is not null) context.ReportDiagnostic(diagnostic);
     }
 
-    /// <summary>回報語法分析結果，從診斷位置取得實際所屬型別。</summary>
+    /// <summary>從語法節點往外尋找最近的型別宣告，讓診斷記錄實際包含違規程式碼的型別。</summary>
     internal static void Report(SyntaxNodeAnalysisContext context, DiagnosticDescriptor descriptor, Location location, params object[] arguments)
     {
         var declaration = context.Node.AncestorsAndSelf().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault();
@@ -49,7 +49,7 @@ internal static class DiagnosticReporting
         if (diagnostic is not null) context.ReportDiagnostic(diagnostic);
     }
 
-    /// <summary>建立已套用啟用與自訂 severity 的診斷；編譯器會再套用標準 severity 設定。</summary>
+    /// <summary>略過未啟用的規則，為其餘違規附上規則編號、受檢型別及角色依據。編譯器仍會套用最後的嚴重性設定。</summary>
     private static Diagnostic? Create(RoleClassifier classifier, DiagnosticDescriptor descriptor, Location location,
         ITypeSymbol? subject, object[] arguments, RoleMatch? roleEvidence = null)
     {

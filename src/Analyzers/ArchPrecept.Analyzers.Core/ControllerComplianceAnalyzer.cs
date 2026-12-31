@@ -8,18 +8,18 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 檢查已辨識的 Controller 是否具備 API 屬性，以及相依性、持久化存取與直接建立應用程式型別的邊界。
+/// 檢查 HTTP 控制器是否套用 ApiControllerAttribute、直接存取資料庫、自行建立使用案例或處理常式，以及透過建構子引入不允許的相依物件。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ControllerComplianceAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
+    /// <summary>建立控制器分析器。每次編譯依角色設定及使用的框架型別辨識受檢控制器。</summary>
     public ControllerComplianceAnalyzer() { }
 
     /// <summary>
-    /// 取得此分析器支援的 Diagnostic 描述項目。
+    /// 列出控制器的 API 屬性、資料存取、物件建立與建構子相依四項檢查可回報的診斷。
     /// </summary>
-    /// <value>此分析器可回報的描述項；是否啟用及有效嚴重性由本次設定決定。</value>
+    /// <value>APDDD1004 檢查 API 屬性，APDDD1005 和 APDDD1006 檢查資料存取與物件建立，APDDD1014 檢查建構子參數。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(
             RuleDescriptors.ControllerApiAttribute,
@@ -28,9 +28,9 @@ public sealed class ControllerComplianceAnalyzer : DiagnosticAnalyzer
             RuleDescriptors.ControllerForbiddenDependency);
 
     /// <summary>
-    /// 初始化分析器並註冊 Controller 類別宣告的語法節點分析。
+    /// 為類別和記錄類別註冊可並行執行的宣告檢查，略過工具產生的程式碼。
     /// </summary>
-    /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -39,7 +39,7 @@ public sealed class ControllerComplianceAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 對已辨識的具體 Controller 執行 HTTP 採用慣例與交付入口邊界檢查。
+    /// 對已辨識的非抽象控制器執行各項檢查。建構子相依檢查另會確認此控制器是否明確啟用純查詢例外。
     /// </summary>
     private static void AnalyzeController(SyntaxNodeAnalysisContext context)
     {
@@ -59,7 +59,7 @@ public sealed class ControllerComplianceAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 確認具體 Controller 是否宣告 <c>ApiControllerAttribute</c>。
+    /// 核對控制器、基底類別或所在組件是否套用 ASP.NET Core 的 ApiControllerAttribute 或其衍生屬性，排除無關的同名屬性。
     /// </summary>
     private static void AnalyzeApiControllerAttribute(
         SyntaxNodeAnalysisContext context,

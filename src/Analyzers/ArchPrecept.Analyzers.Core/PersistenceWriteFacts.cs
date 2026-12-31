@@ -3,10 +3,10 @@ using Microsoft.CodeAnalysis;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>辨識所選持久化契約實際宣告的寫入 API，不把衍生型別的新同名方法當成該 API。</summary>
+/// <summary>依方法宣告、覆寫關係和介面實作辨識已知的資料寫入操作，避免把一般記憶體集合的 Add 當成資料庫寫入。</summary>
 internal static class PersistenceWriteFacts
 {
-    /// <summary>檢查方法、覆寫鏈與顯式／隱式介面實作所對應的寫入契約。</summary>
+    /// <summary>沿覆寫關係查找方法宣告，並確認目前方法是否實作了寫入契約的介面成員。</summary>
     internal static bool IsWrite(IMethodSymbol method, RoleClassifier classifier)
     {
         for (var current = method; current is not null; current = current.OverriddenMethod)
@@ -23,7 +23,7 @@ internal static class PersistenceWriteFacts
         return false;
     }
 
-    /// <summary>名稱集合只套用於真正契約根；明選命名慣例仍保留其低信心語意。</summary>
+    /// <summary>區分資料庫內容物件的儲存方法，以及內容物件或資料集的新增、修改與刪除方法，略過靜態方法。</summary>
     private static bool IsDeclaredWrite(IMethodSymbol method, RoleClassifier classifier)
     {
         if (method.IsStatic) return false;
@@ -35,7 +35,7 @@ internal static class PersistenceWriteFacts
                 || IsDirectRole(method.ContainingType, "db-set", classifier));
     }
 
-    /// <summary>繼承角色不授予任意新增方法相同能力；已選 convention 依原有名稱契約處理。</summary>
+    /// <summary>確認方法由已登錄的資料存取契約直接宣告，或由啟用的命名慣例辨識，避免把衍生類別新增的同名方法當作契約實作。</summary>
     private static bool IsDirectRole(INamedTypeSymbol type, string role, RoleClassifier classifier) =>
         classifier.IsDirectContract(type, role)
         || classifier.Match(type, role) is { Matched: true, Evidence: "naming-convention" };

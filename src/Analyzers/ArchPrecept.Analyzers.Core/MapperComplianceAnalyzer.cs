@@ -9,27 +9,27 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 檢查已辨識 Mapper 的靜態宣告與禁止的型別相依性。
+/// 分別檢查物件對應器是否宣告為靜態類別，以及是否引用儲存庫、使用案例或處理常式。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MapperComplianceAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
+    /// <summary>建立物件對應器分析器。每次編譯依設定辨識負責資料轉換的型別。</summary>
     public MapperComplianceAnalyzer() { }
 
     /// <summary>
-    /// 取得此分析器支援的 Diagnostic 描述項目。
+    /// 列出對應器未宣告為靜態類別及引用不允許的相依型別時可回報的診斷。
     /// </summary>
-    /// <value>此分析器可回報的描述項；是否啟用及有效嚴重性由本次設定決定。</value>
+    /// <value>APDDD1007 檢查靜態宣告，APDDD1008 檢查對應器的相依型別。兩條規則可以分別啟用。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(
             RuleDescriptors.MapperMustBeStatic,
             RuleDescriptors.MapperForbiddenDependency);
 
     /// <summary>
-    /// 註冊 class、struct、record class 與 record struct 宣告的語法節點分析。
+    /// 註冊類別、結構及其記錄型別的宣告檢查，允許並行執行並略過工具產生的程式碼。
     /// </summary>
-    /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -38,7 +38,7 @@ public sealed class MapperComplianceAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 分析已辨識 Mapper 是否為靜態且未參考受禁止相依性。
+    /// 檢查對應器的靜態宣告和內部的型別參考。即使宣告為靜態，仍會檢查相依型別。巢狀型別依自己的角色另行判斷。
     /// </summary>
     private static void AnalyzeMapper(SyntaxNodeAnalysisContext context)
     {

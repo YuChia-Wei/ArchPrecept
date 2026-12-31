@@ -9,28 +9,30 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>檢查 Entity 的目前時間讀取、時鐘相依，以及已辨識的 I/O 或非同步方法。</summary>
+/// <summary>檢查實體與聚合根何處取得現在時間、接收時鐘或依賴外部服務，並指出宣告為非同步的領域操作。</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>辨識平台 System.Net.Http 組件時比對的公開金鑰權杖，用以排除參考組件中與 HttpClient 同名的其他型別。</summary>
     private static readonly byte[] HttpAssemblyPublicKeyToken = { 0xb0, 0x3f, 0x5f, 0x7f, 0x11, 0xd5, 0x0a, 0x3a };
+    /// <summary>實體不應直接依賴的儲存庫與訊息傳遞角色。只有明確的契約依據才會觸發這項檢查。</summary>
     private static readonly string[] IoRoles =
     {
         "repository", "aggregate-repository", "query-repository", "compatibility-repository", "generic-repository",
         "bus", "domain-event-dispatcher", "integration-event-publisher", "outbox-port"
     };
 
-    /// <summary>建立以 consumer 編譯符號為準的 Entity 分析器。</summary>
+    /// <summary>建立實體相依性分析器。每次編譯會依啟用的規則選擇要檢查的宣告與操作。</summary>
     public EntityPurityAnalyzer() { }
 
-    /// <summary>取得純度規則與方法參數評估證據的描述項。</summary>
-    /// <value>目前時間、時鐘相依、方法時鐘參數、I/O 與範圍診斷。</value>
+    /// <summary>列出讀取時間、持有時鐘、方法接收時鐘、外部服務與非同步操作，以及評估範圍的診斷。</summary>
+    /// <value>APDDD1029 到 APDDD1032 涵蓋時間與外部服務相依，APDDD0002 另記錄指定方法的時鐘參數評估狀態。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(
         RuleDescriptors.EntityCurrentTime, RuleDescriptors.EntityClockDependency,
         RuleDescriptors.EntityClockParameter, RuleDescriptors.EntityIoDependency, ConfigurationCoverageAnalyzer.Coverage);
 
-    /// <summary>依規則設定註冊語意運算、成員及區域變數檢查。</summary>
-    /// <param name="context">由 Roslyn 提供的註冊環境。</param>
+    /// <summary>依規則註冊時間讀取、成員宣告和區域變數檢查。針對設定要求追蹤的實體，另記錄方法參數是否已完成評估。</summary>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -52,7 +54,7 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    /// <summary>在最內層所屬 Entity 中找出實際讀取時間的符號，略過 nameof。</summary>
+    /// <summary>辨識實體內實際取得現在時間的屬性存取與方法呼叫，排除只在 nameof 運算式中取得名稱的情況。</summary>
     private static void AnalyzeTimeRead(OperationAnalysisContext context, RoleClassifier classifier)
     {
         var owner = context.ContainingSymbol.ContainingType;
@@ -70,13 +72,13 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
             owner!.Name, member.ToDisplayString());
     }
 
-    /// <summary>辨識 DateTime 與 DateTimeOffset 定義的目前時間屬性。</summary>
+    /// <summary>比對平台 DateTime 的 Now、UtcNow、Today 及 DateTimeOffset 的 Now、UtcNow 靜態屬性。</summary>
     private static bool IsCurrentTimeProperty(IPropertySymbol property, Compilation compilation) =>
         property.IsStatic && property.Name is "Now" or "UtcNow" or "Today"
         && (property.ContainingType.SpecialType == SpecialType.System_DateTime
             || property.Name != "Today" && KnownSymbols.IsBcl(property.ContainingType, compilation, "System.DateTimeOffset"));
 
-    /// <summary>沿覆寫鏈確認呼叫的是標準 TimeProvider 讀時 API。</summary>
+    /// <summary>沿覆寫關係確認無參數的 GetUtcNow 或 GetLocalNow 來自平台 TimeProvider，排除自訂的同名方法。</summary>
     private static bool IsTimeProviderRead(IMethodSymbol method, Compilation compilation)
     {
         if (method.Name is not ("GetUtcNow" or "GetLocalNow") || method.Parameters.Length != 0 || method.IsStatic) return false;
@@ -84,7 +86,7 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
         return KnownSymbols.IsBcl(method.ContainingType, compilation, "System.TimeProvider");
     }
 
-    /// <summary>保留 Expected 的 metadata 名稱，讓巢狀與泛型方法所屬型別能對回宣告範圍。</summary>
+    /// <summary>從設定要求追蹤的型別中，挑出角色明確且已啟用時鐘參數檢查的實體和聚合根。</summary>
     private static IReadOnlyDictionary<ISymbol, (string Type, RoleMatch Match)> ExpectedClockTargets(
         Compilation compilation, RoleClassifier classifier)
     {
@@ -105,12 +107,12 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
         return targets;
     }
 
-    /// <summary>只有一般方法與明確介面實作的明文參數才是 APDDD1031 的檢查對象。</summary>
+    /// <summary>判斷方法是否由開發者明確宣告、具有參數，且屬一般方法或明確介面實作。</summary>
     internal static bool HasClockParameterTargets(IMethodSymbol method) =>
         !method.IsImplicitlyDeclared && method.MethodKind is (MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation)
         && method.Parameters.Length != 0;
 
-    /// <summary>按成員種類區分時鐘相依、時鐘參數與非同步方法。</summary>
+    /// <summary>區分建構子與一般方法的時鐘參數，檢查成員的外部相依和方法的非同步宣告，避免將記錄型別的主要建構子參數與對應的自動屬性重複計算。</summary>
     private static void AnalyzeMember(SymbolAnalysisContext context, RoleClassifier classifier,
         IReadOnlyDictionary<ISymbol, (string Type, RoleMatch Match)> expected)
     {
@@ -139,7 +141,7 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>僅在實際完成該方法的參數檢查後回報，無論是否產生可見違規。</summary>
+    /// <summary>逐一回報指定方法的時鐘參數評估狀態。若參數型別無法解析，則標為未評估。檔案中已停用的檢查不回報狀態。</summary>
     private static void ReportClockEvaluation(SymbolAnalysisContext context, IMethodSymbol method, string type, RoleMatch match)
     {
         var location = method.Locations[0];
@@ -152,7 +154,7 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
             unresolved ? "not-evaluated" : "evaluated", method.ToDisplayString() + ": " + reason, match, scopeKind: "member"));
     }
 
-    /// <summary>依宣告位置分別回報服務相依與方法參數。</summary>
+    /// <summary>依宣告位置選擇時鐘相依或方法參數診斷，並獨立判斷同一型別是否也提供外部服務。</summary>
     private static void CheckDependency(SymbolAnalysisContext context, RoleClassifier classifier,
         ISymbol declaration, ITypeSymbol type, bool methodParameter)
     {
@@ -165,21 +167,21 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
                 declaration.ContainingType.Name, type.ToDisplayString());
     }
 
-    /// <summary>辨識 BCL TimeProvider 及其衍生型別或泛型限制。</summary>
+    /// <summary>檢查宣告型別、繼承關係與泛型條件約束，判斷它是否為 TimeProvider 或其衍生型別。</summary>
     private static bool IsClock(ITypeSymbol type, Compilation compilation) =>
         RoleClassifier.TypeClosure(type).Any(t => t.Name == "TimeProvider" && KnownSymbols.IsBcl(t, compilation, "System.TimeProvider"));
 
-    /// <summary>辨識標準 Task、ValueTask 與兩者的泛型回傳。</summary>
+    /// <summary>辨識平台提供的 Task 與 ValueTask，以及各自帶有一個結果型別引數的泛型形式。</summary>
     private static bool IsTask(ITypeSymbol type, Compilation compilation) =>
         type is INamedTypeSymbol named && named.Name is "Task" or "ValueTask" && named.Arity <= 1
         && KnownSymbols.IsBcl(named, compilation, "System.Threading.Tasks." + named.MetadataName);
 
-    /// <summary>獨立比對已知 I/O 契約與 HttpClient；僅有 DbContext 角色的型別不會觸發此規則。</summary>
+    /// <summary>判斷型別是否具備可確認的儲存庫或訊息傳遞角色，或屬於平台 HttpClient 的繼承關係。</summary>
     private static bool IsIoDependency(ITypeSymbol type, Compilation compilation, RoleClassifier classifier) =>
         IoRoles.Any(role => classifier.Match(type, role).Confidence == "high")
         || RoleClassifier.TypeClosure(type).Any(t => IsHttpClient(t, compilation));
 
-    /// <summary>比對參考的 HttpClient 定義及其平台組件身分，避免另一個同名組件遮蔽判定。</summary>
+    /// <summary>核對外部組件名稱、公開金鑰權杖與型別定義，避免把專案自行宣告的同名型別誤認為平台 HttpClient。</summary>
     private static bool IsHttpClient(ITypeSymbol type, Compilation compilation)
     {
         if (type.Name != "HttpClient" || type.ContainingAssembly is not { } assembly) return false;
@@ -189,11 +191,11 @@ public sealed class EntityPurityAnalyzer : DiagnosticAnalyzer
             && SymbolEqualityComparer.Default.Equals(type.OriginalDefinition, assembly.GetTypeByMetadataName("System.Net.Http.HttpClient"));
     }
 
-    /// <summary>只有具備 Entity 契約的類別或結構可作為純度規則的宣告主體。</summary>
+    /// <summary>確認受檢成員直接隸屬於有明確實體或聚合根角色的類別或結構，包含記錄型別。</summary>
     private static bool IsEntityOwner(RoleClassifier classifier, INamedTypeSymbol? owner) =>
         owner?.TypeKind is TypeKind.Class or TypeKind.Struct && EntityRuleFacts.IsEntity(classifier, owner);
 
-    /// <summary>依區域變數的推斷或宣告型別找出 Entity 內的 I/O 相依。</summary>
+    /// <summary>從語意模型取得區域變數明示或推斷的型別，在宣告處指出已辨識的外部服務相依。</summary>
     private static void AnalyzeLocal(SyntaxNodeAnalysisContext context, RoleClassifier classifier)
     {
         var owner = context.ContainingSymbol?.ContainingType;

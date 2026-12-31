@@ -5,20 +5,20 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>檢查有精確 Entity 角色證據的型別所暴露的 setter 與可變集合。</summary>
+/// <summary>檢查實體與聚合根是否允許外部直接設定屬性，或透過公開欄位與屬性修改集合內容。</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityEncapsulationAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立 Entity 成員封裝分析器。</summary>
+    /// <summary>建立實體封裝分析器。每次編譯會分別決定是否檢查屬性寫入與集合存取。</summary>
     public EntityEncapsulationAnalyzer() { }
 
-    /// <summary>取得 Entity setter 與可變集合診斷。</summary>
-    /// <value>可分別選用的兩條 Entity 封裝規則。</value>
+    /// <summary>列出可由呼叫端寫入的屬性與對外公開的可變集合所對應的診斷。</summary>
+    /// <value>APDDD1025 檢查屬性的寫入權限，APDDD1026 檢查對外提供的集合型別，兩者可以分別啟用。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(
         RuleDescriptors.EntitySetter, RuleDescriptors.EntityMutableCollection);
 
-    /// <summary>註冊 Entity 型別分析並略過 generated code。</summary>
-    /// <param name="context">Roslyn 分析器註冊環境。</param>
+    /// <summary>為具名型別註冊可並行執行的封裝檢查，略過工具產生的程式碼。</summary>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -26,7 +26,7 @@ public sealed class EntityEncapsulationAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
     }
 
-    /// <summary>沿精確辨識的 Entity 型別及其基底檢查已啟用的成員規則。</summary>
+    /// <summary>沿實體的繼承關係檢查成員。略過基底類別已處理的情況，同時保留代入泛型引數後才看得出的可變集合。</summary>
     private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
@@ -62,7 +62,7 @@ public sealed class EntityEncapsulationAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>回報尚未由來源基底涵蓋的 setter 或可變集合成員。</summary>
+    /// <summary>逐一檢查執行個體成員。能定位原始宣告時在成員上回報，否則在受檢實體上指出繼承而來的問題。</summary>
     private static void AnalyzeMembers(SymbolAnalysisContext context, INamedTypeSymbol entity, INamedTypeSymbol declaringType,
         INamedTypeSymbol? checkedBase, bool checkSetters, bool checkCollections)
     {
@@ -84,7 +84,7 @@ public sealed class EntityEncapsulationAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>判斷實例屬性是否開放一般公開 setter 或對 Entity 組件可用的 internal setter。</summary>
+    /// <summary>判斷實體所在組件的一般呼叫端能否使用非 init 的寫入存取子，並考慮基底組件開放的內部存取權。</summary>
     private static bool HasAccessibleSetter(ISymbol member, IAssemblySymbol entityAssembly) =>
         member is IPropertySymbol { SetMethod: { IsInitOnly: false } setter }
         && (setter.DeclaredAccessibility == Accessibility.Public
@@ -92,7 +92,7 @@ public sealed class EntityEncapsulationAnalyzer : DiagnosticAnalyzer
                 && (SymbolEqualityComparer.Default.Equals(setter.ContainingAssembly, entityAssembly)
                     || setter.ContainingAssembly.GivesAccessTo(entityAssembly))));
 
-    /// <summary>確認呼叫端能從公開欄位或 getter 取得已知可變集合。</summary>
+    /// <summary>判斷公開欄位或具有公開讀取存取子的屬性，是否讓呼叫端取得宣告為可變集合的物件。</summary>
     private static bool ExposesMutableCollection(ISymbol member) => member switch
     {
         IFieldSymbol { DeclaredAccessibility: Accessibility.Public, IsImplicitlyDeclared: false } field =>
@@ -102,7 +102,7 @@ public sealed class EntityEncapsulationAnalyzer : DiagnosticAnalyzer
         _ => false
     };
 
-    /// <summary>判斷來源基底可否由自身簽章確認同一成員暴露可變集合。</summary>
+    /// <summary>回查同一個基底成員在原始泛型宣告中是否已暴露可變集合，避免在衍生實體上重複回報。</summary>
     private static bool WasReportedOnBase(ISymbol member, INamedTypeSymbol? checkedBase) => checkedBase is not null
         && checkedBase.GetMembers(member.Name).Any(candidate =>
             SymbolEqualityComparer.Default.Equals(candidate.OriginalDefinition, member.OriginalDefinition)

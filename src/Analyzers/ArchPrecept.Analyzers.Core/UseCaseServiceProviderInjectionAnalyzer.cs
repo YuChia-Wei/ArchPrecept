@@ -10,18 +10,18 @@ using Microsoft.CodeAnalysis.Operations;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 驗證 Use Case 與派送 Handler 的相依性、契約形狀及傳輸邊界。
+/// 檢查使用案例與處理常式如何取得相依物件、接收命令和查詢、公開應用程式操作，以及與訊息或傳輸框架互動。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
+    /// <summary>建立使用案例與處理常式分析器。依各次編譯的規則設定及契約決定哪些型別受檢查。</summary>
     public UseCaseServiceProviderInjectionAnalyzer() { }
 
     /// <summary>
-    /// 取得此分析器支援的 Diagnostic 描述項目。
+    /// 列出服務解析、命令與查詢混用、建立儲存庫、使用案例契約與相依，以及派送處理常式可回報的診斷。
     /// </summary>
-    /// <value>此分析器可回報的描述項；是否啟用及有效嚴重性由本次設定決定。</value>
+    /// <value>包含 APDDD1002、APDDD1010、APDDD1011、APDDD1012、APDDD1015、APDDD1016 和 APDDD1017，可依規則組或個別設定啟用。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(
             RuleDescriptors.UseCaseServiceProviderInjection,
@@ -33,9 +33,9 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
             RuleDescriptors.DispatchHandlerBoundary);
 
     /// <summary>
-    /// 註冊具名型別、物件建立運算式及方法呼叫操作的分析。
+    /// 分別註冊型別宣告、物件建立與方法呼叫的檢查，允許並行執行並略過工具產生的程式碼。
     /// </summary>
-    /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -46,7 +46,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 分析 Use Case 契約、Use Case 實作與派送 Handler 的形狀及相依性。
+    /// 區分使用案例介面、具體實作及派送處理常式，再從成員宣告檢查相依來源與命令、查詢的分工。
     /// </summary>
     private static void AnalyzeNamedType(SymbolAnalysisContext context)
     {
@@ -121,7 +121,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 確認 Use Case 介面只宣告一個符合規範的 <c>ExecuteAsync</c> 操作。
+    /// 核對使用案例介面自行宣告與繼承的公開一般方法，確認只提供一個符合要求的 ExecuteAsync 操作。
     /// </summary>
     private static void AnalyzeUseCaseContract(SymbolAnalysisContext context, INamedTypeSymbol type)
     {
@@ -143,7 +143,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 確認具體 Use Case 實作的操作形狀及建構子相依性符合規範。
+    /// 核對非抽象使用案例的有效方法，確認只有一個 ExecuteAsync 實作，並檢查是否同時提供 Handle 或 HandleAsync 入口。
     /// </summary>
     private static void AnalyzeUseCaseImplementation(SymbolAnalysisContext context, INamedTypeSymbol type)
     {
@@ -174,7 +174,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 驗證 <c>ExecuteAsync</c> 的回傳型別、取消權杖與輸入參數形狀。
+    /// 檢查 ExecuteAsync 的執行個體方法簽章、非同步回傳型別、必要的取消權杖及業務輸入，並找出輸入或輸出帶入的傳輸型別。
     /// </summary>
     private static void AnalyzeExecuteAsyncShape(
         SymbolAnalysisContext context,
@@ -224,7 +224,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 驗證 Command 或 Query Handler 僅調適一個 Use Case，且不依賴儲存庫或領域服務。
+    /// 計算派送處理常式宣告的不同使用案例型別，另行檢查是否依賴儲存庫或領域服務。這項計數不代表實際呼叫次數。
     /// </summary>
     private static void AnalyzeDispatchHandler(SymbolAnalysisContext context, INamedTypeSymbol type)
     {
@@ -254,7 +254,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 以指定細節回報 Use Case 契約形狀違規。
+    /// 在使用案例型別的宣告位置回報不符合契約的原因，協助定位需要調整的操作或參數。
     /// </summary>
     private static void ReportUseCaseShape(
         SymbolAnalysisContext context,
@@ -269,7 +269,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 偵測 Use Case 或 Handler 是否直接建立 Repository 型別。
+    /// 辨識使用案例或處理常式直接建立的儲存庫，包含明寫型別與由目標型別推斷的物件建立運算式。
     /// </summary>
     private static void AnalyzeObjectCreation(SyntaxNodeAnalysisContext context)
     {
@@ -294,7 +294,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 檢查欄位、屬性或參數型別，並回報服務提供者或服務定位器的使用。
+    /// 檢查欄位、屬性和參數是否直接使用服務提供者或服務定位器。若所屬型別是使用案例，也檢查不允許的相依角色。
     /// </summary>
     private static void ReportForbiddenMemberType(
         SymbolAnalysisContext context,
@@ -325,7 +325,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 偵測屬性上的服務注入屬性並回報相依性解析違規。
+    /// 核對屬性是否標有平台提供的 InjectAttribute 或 FromServicesAttribute，避免誤報自行宣告的同名屬性。
     /// </summary>
     private static void ReportInjectionAttributes(
         SymbolAnalysisContext context,
@@ -350,14 +350,14 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 判斷型別是否為 <c>System.Threading.Tasks.Task</c> 或其泛型形式。
+    /// 確認回傳型別是平台的 Task 或 帶結果型別的泛型 Task，排除同名的自訂型別和其他非同步型別。
     /// </summary>
     private static bool IsTask(ITypeSymbol type, Compilation compilation) =>
         KnownSymbols.IsBcl(type, compilation, "System.Threading.Tasks.Task")
         || KnownSymbols.IsBcl(type, compilation, "System.Threading.Tasks.Task`1");
 
     /// <summary>
-    /// 判斷型別是否為可直接作為 Use Case 輸入的標準純量型別。
+    /// 辨識可單獨傳給 ExecuteAsync 的標準純量，例如數值、字串、識別碼與指定的日期時間型別。
     /// </summary>
     private static bool IsStandardScalar(ITypeSymbol type, Compilation compilation)
     {
@@ -380,7 +380,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 檢查型別／陣列／泛型引數，以及一層公開 instance field/property 的 transport 角色。
+    /// 檢查型別、陣列元素和泛型引數是否包含傳輸型別，並依要求檢查一層公開執行個體欄位與屬性。遇到已走訪型別或超過深度上限就停止。
     /// </summary>
     private static bool ContainsTransport(ITypeSymbol type, RoleClassifier classifier, bool inspectMembers,
         HashSet<ITypeSymbol>? visited = null, int depth = 0)
@@ -402,7 +402,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
             });
     }
 
-    /// <summary>包含繼承後可見的方法與顯式實作，依 override 或同簽章 hiding 保留最衍生公開操作。</summary>
+    /// <summary>合併可見的一般方法與介面實作，排除已被覆寫或由相同簽章隱藏的基底方法，避免重複計算同一入口。</summary>
     private static IEnumerable<IMethodSymbol> EffectiveImplementationMethods(INamedTypeSymbol type)
     {
         var contracts = type.AllInterfaces.SelectMany(contract => contract.GetMembers().OfType<IMethodSymbol>())
@@ -412,7 +412,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
         return methods.Where(method => !methods.Any(other => Overrides(other, method) || HidesSameSignature(other, method)));
     }
 
-    /// <summary>公開的同簽章方法隱藏基底操作；不同 overload 與顯式介面操作仍分開計算。</summary>
+    /// <summary>核對公開方法的名稱、泛型參數個數、參數型別及傳遞方式，判斷衍生類別是否隱藏了相同簽章的基底方法。</summary>
     private static bool HidesSameSignature(IMethodSymbol candidate, IMethodSymbol baseMethod)
     {
         if (candidate.DeclaredAccessibility != Accessibility.Public || baseMethod.DeclaredAccessibility != Accessibility.Public
@@ -426,7 +426,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
         return false;
     }
 
-    /// <summary>避免把覆寫與其基底宣告重複計算為兩個操作。</summary>
+    /// <summary>沿候選方法的覆寫關係往上查找，確認它是否覆寫指定的基底方法。</summary>
     private static bool Overrides(IMethodSymbol candidate, IMethodSymbol baseMethod)
     {
         for (var current = candidate.OverriddenMethod; current is not null; current = current.OverriddenMethod)
@@ -434,7 +434,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
         return false;
     }
 
-    /// <summary>計算宣告依賴型別，不將其數量聲稱為執行時呼叫次數。</summary>
+    /// <summary>列出型別明確宣告的欄位型別、屬性型別與方法參數型別，作為派送處理常式相依檢查的依據。</summary>
     private static IEnumerable<ITypeSymbol> DeclaredDependencies(INamedTypeSymbol type) =>
         type.GetMembers().Where(member => !member.IsImplicitlyDeclared).SelectMany(member => member switch
         {
@@ -444,7 +444,7 @@ public sealed class UseCaseServiceProviderInjectionAnalyzer : DiagnosticAnalyzer
             _ => Enumerable.Empty<ITypeSymbol>()
         });
 
-    /// <summary>補捉方法體直接呼叫禁止 port 的位置；不追蹤跨方法／動態／反射資料流。</summary>
+    /// <summary>依呼叫的接收物件或目標方法的宣告型別，找出使用案例對其他使用案例、傳輸框架或訊息匯流排的呼叫，略過同型別的呼叫。</summary>
     private static void AnalyzeInvocation(OperationAnalysisContext context)
     {
         var invocation = (IInvocationOperation)context.Operation;

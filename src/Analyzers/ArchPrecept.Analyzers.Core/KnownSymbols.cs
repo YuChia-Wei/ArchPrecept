@@ -3,10 +3,10 @@ using Microsoft.CodeAnalysis;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>以編譯參考中的 metadata 與組件身分辨識平台 API，排除來源中的同名替身。</summary>
+/// <summary>以編譯器實際參考的型別定義辨識平台功能，避免把專案裡的同名型別當成平台提供的實作。</summary>
 internal static class KnownSymbols
 {
-    /// <summary>比對 BCL 的泛型原始定義；不接受 consumer 自行宣告的 System 同名型別。</summary>
+    /// <summary>檢查型別的原始定義是否來自指定的 .NET 基礎類別庫組件，並排除專案自行宣告的同名型別。</summary>
     internal static bool IsBcl(ITypeSymbol? type, Compilation compilation, string metadataName)
     {
         if (type is null || type.TypeKind == TypeKind.Error) return false;
@@ -18,7 +18,7 @@ internal static class KnownSymbols
                 assembly.GetTypeByMetadataName(metadataName)));
     }
 
-    /// <summary>比對指定平台組件的 metadata 定義；組件身分是分類依據而非安全防偽機制。</summary>
+    /// <summary>在指定的參考組件中尋找唯一的型別定義並比對符號。組件名稱用於分類，無法驗證發行者身分。</summary>
     internal static bool IsPlatform(ITypeSymbol? type, Compilation compilation, string metadataName, string assemblyName)
     {
         if (type is null || type.TypeKind == TypeKind.Error) return false;

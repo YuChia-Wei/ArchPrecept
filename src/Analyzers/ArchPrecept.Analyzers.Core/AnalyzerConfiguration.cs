@@ -11,34 +11,49 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace ArchPrecept.Analyzers.Core;
 
-/// <summary>保存依固定優先序合併的 Analyzer 設定；錯誤不會當作正常零診斷。</summary>
+/// <summary>保存本次編譯合併後的角色、規則與範圍設定。設定有誤時停用產品規則，讓設定診斷報告原因。</summary>
 internal sealed class AnalyzerConfiguration
 {
+    /// <summary>識別透過 AdditionalFiles 傳入的共用設定檔。這一層會先於專案設定載入。</summary>
     private const string RepositoryFileName = "archprecept.repository.xml";
+    /// <summary>識別透過 AdditionalFiles 傳入的專案設定檔。只有這一層可以指定專案所在的架構層。</summary>
     private const string ProjectFileName = "archprecept.project.xml";
 
+    /// <summary>列出分析器接受的架構角色名稱，供設定檔驗證和角色統計使用。</summary>
     internal static readonly ImmutableHashSet<string> Roles = ImmutableHashSet.Create(StringComparer.Ordinal,
         "aggregate", "entity", "value-object", "aggregate-repository", "query-repository", "repository",
         "compatibility-repository", "generic-repository", "use-case", "handler", "dispatch-handler", "controller",
         "mapper", "projection", "event-sourced-aggregate", "command", "query", "domain-service",
         "domain-event-dispatcher", "integration-event-publisher", "outbox-port", "query-service", "service-locator",
         "bus", "transport", "db-context", "db-set", "grpc-service", "background-service");
+    /// <summary>列出設定檔可選用的規則組名稱，用來找出拼錯或尚未支援的規則組。</summary>
     internal static readonly ImmutableHashSet<string> ProfileNames = ImmutableHashSet.Create(StringComparer.Ordinal,
         "legacy", "core", "web-api", "messaging", "event-sourcing", "framework", "ddd", "adapters", "delivery");
 
+    /// <summary>本次編譯選用的規則組。未指定時使用 legacy，專案另行指定時會取代共用設定中的整組選擇。</summary>
     internal ImmutableHashSet<string> Profiles { get; private set; } = ImmutableHashSet.Create("legacy");
+    /// <summary>是否使用預設的型別命名慣例推測角色。關閉後，明確指定的命名條件和契約仍可生效。</summary>
     internal bool NamingConventions { get; private set; } = true;
+    /// <summary>編譯器是否傳入任一層的設定檔。即使內容無效，仍須回報組件的評估狀態。</summary>
     internal bool HasConfigurationFile { get; private set; }
+    /// <summary>編譯器是否收到有效的測試專案標記。這項判定只讓新實體的初始化器檢查略過該次編譯。</summary>
     internal bool IsTestProject { get; private set; }
+    /// <summary>專案宣告的架構層。未指定時保留空值，不會根據專案名稱推測。</summary>
     internal string? Layer { get; private set; }
+    /// <summary>依角色整理明確指定的契約，允許同一角色對應多個型別定義。</summary>
     internal Dictionary<string, ImmutableArray<ContractMapping>> Mappings { get; } = new(StringComparer.Ordinal);
+    /// <summary>各角色明確指定的命名條件。若某個角色已有條件，便不再使用該角色的預設命名慣例。</summary>
     internal Dictionary<string, NamingConvention> Conventions { get; } = new(StringComparer.Ordinal);
+    /// <summary>依完整型別名稱記錄要求追蹤的角色。此清單只指定報告範圍，不會替型別指派角色。</summary>
     internal Dictionary<string, string> Expected { get; } = new(StringComparer.Ordinal);
+    /// <summary>依診斷編號保存個別規則的啟用狀態和嚴重性，未指定的項目由原有設定決定。</summary>
     internal Dictionary<string, RuleSetting> Rules { get; } = new(StringComparer.Ordinal);
+    /// <summary>以控制器完整型別名稱與組件名稱識別純查詢選擇，讓專案可以撤回共用設定中的例外。</summary>
     internal Dictionary<string, PureQuerySelection> PureQueries { get; } = new(StringComparer.Ordinal);
+    /// <summary>收集設定格式、角色和契約解析錯誤。只要有錯誤，就不執行產品規則。</summary>
     internal List<string> Errors { get; } = new();
 
-    /// <summary>按 repository、project 順序讀取明確加入 AdditionalFiles 的兩層設定。</summary>
+    /// <summary>先讀取編譯器收到的 archprecept.repository.xml，再讀取 archprecept.project.xml。同一層有多個同名檔案時，記錄錯誤並跳過該層。</summary>
     internal static AnalyzerConfiguration Load(AnalyzerOptions options)
     {
         var globalOptions = options.AnalyzerConfigOptionsProvider.GlobalOptions;
@@ -67,11 +82,11 @@ internal sealed class AnalyzerConfiguration
         return result;
     }
 
-    /// <summary>僅在編譯器收到值為 true 的 MSBuild 屬性時採用測試專案身分。</summary>
+    /// <summary>檢查編譯器收到的指定建置屬性是否能解析為布林值 true。缺少屬性或值無效時回傳 false。</summary>
     private static bool IsTrue(AnalyzerConfigOptions options, string key) =>
         options.TryGetValue(key, out var value) && bool.TryParse(value, out var enabled) && enabled;
 
-    /// <summary>驗證 Schema 後合併單層設定；非法設定不會部分套用。</summary>
+    /// <summary>依結構描述、角色與規則目錄驗證整份檔案，通過後才合併。專案重新指定某個角色時，會取代該角色原有的整組契約。</summary>
     private void Merge(string text, string source)
     {
         try
@@ -166,7 +181,7 @@ internal sealed class AnalyzerConfiguration
         }
     }
 
-    /// <summary>個別規則設定優先於官方契約與 Profile 的聯集。</summary>
+    /// <summary>判斷規則是否啟用。設定錯誤或嚴重性為 none 時一律停用，其餘先看個別設定，再看官方契約或規則組。</summary>
     internal bool IsEnabled(string id, bool officialContract = false)
     {
         if (Errors.Count != 0 || Severity(id) == "none") return false;
@@ -174,45 +189,54 @@ internal sealed class AnalyzerConfiguration
         return officialContract || RuleCatalog.GetProfiles(id).Any(Profiles.Contains);
     }
 
-    /// <summary>取得個別規則 severity；標準 Roslyn severity 仍由編譯器最後處理。</summary>
+    /// <summary>讀取個別規則在 XML 中指定的嚴重性。未指定時回傳 null，編譯器仍可套用自己的診斷設定。</summary>
     internal string? Severity(string id) => Rules.TryGetValue(id, out var setting) ? setting.Severity : null;
 }
 
-/// <summary>明選整個 Controller 的 pure-query 例外；不傳遞至衍生型別或任意 action。</summary>
+/// <summary>記錄指定控制器是否選用純查詢例外。選擇適用於整個型別，不會自動延伸到衍生控制器。</summary>
 internal sealed class PureQuerySelection
 {
+    /// <summary>指定控制器的完整中繼資料名稱。例外只適用於解析出的控制器本身。</summary>
     internal string MetadataName { get; }
+    /// <summary>指定控制器所在的組件名稱，避免同名控制器共用例外。</summary>
     internal string AssemblyName { get; }
+    /// <summary>是否允許指定控制器使用通過純查詢檢查的相依型別。停用時撤回同一控制器原有的選擇。</summary>
     internal bool Enabled { get; }
-    /// <summary>保存明確型別、組件與兩層設定覆寫值。</summary>
+    /// <summary>以型別的中繼資料名稱和組件名稱識別控制器，並記錄是否啟用例外。</summary>
     internal PureQuerySelection(string metadataName, string assemblyName, bool enabled)
     { MetadataName = metadataName; AssemblyName = assemblyName; Enabled = enabled; }
 }
 
-/// <summary>保存明確契約的 metadata 名稱及組件名稱。</summary>
+/// <summary>以型別的中繼資料名稱和組件名稱指定角色所對應的契約，避免不同組件的同名型別混淆。</summary>
 internal sealed class ContractMapping
 {
+    /// <summary>角色所對應的完整型別名稱。泛型契約使用含型別參數個數的中繼資料名稱。</summary>
     internal string MetadataName { get; }
+    /// <summary>契約定義所在的組件名稱，供分類器與完整型別名稱一起比對。</summary>
     internal string AssemblyName { get; }
-    /// <summary>建立明確契約對照。</summary>
+    /// <summary>保留設定檔指定的型別與組件名稱，供角色分類器在編譯時解析。</summary>
     internal ContractMapping(string metadataName, string assemblyName)
     { MetadataName = metadataName; AssemblyName = assemblyName; }
 }
 
-/// <summary>保存可選的名稱尾碼與 namespace 區段慣例。</summary>
+/// <summary>指定用來辨識角色的型別名稱尾碼與命名空間。兩者都有設定時必須同時符合。</summary>
 internal sealed class NamingConvention
 {
+    /// <summary>角色要求的型別名稱尾碼。未指定時只檢查已設定的命名空間。</summary>
     internal string? Suffix { get; }
+    /// <summary>角色要求的命名空間，包含其子命名空間。未指定時只檢查已設定的尾碼。</summary>
     internal string? Namespace { get; }
-    /// <summary>建立名稱慣例。</summary>
+    /// <summary>保存呼叫端提供的名稱條件，未指定的條件不參與比對。</summary>
     internal NamingConvention(string? suffix, string? @namespace) { Suffix = suffix; Namespace = @namespace; }
 }
 
-/// <summary>保存個別規則的明確覆寫。</summary>
+/// <summary>記錄單一診斷規則的啟用狀態與嚴重性。兩項設定可以分別覆寫。</summary>
 internal sealed class RuleSetting
 {
+    /// <summary>是否明確啟用或停用這條規則。未指定時依規則組和官方契約判斷。</summary>
     internal bool? Enabled { get; }
+    /// <summary>合併後的規則嚴重性。未指定時沿用診斷預設值，指定 none 時停用規則。</summary>
     internal string? Severity { get; }
-    /// <summary>建立啟用與嚴重性覆寫。</summary>
+    /// <summary>保存合併後的啟用狀態與嚴重性，以 null 表示該項沒有明確設定。</summary>
     internal RuleSetting(bool? enabled, string? severity) { Enabled = enabled; Severity = severity; }
 }

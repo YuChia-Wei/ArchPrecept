@@ -9,15 +9,16 @@ using Microsoft.CodeAnalysis.Operations;
 namespace ArchPrecept.Analyzers.Core;
 
 /// <summary>
-/// 回報事件溯源聚合的方法在合法 <c>When</c> 轉換之外，直接指派、遞增或遞減自身的執行個體欄位或屬性。
+/// 檢查事件溯源聚合根是否在契約指定的事件轉換方法之外，直接改寫自身或繼承的執行個體狀態。
 /// </summary>
-/// <remarks>以內建或精確映射根宣告的 <c>When</c> 與其覆寫鏈辨識合法轉換。檢查範圍限於上述直接操作。</remarks>
+/// <remarks>只有內建或明確指定的事件溯源根型別所宣告的 <c>When</c> 及其覆寫可以直接更新狀態。分析器不會追蹤其他方法的間接副作用。</remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EventSourcedAggregateMutationAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>建立分析器實例；規則與角色設定由每次編譯提供，不保存 consumer 執行期狀態。</summary>
+    /// <summary>建立事件溯源狀態變更分析器。每次編譯依契約與角色設定辨識受檢聚合根。</summary>
     public EventSourcedAggregateMutationAnalyzer() { }
 
+    /// <summary>需要檢查寫入目標的指派運算式種類，包括複合指派和空值聯合指派（<c>??=</c>）。遞增與遞減另行註冊。</summary>
     private static readonly ImmutableArray<SyntaxKind> AssignmentKinds =
         ImmutableArray.Create(
             SyntaxKind.SimpleAssignmentExpression,
@@ -35,16 +36,16 @@ public sealed class EventSourcedAggregateMutationAnalyzer : DiagnosticAnalyzer
             SyntaxKind.CoalesceAssignmentExpression);
 
     /// <summary>
-    /// 取得此分析器支援的 Diagnostic 描述項目。
+    /// 列出事件溯源聚合根在事件轉換方法外直接修改成員時可回報的診斷。
     /// </summary>
-    /// <value>此分析器可回報的描述項；是否啟用及有效嚴重性由本次設定決定。</value>
+    /// <value>APDDD1009 預設為警告，僅適用於辨識為事件溯源聚合根的型別。</value>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(RuleDescriptors.EventSourcedAggregateDirectMutation);
 
     /// <summary>
-    /// 初始化分析器並註冊指定指派與遞增遞減語法的分析。
+    /// 為各種指派及前置、後置遞增遞減運算註冊檢查，略過工具產生的程式碼。
     /// </summary>
-    /// <param name="context">Roslyn 提供的註冊環境；由編譯器管理分析與取消生命週期。</param>
+    /// <param name="context">Roslyn 提供的分析註冊環境，用來指定要檢查的宣告或操作。</param>
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -59,7 +60,7 @@ public sealed class EventSourcedAggregateMutationAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 將指派運算式的左側目標交由狀態變更檢查處理。
+    /// 取得指派運算式左側的目標，供後續判斷是否直接更動聚合根的狀態。
     /// </summary>
     private static void AnalyzeAssignment(SyntaxNodeAnalysisContext context)
     {
@@ -68,7 +69,7 @@ public sealed class EventSourcedAggregateMutationAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 擷取遞增或遞減運算式的運算元並檢查是否變更聚合狀態。
+    /// 取出遞增或遞減運算實際改寫的運算元，交由同一套成員寫入檢查處理。
     /// </summary>
     private static void AnalyzeIncrementOrDecrement(SyntaxNodeAnalysisContext context)
     {
@@ -87,7 +88,7 @@ public sealed class EventSourcedAggregateMutationAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 判斷狀態變更目標是否為事件溯源聚合根且發生在允許的 <c>When</c> 轉換之外。
+    /// 確認寫入目標屬於目前的聚合根實例。合法的事件轉換可直接修改狀態，其中的匿名函式與區域函式仍各自受檢查。
     /// </summary>
     private static void AnalyzeMutation(SyntaxNodeAnalysisContext context, ExpressionSyntax target)
     {
@@ -136,7 +137,7 @@ public sealed class EventSourcedAggregateMutationAnalyzer : DiagnosticAnalyzer
             member.Name);
     }
 
-    /// <summary>只承認內建或精確映射 ES 根所宣告的 canonical transition 及其覆寫鏈。</summary>
+    /// <summary>核對 When 的方法簽章及覆寫關係。只有內建或明確指定的事件溯源契約所宣告的轉換方法及其覆寫符合條件。</summary>
     private static bool IsTransition(IMethodSymbol method, RoleClassifier classifier)
     {
         if (method.MethodKind != MethodKind.Ordinary || method.IsStatic || method.Name != "When"
@@ -154,7 +155,7 @@ public sealed class EventSourcedAggregateMutationAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// 判斷成員宣告型別是否位於指定聚合根的繼承階層中。
+    /// 沿著聚合根的基底類別往上比對，確認受寫入的成員是否由該聚合根或其基底類別宣告。
     /// </summary>
     private static bool IsAggregateMember(INamedTypeSymbol aggregate, INamedTypeSymbol declaringType)
     {
