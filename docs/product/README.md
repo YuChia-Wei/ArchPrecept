@@ -34,7 +34,7 @@ ArchPrecept 讓 .NET 團隊把明確的架構規則轉成可在編譯與 CI 執�
 
 規則的設計與交付由 ArchPrecept 維護。採用團隊管理自己的 role mapping、Profile、例外與執行結果。若團隊想驗證規則與測試各自能攔截哪些錯誤，可參考[優惠到期的整合練習](../aicf-stryker.md)。AI Collaboration Framework（AICF）可協助設計案例，Stryker.NET 可驗證測試能否攔下具體變異。兩者都可獨立選用。
 
-本版交付範圍、套件內容與升級步驟見 [0.3.0 版本說明](../releases/0.3.0.md)。
+本版交付範圍、套件內容與升級步驟見 [0.3.1 版本說明](../releases/0.3.1.md)。
 
 ## 後續目標
 

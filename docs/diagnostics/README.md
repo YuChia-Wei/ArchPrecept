@@ -126,7 +126,7 @@ public sealed class PartnerMapper : IPartnerMapper
 
 要統計仍需處理的違規，請使用[套件提供的評估報告工具](../scope-report.md)。工具會依報告格式排除已抑制的紀錄。直接計算診斷編號的出現次數，可能把例外也算進去。
 
-可另參考[嚴重性設定範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)及[分析器的專案設定](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
+可另參考[嚴重性設定範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)及[分析器的專案設定](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.1/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
 
 ## 診斷編號與版本
 

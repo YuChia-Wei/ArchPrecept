@@ -48,8 +48,8 @@ dotnet new xunit -n Offers.Tests -f net10.0 --no-restore
     <WarningsAsErrors>$(WarningsAsErrors);CS8032;CS9057;AD0001</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.3.0]" PrivateAssets="all" />
-    <PackageReference Include="ArchPrecept.Contracts.Domain" Version="[0.3.0]" />
+    <PackageReference Include="ArchPrecept.Analyzers.Core" Version="[0.3.1]" PrivateAssets="all" />
+    <PackageReference Include="ArchPrecept.Contracts.Domain" Version="[0.3.1]" />
   </ItemGroup>
 </Project>
 ```

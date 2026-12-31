@@ -23,7 +23,7 @@ pwsh -File ./tools/Get-ArchPreceptReport.ps1 /path/to/targets.json -Format Json 
 
 **0.2.0** 輸出 JSON `schemaVersion=1`。`targetCount` 計算編譯目標，`violationCount` 只加總輸入中可見的 Catalog 規則違規。每個 `targets` 項目保留狀態與來源檔，並分列 `scopes`、`unevaluated`、`configurationErrors` 和 `violations`。
 
-**0.3.0** 輸出 `schemaVersion=2`，保留上述欄位。讀取 JSON 的程式應先辨識版本。終端與 JSON 都會列出各目標的設定載入狀態、角色辨識結果、分層、Profile、角色筆數與逐筆範圍明細。Profile 欄位只列出有效 Profile。未列 `ddd` 時，官方 Entity 仍有對應的預設檢查。這裡的載入證據來自符合預期組件的 [APDDD0002](diagnostics/APDDD0002.md) 摘要。
+從 **0.3.0** 起，報告輸出 `schemaVersion=2`，保留上述欄位。讀取 JSON 的程式應先辨識版本。終端與 JSON 都會列出各目標的設定載入狀態、角色辨識結果、分層、Profile、角色筆數與逐筆範圍明細。Profile 欄位只列出有效 Profile。未列 `ddd` 時，官方 Entity 仍有對應的預設檢查。這裡的載入證據來自符合預期組件的 [APDDD0002](diagnostics/APDDD0002.md) 摘要。
 
 | 目標 `status` | `configuration` | `roleRecognition` | 可確認的範圍 |
 |---|---|---|---|
@@ -67,7 +67,7 @@ public sealed class Offer
 }
 ```
 
-每次只改表中指定的條件，完整重建並分開保存 SARIF。用 0.3.0 工具檢查 `Shop.Offer` 的 APDDD1031 明細。
+每次只改表中指定的條件，完整重建並分開保存 SARIF。用 0.3.1 工具檢查 `Shop.Offer` 的 APDDD1031 明細。
 
 | 條件 | 型別或成員證據 | 可見 APDDD1031 |
 |---|---|---|

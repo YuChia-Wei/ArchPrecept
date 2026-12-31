@@ -1,6 +1,6 @@
 # Analyzer 設定、角色與評估契約
 
-此頁說明 Analyzer 設定、角色辨識及診斷範圍。[0.3.0 版本說明](../releases/0.3.0.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
+此頁說明 Analyzer 設定、角色辨識及診斷範圍。[0.3.1 版本說明](../releases/0.3.1.md) · [規則設計依據](rule-design-rationale.md) · [方法論來源](methodology-references.md)
 
 ## 目前預設與選用
 
