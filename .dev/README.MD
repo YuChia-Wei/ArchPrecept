@@ -5,6 +5,7 @@
 | 工作 | 來源 |
 |---|---|
 | 產品範圍、能力、相依與驗收 | [產品決策](../docs/product/README.md#已確認的產品決策)、[PRD](product/prd.md) |
+| Rust 技術選型與套件提案 | [第一階段驗證](product/rust-analysis.md)、[32 條診斷對照](product/rust-diagnostics.md) |
 | DDD／CA／Hex Arch 規則或相容性 | [Framework 採用](standards/framework-adoption.md)、[診斷目錄](../docs/diagnostics/README.md) |
 | Event Sourcing 的 replay、pending events、版本與提交 | [Event Sourcing 契約](../docs/product/event-sourcing-contract.md) |
 | Messaging 契約、Application port 與 host／adapter 責任 | [Messaging 契約](../docs/product/messaging-contract.md) |
