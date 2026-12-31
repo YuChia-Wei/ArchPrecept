@@ -17,6 +17,7 @@ pub struct File<'a> {
 
 pub struct Sources<'a> {
     pub declarations: Vec<&'a Declaration>,
+    exports: crate::exports::Exports,
     pub files: BTreeMap<&'a str, File<'a>>,
     pub references: Vec<(&'a Fact, &'a Reference)>,
 }
@@ -85,6 +86,7 @@ impl<'a> Sources<'a> {
             file.syntax = syntax::parse(&input, &file.names).map_err(|e| format!("{name}: {e}"))?;
         }
         Ok(Self {
+            exports: crate::exports::collect(code),
             declarations,
             files,
             references,
@@ -97,6 +99,9 @@ impl<'a> Sources<'a> {
         let mut set = Targets(names.iter().map(|p| (p.clone(), p.clone())).collect());
         loop {
             let before = set.0.len();
+            for (export, origin) in &self.exports {
+                set.alias(export, &origin.join("::"), usage, names);
+            }
             for d in &self.declarations {
                 if d.kind == "type" {
                     let file = &self.files[d.file.as_str()];
@@ -112,23 +117,8 @@ impl<'a> Sources<'a> {
                             .filter(|r| r.certainty == Certainty::Exact)
                         {
                             for path in paths(r) {
-                                match usage {
-                                    Usage::Call if alias.direct => {
-                                        for target in names {
-                                            if let Some((_, method)) = target.rsplit_once("::")
-                                                && let Some(source) =
-                                                    set.0.get(&format!("{path}::{method}")).cloned()
-                                            {
-                                                set.0.insert(
-                                                    format!("{}::{method}", d.path.join("::")),
-                                                    source,
-                                                );
-                                            }
-                                        }
-                                    }
-                                    Usage::Call => {}
-                                    Usage::Direct if !alias.direct => {}
-                                    _ => set.add(&d.path, &path),
+                                if alias.direct || matches!(usage, Usage::Type) {
+                                    set.alias(&d.path, &path, usage, names);
                                 }
                             }
                         }
@@ -158,6 +148,23 @@ pub enum Usage {
 pub struct Targets(BTreeMap<String, String>);
 
 impl Targets {
+    fn alias(&mut self, alias: &[String], origin: &str, usage: Usage, names: &[String]) {
+        if matches!(usage, Usage::Call) {
+            for method in names
+                .iter()
+                .filter_map(|name| name.rsplit_once("::").map(|(_, method)| method))
+            {
+                if let Some(target) = self.0.get(&format!("{origin}::{method}")).cloned() {
+                    self.0
+                        .entry(format!("{}::{method}", alias.join("::")))
+                        .or_insert(target);
+                }
+            }
+        } else {
+            self.add(alias, origin);
+        }
+    }
+
     fn add(&mut self, path: &[String], depends_on: &str) {
         if let Some(target) = self.0.get(depends_on).cloned() {
             self.0.entry(path.join("::")).or_insert(target);

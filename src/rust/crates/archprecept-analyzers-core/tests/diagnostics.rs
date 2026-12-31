@@ -151,3 +151,49 @@ fn honors_target_and_explicit_features() {
     cfg["target"] = json!("x86_64-unknown-linux-gnu");
     assert!(!scan(cfg).is_clean());
 }
+
+#[test]
+fn resolves_unique_glob_exports_independently_of_module_order() {
+    let report = scan(json!({
+      "rules": [
+        "APDDD1003",
+        "APDDD1008",
+        "APDDD1030",
+        "APDDD1031"
+      ],
+      "roles": {
+        "entity": [
+          "crate::product::domain::Model"
+        ],
+        "mapper": [
+          "crate::product::domain::Mapper"
+        ],
+        "clock": [
+          "crate::product::application::TimeService"
+        ],
+        "db-context": [
+          "crate::product::application::Db"
+        ],
+        "repository": [
+          "crate::product::application::Store"
+        ]
+      },
+      "forbiddenDependencies": [
+        {
+          "from": "crate::product::domain",
+          "to": "crate::product::application"
+        }
+      ]
+    }));
+    for id in ["APDDD1003", "APDDD1008", "APDDD1030", "APDDD1031"] {
+        let entry = report.checks.iter().find(|c| c.diagnostic == id).unwrap();
+        assert!(!entry.findings.is_empty(), "{id}");
+    }
+    let module = report.checks.iter().find(|c| c.rule_id.is_none()).unwrap();
+    assert!(
+        module
+            .findings
+            .iter()
+            .any(|f| f.target == "crate::product::application::Store" && f.kind == "bound")
+    );
+}

@@ -5,6 +5,7 @@ mod boundary;
 mod catalog;
 mod diagnostics;
 mod effects;
+mod exports;
 mod model;
 mod mutation;
 mod roles;
@@ -195,6 +196,7 @@ fn evaluate(root: &Path, code: &Crate, mut policy: Policy) -> Result<Report, Str
         diagnostics::evaluate(root, code, &policy, &mut checks)?;
     }
     let mut pairs = BTreeSet::new();
+    let exports = std::cell::LazyCell::new(|| exports::collect(code));
     for Boundary { from, to } in &policy.forbidden_dependencies {
         if !pairs.insert((from, to)) {
             return Err(format!("duplicate boundary: {from} -> {to}"));
@@ -214,6 +216,11 @@ fn evaluate(root: &Path, code: &Crate, mut policy: Policy) -> Result<Report, Str
             .except_in_test_code()
             .evaluate(code)
             .map_err(|e| format!("{name} {from} -> {to}: {e:?}"))?;
+        let mut findings = hits
+            .into_iter()
+            .map(reference)
+            .collect::<Result<Vec<_>, _>>()?;
+        exports::supplement(code, &exports, from, to, &mut findings);
         checks.push(Check {
             diagnostic: name.into(),
             activation: "configuration",
@@ -227,7 +234,7 @@ fn evaluate(root: &Path, code: &Crate, mut policy: Policy) -> Result<Report, Str
             message: "Forbidden dependency between selected modules".into(),
             subject: from.clone(),
             targets: vec![to.clone()],
-            findings: hits.into_iter().map(reference).collect::<Result<_, _>>()?,
+            findings,
         });
     }
     for check in &mut checks {

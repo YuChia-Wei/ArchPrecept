@@ -93,3 +93,27 @@ pub mod composition {
         crate::data::Session
     }
 }
+
+pub mod product {
+    mod domain {
+        use super::Store;
+        use super::TimeService;
+        use super::Db;
+        pub struct Mapper;
+        impl Mapper { pub fn run(_s: &impl Store) {} }
+        pub struct Model {
+            pub store: Db,
+            pub clock: Box<dyn TimeService>,
+        }
+        impl Model {
+            pub fn method(&self,_:&dyn TimeService) {}
+        }
+    }
+    pub use domain::*;
+    mod application {
+        pub trait Store {}
+        pub trait TimeService {}
+        pub struct Db;
+    }
+    pub use application::*;
+}
