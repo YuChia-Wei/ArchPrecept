@@ -158,7 +158,9 @@ $rows | Group-Object Report, Scope, Status | Select-Object Count, Name
 $rows | Where-Object Status -eq 'not-evaluated' | Format-List
 ```
 
-第一份輸出分開統計各個組件、型別與成員的狀態。第二份列出未評估的原因。彙整時請另外列出違規、規則組、嚴重性與抑制範圍，避免把未評估的項目計為通過。
+第一份輸出分開統計組件、型別與成員的原始紀錄。第二份列出未評估的項目和原因。例如同一個值物件在型別層級為 `applicable`，某個成員卻是 `not-evaluated`，仍要查明那個成員為什麼無法評估。
+
+這段程式只用來查看原始紀錄，沒有排除被抑制的項目。若要彙整驗收結果，請使用套件內的 [Get-ArchPreceptReport.ps1](../scope-report.md)，它會依 SARIF 1.0.0 的 `suppressionStates` 或 2.1.0 的 `suppressions` 判斷哪些紀錄應該略過。範圍資訊、未評估原因和實際違規要分開看，並保留本次採用的規則組、嚴重性及[局部抑制範圍](README.md#調整嚴重性與局部抑制)。
 
 ## 對應實作與測試
 

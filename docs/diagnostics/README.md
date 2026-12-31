@@ -118,7 +118,15 @@ public sealed class PartnerMapper : IPartnerMapper
 #pragma warning restore APDDD1007
 ```
 
-這個例外只涵蓋 [APDDD1007](APDDD1007.md)。若 `PartnerMapper` 同時引用儲存庫，[APDDD1008](APDDD1008.md) 仍會檢查。可另參考[嚴重性設定範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)及[分析器的專案設定](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
+這個例外只涵蓋 [APDDD1007](APDDD1007.md)。若 `PartnerMapper` 同時引用儲存庫，[APDDD1008](APDDD1008.md) 仍會檢查。
+
+**為什麼報告裡還看得到這筆警告？**
+
+`#pragma` 可以讓編譯器略過這一段的警告，但原始 SARIF 檔仍可能保留這筆紀錄。假設在 `restore` 後另外宣告一個未標示 `static` 的 `AnotherMapper`，建置時只會看到後者的警告。打開 SARIF 1.0.0，卻可能找到兩筆 `APDDD1007`。其中 `PartnerMapper` 的 `suppressionStates` 會有 `suppressedInSource` 標記。
+
+要統計仍需處理的違規，請使用[套件提供的評估報告工具](../scope-report.md)。工具會依報告格式排除已抑制的紀錄。直接計算診斷編號的出現次數，可能把例外也算進去。
+
+可另參考[嚴重性設定範本](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/templates/analyzer-severity.editorconfig)及[分析器的專案設定](https://github.com/YuChia-Wei/ArchPrecept/blob/v0.3.0/src/Analyzers/ArchPrecept.Analyzers.Core/README.md)。
 
 ## 診斷編號與版本
 
